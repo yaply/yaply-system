@@ -85,7 +85,7 @@ export default function CommentsEmbed() {
                             reply.level && reply.level > 0 ? 'ml-4 sm:ml-8' : ''
                         }`}
                     >
-                        <div className="flex gap-2 sm:gap-3">
+                        <div className="flex gap-2 sm:gap-3 pt-4">
                             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
                                 <span className="text-gray-600 font-semibold text-sm sm:text-base">
                                     {reply.author.split(' ').map(n => n[0]).join('')}
