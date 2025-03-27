@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { Comment as CommentType } from '../types';
 import { CommentActions } from './CommentActions';
@@ -20,6 +20,7 @@ export const Comment = ({
     onReplySubmit,
     insertFormat
 }: CommentProps) => {
+    const [isExiting, setIsExiting] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [collapsedReplies, setCollapsedReplies] = useState<Record<string | number, boolean>>({});
     const [focusedThread, setFocusedThread] = useState<{
@@ -28,6 +29,15 @@ export const Comment = ({
         level: number
     } | null>(null);
     
+    const handleBackToComments = () => {
+        setIsExiting(true);
+        
+        setTimeout(() => {
+            setFocusedThread(null);
+            setIsExiting(false);
+        }, 50);
+    };
+
     const toggleReplyCollapse = (replyId: number) => {
         setCollapsedReplies(prev => ({
             ...prev,
@@ -108,115 +118,131 @@ export const Comment = ({
         );
     };
     
-    // If we have a focused thread, render just that thread
-    if (focusedThread) {
-        return (
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="space-y-4"
-            >
-                <div className="flex items-center gap-2 pb-2 border-b border-gray-200">
-                    <button 
-                        onClick={() => setFocusedThread(null)}
-                        className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1"
-                    >
-                        <svg className="w-4 h-4 transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                        Back to all comments
-                    </button>
-                    <span className="text-gray-500 text-sm">
-                        Viewing a single thread
-                    </span>
-                </div>
-                
-                {renderReplies(focusedThread.replies, focusedThread.level, 10)}
-            </motion.div>
-        );
-    }
-    
-    // Otherwise render normal comment view
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="group border-b border-gray-100 pb-6 last:border-0"
-        >
-            <div className="flex gap-2 sm:gap-3">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                    <span className="text-gray-600 font-semibold text-sm sm:text-base">
-                        {comment.author.split(' ').map(n => n[0]).join('')}
-                    </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-                        <span className="font-semibold text-gray-900 text-sm sm:text-base">{comment.author}</span>
-                        <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                        <span className="text-gray-500 text-xs sm:text-sm">{comment.timestamp}</span>
-                        <button 
-                            className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
-                            onClick={() => setIsCollapsed(!isCollapsed)}
-                        >
-                            {isCollapsed ? (
-                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v12M6 12h12" />
-                                </svg>
-                            ) : (
-                                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 12h12" />
-                                </svg>
-                            )}
-                        </button>
-                    </div>
-
-                    <motion.div
-                        initial={false}
-                        animate={{ 
-                            height: isCollapsed ? 0 : 'auto',
-                            opacity: isCollapsed ? 0 : 1
-                        }}
-                        className="overflow-hidden"
+        <AnimatePresence mode="wait">
+            {focusedThread ? (
+                <motion.div
+                    key="focused-thread"
+                    initial={{ opacity: 0, x: 50 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -50 }}
+                    transition={{ 
+                        duration: 0.15,  // Use a simple duration-based transition that's faster
+                        ease: "easeOut" // Use easeOut for quicker exit
+                    }}
+                    className="space-y-4"
+                >
+                    <motion.div 
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.15 }}
+                        className="flex items-center gap-2 pb-2 border-b border-gray-200"
                     >
-                        <p className="text-gray-800 mb-3 whitespace-pre-wrap">{comment.content}</p>
-                        <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
-                            <button className="flex items-center gap-1 sm:gap-2 text-gray-500 hover:text-blue-500 transition-colors">
-                                <span>👍</span> 
-                                <span className="font-medium">{comment.likes}</span>
-                            </button>
-                            <button 
-                                className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
-                                onClick={() => setReplyingTo(comment.id)}
-                            >
-                                Reply
-                            </button>
-                            <button className="text-gray-500 hover:text-blue-500 transition-colors font-medium">
-                                Share
-                            </button>
-                        </div>
-
-                        {/* Replies section */}
-                        {comment.replies.length > 0 && (
-                            <div className="mt-4 space-y-4 pl-1 sm:pl-2">
-                                {renderReplies(comment.replies, 0)}
-                            </div>
-                        )}
-
-                        {/* Reply form */}
-                        {replyingTo === comment.id && (
-                            <ReplyForm
-                                commentId={comment.id}
-                                onSubmit={(text) => onReplySubmit(text, true)}
-                                onCancel={() => setReplyingTo(null)}
-                                insertFormat={insertFormat}
-                            />
-                        )}
+                        <button 
+                            onClick={handleBackToComments}
+                            className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1"
+                        >
+                            <svg className="w-4 h-4 transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                            Back to all comments
+                        </button>
+                        <span className="text-gray-500 text-sm">
+                            Viewing a single thread
+                        </span>
                     </motion.div>
-                </div>
-                <CommentActions commentId={comment.id} />
-            </div>
-        </motion.div>
+                    
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.15 }}
+                    >
+                        {renderReplies(focusedThread.replies, focusedThread.level, 10)}
+                    </motion.div>
+                </motion.div>
+            ) : (
+                <motion.div
+                    key="normal-comment"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="group border-b border-gray-100 pb-6 last:border-0"
+                >
+                    <div className="flex gap-2 sm:gap-3">
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                            <span className="text-gray-600 font-semibold text-sm sm:text-base">
+                                {comment.author.split(' ').map(n => n[0]).join('')}
+                            </span>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
+                                <span className="font-semibold text-gray-900 text-sm sm:text-base">{comment.author}</span>
+                                <span className="text-gray-400 text-xs sm:text-sm">•</span>
+                                <span className="text-gray-500 text-xs sm:text-sm">{comment.timestamp}</span>
+                                <button 
+                                    className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
+                                    onClick={() => setIsCollapsed(!isCollapsed)}
+                                >
+                                    {isCollapsed ? (
+                                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v12M6 12h12" />
+                                        </svg>
+                                    ) : (
+                                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 12h12" />
+                                        </svg>
+                                    )}
+                                </button>
+                            </div>
+
+                            <motion.div
+                                initial={false}
+                                animate={{ 
+                                    height: isCollapsed ? 0 : 'auto',
+                                    opacity: isCollapsed ? 0 : 1
+                                }}
+                                className="overflow-hidden"
+                            >
+                                <p className="text-gray-800 mb-3 whitespace-pre-wrap">{comment.content}</p>
+                                <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
+                                    <button className="flex items-center gap-1 sm:gap-2 text-gray-500 hover:text-blue-500 transition-colors">
+                                        <span>👍</span> 
+                                        <span className="font-medium">{comment.likes}</span>
+                                    </button>
+                                    <button 
+                                        className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
+                                        onClick={() => setReplyingTo(comment.id)}
+                                    >
+                                        Reply
+                                    </button>
+                                    <button className="text-gray-500 hover:text-blue-500 transition-colors font-medium">
+                                        Share
+                                    </button>
+                                </div>
+
+                                {/* Replies section */}
+                                {comment.replies.length > 0 && (
+                                    <div className="mt-4 space-y-4 pl-1 sm:pl-2">
+                                        {renderReplies(comment.replies, 0)}
+                                    </div>
+                                )}
+
+                                {/* Reply form */}
+                                {replyingTo === comment.id && (
+                                    <ReplyForm
+                                        commentId={comment.id}
+                                        onSubmit={(text) => onReplySubmit(text, true)}
+                                        onCancel={() => setReplyingTo(null)}
+                                        insertFormat={insertFormat}
+                                    />
+                                )}
+                            </motion.div>
+                        </div>
+                        <CommentActions commentId={comment.id} />
+                    </div>
+                </motion.div>
+            )}
+        </AnimatePresence>
     );
 };
