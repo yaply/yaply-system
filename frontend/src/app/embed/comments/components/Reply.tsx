@@ -10,6 +10,9 @@ interface ReplyProps {
     onReplySubmit: (text: string, isReply: boolean) => void;
     insertFormat: (format: string, isReply?: boolean) => void;
     renderReplies?: (replies: Comment[], parentLevel: number) => React.ReactNode;
+    isCollapsed: boolean;
+    toggleCollapse: () => void;
+    parentLevel: number;  
 }
 
 export const Reply = ({ 
@@ -18,15 +21,18 @@ export const Reply = ({
     setReplyingTo, 
     onReplySubmit, 
     insertFormat,
-    renderReplies 
+    renderReplies, 
+    isCollapsed,
+    toggleCollapse,
+    parentLevel   
 }: ReplyProps) => {
-    const [isCollapsed, setIsCollapsed] = useState(false);
+
 
     return (
         <div key={reply.id} className="border-l-2 border-gray-100 pl-4 relative group">
             <div 
                 className="absolute left-0 top-0 w-2 h-full cursor-pointer hover:bg-gray-200 transition-colors"
-                onClick={() => setIsCollapsed(!isCollapsed)}
+                onClick={toggleCollapse}
             />
             
             <div className="flex gap-2 sm:gap-3">
@@ -42,7 +48,7 @@ export const Reply = ({
                         <span className="text-gray-500 text-xs sm:text-sm">{reply.timestamp}</span>
                         <button 
                             className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
-                            onClick={() => setIsCollapsed(!isCollapsed)}
+                            onClick={toggleCollapse}
                         >
                             {isCollapsed ? (
                                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
