@@ -20,13 +20,13 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
     };
     
     return (
-        <div className="mt-4">
-            <div className="flex items-start gap-2 sm:gap-3">
+        <div className="mt-4 w-full">
+            <div className="flex items-start gap-2 sm:gap-3 min-w-0">
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                     <span className="text-blue-600 font-semibold text-sm sm:text-base">CU</span>
                 </div>
-                <div className="flex-1 min-w-0">
-                    <div className="relative">
+                <div className="flex-1 min-w-0 w-full">
+                    <div className="relative w-full">
                         <textarea
                             id={`replyTextarea-${commentId}`}
                             autoFocus

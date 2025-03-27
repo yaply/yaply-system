@@ -72,7 +72,7 @@ export const Reply = ({
                                 {reply.author.split(' ').map(n => n[0]).join('')}
                             </span>
                         </div>
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 max-w-full">
                             <div className="flex items-center gap-1 sm:gap-2 mb-1">
                                 <span className="font-semibold text-gray-900 text-sm sm:text-base">{reply.author}</span>
                                 <span className="text-gray-400 text-xs sm:text-sm">•</span>

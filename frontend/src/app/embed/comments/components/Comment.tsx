@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Comment as CommentType } from '../types';
 import { CommentActions } from './CommentActions';
 import { Reply } from './Reply';
@@ -22,6 +22,11 @@ export const Comment = ({
 }: CommentProps) => {
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [collapsedReplies, setCollapsedReplies] = useState<Record<string | number, boolean>>({});
+    const [focusedThread, setFocusedThread] = useState<{
+        replies: CommentType[],
+        parentId: number,
+        level: number
+    } | null>(null);
     
     const toggleReplyCollapse = (replyId: number) => {
         setCollapsedReplies(prev => ({
@@ -29,58 +34,44 @@ export const Comment = ({
             [replyId]: !prev[replyId]
         }));
     };
+
+    useEffect(() => {
+        if (focusedThread && comment.replies) {
+            const findRepliesForThread = (replies: CommentType[]): CommentType[] => {
+                for (const reply of replies) {
+                    if (reply.id === focusedThread.parentId) {
+                        return reply.replies;
+                    }
+                    const found = findRepliesForThread(reply.replies);
+                    if (found.length) return found;
+                }
+                return [];
+            };
+    
+            const updatedReplies = findRepliesForThread(comment.replies);
+            // Only update if replies actually changed
+            if (updatedReplies.length && 
+                JSON.stringify(updatedReplies) !== JSON.stringify(focusedThread.replies)) {
+                setFocusedThread(prev => ({
+                    ...prev!,
+                    replies: updatedReplies
+                }));
+            }
+        }
+    }, [comment.replies]);
     
     const renderReplies = (replies: CommentType[], parentLevel: number = 0, maxDisplayDepth: number = 3) => {
-        // If we've reached our max display depth, show a "Continue thread" button
-        if (parentLevel >= maxDisplayDepth && replies.length > 0) {
-            // Get parent ID to identify this thread
-            const threadParentId = replies[0]?.parentId || 0;
-            const isThreadExpanded = collapsedReplies[`thread_${threadParentId}`] === true;
-            
-            if (isThreadExpanded) {
-                // Show replies when the thread is expanded
-                return (
-                    <div className="space-y-4">
-                        {replies.map(reply => (
-                            <Reply 
-                                key={reply.id}
-                                reply={reply}
-                                replyingTo={replyingTo}
-                                setReplyingTo={setReplyingTo}
-                                onReplySubmit={onReplySubmit}
-                                insertFormat={insertFormat}
-                                renderReplies={renderReplies}
-                                isCollapsed={collapsedReplies[reply.id]}
-                                toggleCollapse={() => toggleReplyCollapse(reply.id)}
-                                parentLevel={parentLevel}
-                            />
-                        ))}
-                        <div className="pl-2 sm:pl-3">
-                            <button 
-                                onClick={() => setCollapsedReplies(prev => ({
-                                    ...prev,
-                                    [`thread_${threadParentId}`]: false
-                                }))}
-                                className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
-                            >
-                                <svg className="w-4 h-4 transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                </svg>
-                                Collapse thread
-                            </button>
-                        </div>
-                    </div>
-                );
-            }
-            
+        // If we've reached our max display depth and not in focused thread view
+        if (parentLevel >= maxDisplayDepth && replies.length > 0 && !focusedThread) {
             return (
                 <div className="space-y-4">
                     <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
                         <button 
-                            onClick={() => setCollapsedReplies(prev => ({
-                                ...prev,
-                                [`thread_${threadParentId}`]: true
-                            }))}
+                            onClick={() => setFocusedThread({
+                                replies,
+                                parentId: replies[0]?.parentId || 0,
+                                level: parentLevel
+                            })}
                             className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
                         >
                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -117,6 +108,36 @@ export const Comment = ({
         );
     };
     
+    // If we have a focused thread, render just that thread
+    if (focusedThread) {
+        return (
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="space-y-4"
+            >
+                <div className="flex items-center gap-2 pb-2 border-b border-gray-200">
+                    <button 
+                        onClick={() => setFocusedThread(null)}
+                        className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1"
+                    >
+                        <svg className="w-4 h-4 transform rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                        Back to all comments
+                    </button>
+                    <span className="text-gray-500 text-sm">
+                        Viewing a single thread
+                    </span>
+                </div>
+                
+                {renderReplies(focusedThread.replies, focusedThread.level, 10)}
+            </motion.div>
+        );
+    }
+    
+    // Otherwise render normal comment view
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}
