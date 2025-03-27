@@ -79,12 +79,10 @@ export default function CommentsEmbed() {
             
             <div className="space-y-4">
                 {replies.map(reply => (
-                    <div 
-                        key={reply.id} 
-                        className={`border-l-2 border-gray-100 pl-4 ${
-                            reply.level && reply.level > 0 ? 'ml-4 sm:ml-8' : ''
-                        }`}
-                    >
+                <div 
+                key={reply.id} 
+                className="border-l-2 border-gray-100 pl-4 ml-4"
+            >
                         <div className="flex gap-2 sm:gap-3 pt-4">
                             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
                                 <span className="text-gray-600 font-semibold text-sm sm:text-base">
@@ -603,15 +601,15 @@ export default function CommentsEmbed() {
                         </button>
                     </div>
 
+
+
 {/* Replies section */}
 {comment.replies.length > 0 && (
-    <div className="mt-4 pl-10 sm:pl-12 space-y-4">
+    <div className="mt-4 space-y-4 -ml-8.5 w-[calc(100%+2rem)]">
         {comment.replies.map(reply => (
             <div 
                 key={reply.id} 
-                className={`border-l-2 border-gray-100 pl-4 ${
-                    reply.level && reply.level > 0 ? 'ml-4 sm:ml-8' : ''
-                }`}
+                className="border-l-2 border-gray-100 pl-4"
             >
                 <div className="flex gap-2 sm:gap-3">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
@@ -813,7 +811,7 @@ export default function CommentsEmbed() {
                     {/* Reply form */}
 {/* Reply form */}
 {replyingTo === comment.id && (
-    <div className="mt-4 pl-10 sm:pl-12">
+    <div className="mt-4 pl-4 ml-4">
         <div className="flex items-start gap-2 sm:gap-3">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-blue-600 font-semibold text-sm sm:text-base">CU</span>
