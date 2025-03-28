@@ -42,7 +42,7 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     // Determine nested level
-    let nestedLevel = 0;
+    let nested_level = 0;
     if (parent_comment_id) {
         let parent = await prisma.comment.findUnique({
             where: { id: parent_comment_id },
@@ -51,7 +51,7 @@ router.post('/', async (req: Request, res: Response) => {
 
         // Calculate the nested level by following the parent-child chain
         while (parent) {
-            nestedLevel++;
+            nested_level++;
             if (parent.parentComment) {
                 parent = await prisma.comment.findUnique({
                     where: { id: parent.parentComment.id },
@@ -71,7 +71,7 @@ router.post('/', async (req: Request, res: Response) => {
             parent_comment_id: parent_comment_id || null,
             commenter_id: commenter_id || null,
             attachment: attachment || null,
-            nested_level: nestedLevel,
+            nested_level: nested_level,
         },
     });
 
