@@ -1,0 +1,45 @@
+import express, { Request, Response, Router } from 'express';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const router = Router();
+
+// Unified GET/POST endpoint to fetch or create a comment section
+router.post('/', async (req: Request, res: Response) => {
+    const { comment_section_id, website_id } = req.body as {
+        comment_section_id: string;
+        website_id: string;
+    }
+
+    if (!comment_section_id) {
+        res.status(400).json({ message: 'Comment section ID is required' });
+        return;
+    }
+
+    if (!website_id) {
+        res.status(400).json({ message: 'Website ID is required' });
+        return;
+    }
+    // Check if comment section exists
+    let commentSection = await prisma.commentSection.findUnique({
+        where: { id: comment_section_id },
+    });
+
+    // If it doesn't exist, create a new one
+    if (!commentSection) {
+        commentSection = await prisma.commentSection.create({
+            data: {
+                id: comment_section_id,
+                website_id: website_id,
+            },
+        });
+    }
+
+    res.json({
+        message: 'Comment section fetched/created successfully',
+        status: 'success',
+        data: commentSection,
+    });
+});
+
+export default router;
