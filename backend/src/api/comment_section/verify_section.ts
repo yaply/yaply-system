@@ -6,10 +6,11 @@ const router = Router();
 
 // Unified GET/POST endpoint to fetch or create a comment section
 router.post('/', async (req: Request, res: Response) => {
-    const { comment_section_id, website_id, url } = req.body as {
+    const { comment_section_id, website_id, url, title } = req.body as {
         comment_section_id: string;
         website_id: string;
         url: string;
+        title: string;
     }
 
     if (!comment_section_id) {
@@ -54,6 +55,7 @@ router.post('/', async (req: Request, res: Response) => {
             data: {
                 id: comment_section_id,
                 website_id: website_id,
+                title: title,
             },
         });
     }
