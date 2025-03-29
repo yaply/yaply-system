@@ -13,6 +13,8 @@ interface ReplyProps {
     isCollapsed: boolean;
     toggleCollapse: () => void;
     parentLevel: number;  
+    onVote: (commentId: number, voteType: 'up' | 'down' | null) => void;
+    currentVote?: 'up' | 'down' | null;
 }
 
 export const Reply = ({ 
@@ -25,8 +27,16 @@ export const Reply = ({
     isCollapsed,
     toggleCollapse,
     parentLevel,
+    onVote,
+    currentVote = null
 }: ReplyProps) => {
-
+    const handleVote = (voteType: 'up' | 'down') => {
+        if (currentVote === voteType) {
+            onVote(reply.id, null);
+        } else {
+            onVote(reply.id, voteType);
+        }
+    };
 
     return (
         <div key={reply.id} className="border-l-2 border-gray-100 pl-4 relative group">
@@ -72,10 +82,49 @@ export const Reply = ({
                     >
                         <p className="text-gray-800 mb-3 whitespace-pre-wrap">{reply.content}</p>
                         <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
-                            <button className="flex items-center gap-1 sm:gap-2 text-gray-500 hover:text-blue-500 transition-colors">
-                                <span>👍</span> 
-                                <span className="font-medium">{reply.upvotes}</span>
-                            </button>
+                        <div className="flex items-center gap-0.5">
+                    <button 
+                        onClick={() => handleVote('up')}
+                        className={`p-1 hover:bg-gray-100 rounded ${
+                            currentVote === 'up' ? 'text-orange-500' : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                        aria-label="Upvote"
+                    >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path 
+                                strokeLinecap="round" 
+                                strokeLinejoin="round" 
+                                strokeWidth={2} 
+                                d="M5 15l7-7 7 7"
+                            />
+                        </svg>
+                    </button>
+                    <span className={`font-medium text-sm ${
+                        currentVote === 'up' 
+                            ? 'text-orange-500' 
+                            : currentVote === 'down'
+                                ? 'text-blue-500'
+                                : 'text-gray-600'
+                    }`}>
+                        {reply.upvotes}
+                    </span>
+                    <button 
+                        onClick={() => handleVote('down')}
+                        className={`p-1 hover:bg-gray-100 rounded ${
+                            currentVote === 'down' ? 'text-blue-500' : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                        aria-label="Downvote"
+                    >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path 
+                                strokeLinecap="round" 
+                                strokeLinejoin="round" 
+                                strokeWidth={2} 
+                                d="M19 9l-7 7-7-7"
+                            />
+                        </svg>
+                    </button>
+                </div>
                             <button 
                                 className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
                                 onClick={() => setReplyingTo(reply.id)}

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 interface CommentActionsProps {
     commentId: number;
@@ -7,9 +7,23 @@ interface CommentActionsProps {
 
 export const CommentActions = ({ commentId }: CommentActionsProps) => {
     const [activeDropdown, setActiveDropdown] = useState(false);
+    const dropdownRef = useRef<HTMLDivElement>(null);
     
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+                setActiveDropdown(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
     return (
-        <div className="relative comment-actions">
+        <div className="relative comment-actions" ref={dropdownRef}>
             <button 
                 className="text-gray-400 hover:text-gray-600 transition-all px-2"
                 onClick={() => setActiveDropdown(!activeDropdown)}

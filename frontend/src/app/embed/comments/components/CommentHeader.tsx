@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 interface CommentHeaderProps {
     commentCount: number;
@@ -9,13 +9,27 @@ interface CommentHeaderProps {
 
 export const CommentHeader = ({ commentCount, sortBy, setSortBy }: CommentHeaderProps) => {
     const [isSortOpen, setIsSortOpen] = useState(false);
+    const sortRef = useRef<HTMLDivElement>(null);
     
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (sortRef.current && !sortRef.current.contains(event.target as Node)) {
+                setIsSortOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, []);
+
     return (
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
             <h2 className="text-lg sm:text-xl font-semibold text-gray-800">
                 {commentCount} {commentCount === 1 ? 'Comment' : 'Comments'}
             </h2>
-            <div className="relative w-full sm:w-auto">
+            <div className="relative w-full sm:w-auto" ref={sortRef}>
                 <button
                     type="button"
                     onClick={() => setIsSortOpen(!isSortOpen)}
