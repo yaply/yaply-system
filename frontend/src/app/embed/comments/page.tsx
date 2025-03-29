@@ -1,46 +1,79 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { AnimatePresence } from 'framer-motion';
 import { Comment as CommentType } from './types';
 import { CommentHeader } from './components/CommentHeader';
 import { CommentInput } from './components/CommentInput';
-import { Comment } from './components/Comment';
+import CommentList from './components/CommentList';
+
 
 export default function CommentsEmbed() {
+    const [isLoading, setIsLoading] = useState(true);
+
     const [replyingTo, setReplyingTo] = useState<number | null>(null);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
     const [sortBy, setSortBy] = useState('newest');
     const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
-    const [comments, setComments] = useState<CommentType[]>([
-        {
-            id: 1,
-            author: "John Doe",
-            content: "This is a great article! Thanks for sharing.",
-            timestamp: "2 hours ago",
-            likes: 5,
-            replies: []
-        },
-        {
-            id: 2,
-            author: "Jane Smith",
-            content: "I have a different perspective on this...",
-            timestamp: "1 hour ago",
-            likes: 3,
-            replies: [
-                {
-                    id: 3,
-                    author: "Bob Johnson",
-                    content: "I agree with Jane, actually.",
-                    timestamp: "45 minutes ago",
-                    likes: 2,
-                    replies: [],
-                    parentId: 2,
-                    level: 1
-                }
-            ]
-        }
-    ]);
+    const [comments, setComments] = useState<CommentType[]>([]);
+    const [commentsCounter, setCommentsCounter] = useState(0);
+
+    useEffect(() => {
+        setIsLoading(true);
+    
+        // Placeholder comments
+        setComments([
+            {
+                id: 1,
+                author: "John Doe",
+                content: "This is a great article! Thanks for sharing.",
+                timestamp: "2 hours ago",
+                upvotes: 0,
+                downvotes: 0,
+                replies: []
+            },
+            {
+                id: 2,
+                author: "Jane Smith",
+                content: "I have a different perspective on this...",
+                timestamp: "1 hour ago",
+                upvotes: 0,
+                downvotes: 0,
+                replies: [
+                    {
+                        id: 3,
+                        author: "Bob Johnson",
+                        content: "I agree with Jane, actually.",
+                        timestamp: "45 minutes ago",
+                        upvotes: 0,
+                        downvotes: 0,
+                        replies: [],
+                        parent_comment_id: 2,
+                        level: 1
+                    }
+                ]
+            }
+        ]);
+
+        // Set isLoading to false after setting comments
+        setIsLoading(false);
+    }, []);  // Empty dependency array ensures this runs once
+
+    // Count le comments
+    // TODO: THIS IS TEMPORARY!
+    // Because we aren't going to fetch all comments at once, this will NOT work properly.
+    // Instead, return the comment count from the backend.
+    useEffect(() => {
+        let count = comments.length;
+
+        // Loop through comments and count replies
+        comments.forEach((comment) => {
+            console.log(comment.replies.length);
+            count += comment.replies.length;
+            console.log(count);
+        });
+
+        setCommentsCounter(count);
+    }, [comments]); // Run this whenever comments change 
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -68,9 +101,10 @@ export default function CommentsEmbed() {
                                 author: "Current User",
                                 content: text,
                                 timestamp: "Just now",
-                                likes: 0,
+                                upvotes: 0,
+                                downvotes: 0,
                                 replies: [],
-                                parentId: c.id,
+                                parent_comment_id: c.id,
                                 level: (c.level || 0) + 1
                             };
                             return {
@@ -104,7 +138,8 @@ export default function CommentsEmbed() {
                 author: "Current User",
                 content: text,
                 timestamp: "Just now",
-                likes: 0,
+                upvotes: 0,
+                downvotes: 0,
                 replies: [],
                 level: 0
             }, ...prev]);
@@ -171,11 +206,38 @@ export default function CommentsEmbed() {
             textarea.focus();
         }
     };
+
+    // This function will handle building a proper map out of the comments
+    // in order to display parent-children relationships properly
+    function buildCommentTree(comments: CommentType[]): CommentType[] {
+        const map = new Map<number, CommentType>();
+    
+        // Initialize map with comment IDs
+        comments.forEach(comment => {
+            // Initialize each comment with an empty replies array
+            map.set(comment.id, { ...comment, replies: [] });
+        });
+    
+        const result: CommentType[] = [];
+    
+        comments.forEach(comment => {
+            if (comment.parent_comment_id !== undefined) {
+                const parent = map.get(comment.parent_comment_id);
+                if (parent) {
+                    parent.replies.push(map.get(comment.id) as CommentType);
+                }
+            } else {
+                result.push(map.get(comment.id) as CommentType);
+            }
+        });
+    
+        return result;
+    }
     
     return (
         <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-white min-h-screen">
             <CommentHeader 
-                commentCount={comments.length}
+                commentCount={commentsCounter}
                 sortBy={sortBy}
                 setSortBy={setSortBy}
             />
@@ -185,20 +247,22 @@ export default function CommentsEmbed() {
                 insertFormat={insertFormat}
             />
     
-            <div className="space-y-6">
-                <AnimatePresence>
-                    {comments.map((comment) => (
-                        <Comment
-                            key={comment.id}
-                            comment={comment}
-                            replyingTo={replyingTo}
-                            setReplyingTo={setReplyingTo}
-                            onReplySubmit={handleSubmit}
-                            insertFormat={insertFormat}
-                        />
-                    ))}
-                </AnimatePresence>
-            </div>
+            {/* Conditional Rendering */}
+            {isLoading ? (
+                <div className="flex justify-center items-center h-full">
+                    {/* TODO: replace this with an actual loading animation 🤔 */}
+                    <span>Loading comments...</span>
+                </div>
+            ) : (
+                <CommentList
+                    comments={comments}
+                    replyingTo={replyingTo}
+                    setReplyingTo={setReplyingTo}
+                    handleSubmit={handleSubmit}
+                    insertFormat={insertFormat}
+                    setIsLoading={setIsLoading}
+                />
+            )}
         </div>
     );
 }

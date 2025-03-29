@@ -87,6 +87,16 @@ router.post('/', async (req: Request, res: Response) => {
         });
     }
 
+    // Increment the comments_count in the CommentSection
+    await prisma.commentSection.update({
+        where: { id: comment_section_id },
+        data: {
+            comments_count: {
+                increment: 1, // Increment the comments_count by 1
+            },
+        },
+    });
+
     res.json({
         message: 'Comment added successfully',
         status: 'success',

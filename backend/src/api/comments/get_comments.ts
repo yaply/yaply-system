@@ -84,10 +84,18 @@ router.get('/', async (req: Request, res: Response) => {
         });
     }
 
+    // Get the total comment count for the given comment section
+    const comments_count = await prisma.comment.count({
+        where: { comment_section_id },
+    });
+
     res.json({
         message: 'Comments fetched successfully',
         status: 'success',
-        data: comments,
+        data: {
+            comments,          // List of comments
+            comments_count,    // Total number of comments
+        },
     });
 });
 

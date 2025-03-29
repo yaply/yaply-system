@@ -79,7 +79,7 @@ export const Comment = ({
                         <button 
                             onClick={() => setFocusedThread({
                                 replies,
-                                parentId: replies[0]?.parentId || 0,
+                                parentId: replies[0]?.parent_comment_id || 0,
                                 level: parentLevel
                             })}
                             className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
@@ -208,7 +208,7 @@ export const Comment = ({
                                 <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
                                     <button className="flex items-center gap-1 sm:gap-2 text-gray-500 hover:text-blue-500 transition-colors">
                                         <span>👍</span> 
-                                        <span className="font-medium">{comment.likes}</span>
+                                        <span className="font-medium">{comment.upvotes}</span>
                                     </button>
                                     <button 
                                         className="text-gray-500 hover:text-blue-500 transition-colors font-medium"

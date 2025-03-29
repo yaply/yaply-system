@@ -3,8 +3,9 @@ export interface Comment {
     author: string;
     content: string;
     timestamp: string;
-    likes: number;
+    upvotes: number;
+    downvotes: number;
     replies: Comment[];
-    parentId?: number;
+    parent_comment_id?: number;
     level?: number;
 }
