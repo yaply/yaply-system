@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Comment as CommentType } from '../types';
 import { CommentActions } from './CommentActions';
 import { Reply } from './Reply';
@@ -41,6 +41,9 @@ export const Comment = ({
     id,
     isActive = false,
 }: CommentProps) => {
+    const [activeReply, setActiveReply] = useState<CommentType | null>(null);
+    const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
+    const [navigatingReplies, setNavigatingReplies] = useState<boolean>(false);
     const [isExiting, setIsExiting] = useState(false);
     const [isKeyboardNavigating, setIsKeyboardNavigating] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -52,6 +55,100 @@ export const Comment = ({
         level: number
     } | null>(null);
     
+    const allVisibleReplies = useMemo(() => {
+        const flattenReplies = (replies: CommentType[]): CommentType[] => {
+            return replies.reduce((acc: CommentType[], reply) => {
+                if (collapsedReplies[reply.id]) {
+                    return [...acc, reply]; // Only include the collapsed reply itself
+                }
+                return [...acc, reply, ...flattenReplies(reply.replies)];
+            }, []);
+        };
+        
+        return flattenReplies(comment.replies);
+    }, [comment.replies, collapsedReplies]);
+    
+    // Handle reply navigation
+    const handleNextReply = () => {
+        if (!allVisibleReplies.length) return;
+        
+        setNavigatingReplies(true);
+        
+        if (currentReplyIndex < allVisibleReplies.length - 1) {
+            const nextIndex = currentReplyIndex + 1;
+            setCurrentReplyIndex(nextIndex);
+            setActiveReply(allVisibleReplies[nextIndex]);
+        } else {
+            // Loop back to the first reply
+            setCurrentReplyIndex(0);
+            setActiveReply(allVisibleReplies[0]);
+        }
+        
+        setTimeout(() => setNavigatingReplies(false), 2000);
+    };
+    
+    const handlePrevReply = () => {
+        if (!allVisibleReplies.length) return;
+        
+        setNavigatingReplies(true);
+        
+        if (currentReplyIndex > 0) {
+            const prevIndex = currentReplyIndex - 1;
+            setCurrentReplyIndex(prevIndex);
+            setActiveReply(allVisibleReplies[prevIndex]);
+        } else {
+            // Loop to the last reply
+            const lastIndex = allVisibleReplies.length - 1;
+            setCurrentReplyIndex(lastIndex);
+            setActiveReply(allVisibleReplies[lastIndex]);
+        }
+        
+        setTimeout(() => setNavigatingReplies(false), 2000);
+    };
+
+    const handleReplyAction = () => {
+        if (activeReply) {
+            setReplyingTo(activeReply.id);
+        } else if (isActive) {
+            setReplyingTo(comment.id);
+        }
+    };
+    
+    const handleCollapseAction = () => {
+        if (activeReply) {
+            toggleReplyCollapse(activeReply.id);
+        } else if (isActive) {
+            setIsCollapsed(!isCollapsed);
+        }
+    };
+    
+    const handleCancelAction = () => {
+        if (isEditing) {
+            setIsEditing(false);
+        }
+        if (replyingTo === comment.id || (activeReply && replyingTo === activeReply.id)) {
+            setReplyingTo(null);
+        }
+    };
+    
+    // Scroll active reply into view
+    useEffect(() => {
+        if (navigatingReplies && currentReplyIndex >= 0) {
+            const activeReply = allVisibleReplies[currentReplyIndex];
+            if (activeReply) {
+                const replyElement = document.getElementById(`reply-${activeReply.id}`);
+                if (replyElement) {
+                    replyElement.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'center'
+                    });
+                }
+            }
+        }
+    }, [currentReplyIndex, navigatingReplies, allVisibleReplies]);
+
+    
+
     const handleNextComment = () => {
         if (typeof index === 'number' && typeof totalComments === 'number' && onNavigateComment) {
             if (index < totalComments - 1) {
@@ -101,6 +198,21 @@ export const Comment = ({
         }
     }, [isActive, isKeyboardNavigating, id]);
 
+    useEffect(() => {
+        if (!isActive) {
+            setActiveReply(null);
+            setCurrentReplyIndex(-1);
+        }
+    }, [isActive]);
+    
+    // Initialize with first reply when comment becomes active
+    useEffect(() => {
+        if (isActive && allVisibleReplies.length > 0 && currentReplyIndex === -1) {
+            setCurrentReplyIndex(0);
+            setActiveReply(allVisibleReplies[0]);
+        }
+    }, [isActive, allVisibleReplies, currentReplyIndex]);
+
     // Add this to handle escape key properly
     const handleCancel = () => {
         if (isEditing) {
@@ -112,15 +224,19 @@ export const Comment = ({
     };
 
     useKeyboardShortcuts({
-        onReply: isActive ? () => setReplyingTo(comment.id) : undefined,
+        onReply: isActive ? handleReplyAction : undefined,
+        onCollapse: isActive ? handleCollapseAction : undefined,
+        onCancel: handleCancelAction,
+        
         onEdit: isActive && isAuthor ? () => setIsEditing(true) : undefined,
-        onCollapse: isActive ? () => setIsCollapsed(!isCollapsed) : undefined,
-        onCancel: handleCancel,
         onNextComment: handleNextComment,
         onPrevComment: handlePrevComment,
         isEditing,
-        isReplying: replyingTo === comment.id,
+        isReplying: !!(replyingTo === comment.id || (activeReply && replyingTo === activeReply.id)),
         isAuthor,
+        onNextReply: isActive ? handleNextReply : undefined,
+        onPrevReply: isActive ? handlePrevReply : undefined,
+        hasReplies: comment.replies.length > 0,
     });
 
     const handleVote = (voteType: 'up' | 'down') => {
@@ -181,6 +297,32 @@ export const Comment = ({
         if (parentLevel >= maxDisplayDepth && replies.length > 0 && !focusedThread) {
             return (
                 <div className="space-y-4">
+                    {replies.map(reply => {
+                    const isReplyCollapsed = collapsedReplies[reply.id];
+                    const isReplyActive = navigatingReplies && 
+                        currentReplyIndex >= 0 && 
+                        allVisibleReplies[currentReplyIndex]?.id === reply.id;
+                    
+                    return (
+                        <Reply 
+                            key={reply.id}
+                            id={`reply-${reply.id}`} // Add this prop to Reply
+                            reply={reply}
+                            replyingTo={replyingTo}
+                            setReplyingTo={setReplyingTo}
+                            onReplySubmit={onReplySubmit}
+                            insertFormat={insertFormat}
+                            renderReplies={renderReplies}
+                            isCollapsed={isReplyCollapsed}
+                            toggleCollapse={() => toggleReplyCollapse(reply.id)}
+                            parentLevel={parentLevel}
+                            onVote={onVote}
+                            currentVote={votes[reply.id]}
+                            isActive={isReplyActive} // Pass this to Reply
+                            isNavigating={navigatingReplies} // Pass this to Reply
+                        />
+                    );
+                })}
                     <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
                         <button 
                             onClick={() => setFocusedThread({
@@ -205,26 +347,32 @@ export const Comment = ({
 
         return (
             <div className="space-y-4">
-                {replies.map(reply => {
-                    const isReplyCollapsed = collapsedReplies[reply.id];
-                    
-                    return (
-                        <Reply 
-                            key={reply.id}
-                            reply={reply}
-                            replyingTo={replyingTo}
-                            setReplyingTo={setReplyingTo}
-                            onReplySubmit={onReplySubmit}
-                            insertFormat={insertFormat}
-                            renderReplies={renderReplies}
-                            isCollapsed={isReplyCollapsed}
-                            toggleCollapse={() => toggleReplyCollapse(reply.id)}
-                            parentLevel={parentLevel}
-                            onVote={onVote}
-                            currentVote={votes[reply.id]}
-                        />
-                    );
-                })}
+{replies.map(reply => {
+            const isReplyCollapsed = collapsedReplies[reply.id];
+            const isReplyActive = navigatingReplies && 
+                currentReplyIndex >= 0 && 
+                allVisibleReplies[currentReplyIndex]?.id === reply.id;
+            
+            return (
+                <Reply 
+                    key={reply.id}
+                    id={`reply-${reply.id}`} // Add this prop
+                    reply={reply}
+                    replyingTo={replyingTo}
+                    setReplyingTo={setReplyingTo}
+                    onReplySubmit={onReplySubmit}
+                    insertFormat={insertFormat}
+                    renderReplies={renderReplies}
+                    isCollapsed={isReplyCollapsed}
+                    toggleCollapse={() => toggleReplyCollapse(reply.id)}
+                    parentLevel={parentLevel}
+                    onVote={onVote}
+                    currentVote={votes[reply.id]}
+                    isActive={isReplyActive} // Add this prop
+                    isNavigating={navigatingReplies} // Add this prop
+                />
+            );
+        })}
             </div>
         );
     };

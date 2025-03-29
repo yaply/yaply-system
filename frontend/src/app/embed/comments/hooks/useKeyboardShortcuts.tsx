@@ -10,6 +10,9 @@ interface KeyboardShortcutsProps {
     isEditing?: boolean;
     isReplying?: boolean;
     isAuthor?: boolean;
+    onNextReply?: () => void;
+    onPrevReply?: () => void;
+    hasReplies?: boolean;
 }
 
 export const useKeyboardShortcuts = ({
@@ -22,6 +25,9 @@ export const useKeyboardShortcuts = ({
     isEditing,
     isReplying,
     isAuthor,
+    onNextReply,
+    onPrevReply,
+    hasReplies = false,
 }: KeyboardShortcutsProps) => {
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
         // Don't trigger shortcuts if user is typing in input/textarea
@@ -71,8 +77,34 @@ export const useKeyboardShortcuts = ({
                     onCancel?.();
                 }
                 break;
+            // Add reply navigation shortcuts
+            case 'i':
+                if (!isEditing && !isReplying && hasReplies && onNextReply) {
+                    e.preventDefault();
+                    onNextReply();
+                }
+                break;
+            case 'u':
+                if (!isEditing && !isReplying && hasReplies && onPrevReply) {
+                    e.preventDefault();
+                    onPrevReply();
+                }
+                break;
         }
-    }, [isEditing, isReplying, isAuthor, onReply, onEdit, onCollapse, onCancel, onNextComment, onPrevComment]);
+    }, [
+        isEditing, 
+        isReplying, 
+        isAuthor, 
+        onReply, 
+        onEdit, 
+        onCollapse, 
+        onCancel, 
+        onNextComment, 
+        onPrevComment,
+        onNextReply,
+        onPrevReply,
+        hasReplies
+    ]);
 
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);

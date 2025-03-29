@@ -15,6 +15,10 @@ interface ReplyProps {
     parentLevel: number;  
     onVote: (commentId: number, voteType: 'up' | 'down' | null) => void;
     currentVote?: 'up' | 'down' | null;
+    // Add new props for keyboard navigation
+    id?: string;
+    isActive?: boolean;
+    isNavigating?: boolean;
 }
 
 export const Reply = ({ 
@@ -28,7 +32,11 @@ export const Reply = ({
     toggleCollapse,
     parentLevel,
     onVote,
-    currentVote = null
+    currentVote = null,
+    // Add new props with default values
+    id,
+    isActive = false,
+    isNavigating = false
 }: ReplyProps) => {
     const handleVote = (voteType: 'up' | 'down') => {
         if (currentVote === voteType) {
@@ -38,8 +46,13 @@ export const Reply = ({
         }
     };
 
+    // Combine the class names with the active highlighting class
+    const containerClassName = `border-l-2 border-gray-100 pl-4 relative group ${
+        isActive && isNavigating ? 'comment-active' : ''
+    }`;
+
     return (
-        <div key={reply.id} className="border-l-2 border-gray-100 pl-4 relative group">
+        <div id={id} className={containerClassName}>
             <div 
                 className="absolute left-0 top-0 w-2 h-full cursor-pointer hover:bg-gray-200 transition-colors"
                 onClick={toggleCollapse}
