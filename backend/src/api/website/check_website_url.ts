@@ -1,0 +1,54 @@
+import express, { Request, Response, Router } from 'express';
+import { PrismaClient } from '@prisma/client';
+
+const prisma = new PrismaClient();
+const router = Router();
+
+// Endpoint to check if a website ID is taken
+router.post('/', async (req: Request, res: Response) => {
+    const { website_url } = req.body as {
+        website_url: string;
+    };
+
+    if (!website_url) {
+        res.status(400).json({ message: 'Website URL is required' });
+        return;
+    }
+
+    // Check if the website URL is valid (basic validation)
+    const urlPattern = new RegExp(
+        '^(https?:\\/\\/)?' + // optional protocol
+        '([\\da-z.-]+)\\.([a-z.]{2,6})' + // domain name and extension
+        '(:\\d+)?' + // optional port
+        '(\\/[-a-zA-Z0-9@:%_+.~#?&//=]*)?$' // optional path and query string
+    );
+
+    if (!urlPattern.test(website_url)) {
+        res.status(400).json({
+            message: 'Invalid website URL.',
+            status: 'error'
+        });
+        return;
+    }
+
+    // Check if the website already exists
+    const existingWebsiteUrl = await prisma.website.findUnique({
+        where: { id: website_url },
+    });
+
+    if (existingWebsiteUrl) {
+        res.status(409).json({
+            message: 'Website URL already taken.',
+            status: 'taken'
+        });
+        return;
+    } else {
+        res.status(200).json({
+            message: 'Website URL is available.',
+            status: 'available'
+        });
+        return;
+    }
+});
+
+export default router;
