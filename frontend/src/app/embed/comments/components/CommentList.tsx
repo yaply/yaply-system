@@ -1,9 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'; 
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Comment as CommentType } from '../types';
 import { Comment } from '../components/Comment';
 import { CommentFooter } from './CommentFooter';
-
 
 interface CommentListProps {
     comments: CommentType[];
@@ -12,9 +11,20 @@ interface CommentListProps {
     handleSubmit: (comment: string) => void;
     insertFormat: (text: string) => void;
     setIsLoading: (value: boolean) => void;
+    isSortTransitioning?: boolean; // Add this prop for sort transition state
+    sortKey?: string; // Add this prop to identify the current sort method
 }
 
-function CommentList({ comments, replyingTo, setReplyingTo, handleSubmit, insertFormat, setIsLoading }: CommentListProps) {
+function CommentList({ 
+    comments, 
+    replyingTo, 
+    setReplyingTo, 
+    handleSubmit, 
+    insertFormat, 
+    setIsLoading,
+    isSortTransitioning = false,
+    sortKey = 'default'
+}: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
     const [activeCommentIndex, setActiveCommentIndex] = useState(0);
@@ -49,7 +59,6 @@ function CommentList({ comments, replyingTo, setReplyingTo, handleSubmit, insert
     
         const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000); // Use getTime() to ensure numeric operations
     
-
         if (diffInSeconds < 60) {
             return "Just now";
         } else if (diffInSeconds < 3600) {
@@ -112,31 +121,90 @@ function CommentList({ comments, replyingTo, setReplyingTo, handleSubmit, insert
 
     }, [comments]); // Dependency on comments to trigger updates
 
+
+    const itemVariants = {
+        hidden: { opacity: 0, y: -20 },
+        visible: (i: number) => ({ 
+            opacity: 1, 
+            y: 0, 
+            transition: { 
+                delay: i * 0.03,
+                duration: 0.25,
+                type: "spring",
+                stiffness: 300,
+                damping: 24 
+            } 
+        }),
+        exit: { opacity: 0, y: 20, transition: { duration: 0.15 } }
+    };
+
     return (
         <div>
-            <div className="space-y-6">
-                <AnimatePresence>
+            <motion.div
+                className="space-y-6"
+                initial="hidden"
+                animate="visible"
+                variants={{
+                    hidden: { opacity: 0 },
+                    visible: { 
+                        opacity: 1,
+                        transition: { 
+                            staggerChildren: 0.03,
+                            delayChildren: 0.1,
+                            when: "beforeChildren"
+                        } 
+                    }
+                }}
+                key={sortKey}
+            >
+                <AnimatePresence mode="popLayout">
                     {comments.map((comment, idx) => (
-                        <Comment
-                            key={comment.id}
-                            id={`comment-${idx}`}
-                            comment={comment}
-                            replyingTo={replyingTo}
-                            setReplyingTo={setReplyingTo}
-                            onReplySubmit={handleSubmit}
-                            insertFormat={insertFormat}
-                            timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
-                            onVote={handleVote}
-                            currentVote={votes[comment.id]}
-                            votes={votes}
-                            index={idx}
-                            totalComments={comments.length}
-                            onNavigateComment={handleNavigateComment}
-                            isActive={idx === activeCommentIndex}
-                        />
+                        <motion.div
+                            key={`comment-motion-${comment.id}`}
+                            custom={idx}
+                            variants={itemVariants}
+                            exit="exit"
+                            className={isSortTransitioning ? "comment-sort-transition" : ""}
+                        >
+                            <Comment
+                                key={comment.id}
+                                id={`comment-${idx}`}
+                                comment={comment}
+                                replyingTo={replyingTo}
+                                setReplyingTo={setReplyingTo}
+                                onReplySubmit={handleSubmit}
+                                insertFormat={insertFormat}
+                                timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
+                                onVote={handleVote}
+                                currentVote={votes[comment.id]}
+                                votes={votes}
+                                index={idx}
+                                totalComments={comments.length}
+                                onNavigateComment={handleNavigateComment}
+                                isActive={idx === activeCommentIndex}
+                            />
+                        </motion.div>
                     ))}
                 </AnimatePresence>
-            </div>
+            </motion.div>
+
+            <style jsx global>{`
+                .comment-sort-transition {
+                    transition: all 0.25s ease; // Faster transition
+                    background-color: rgba(243, 244, 246, 0.5);
+                    border-radius: 0.375rem;
+                }
+                
+                @keyframes highlight-fade {
+                    0% { background-color: rgba(219, 234, 254, 0.4); }
+                    100% { background-color: transparent; }
+                }
+                
+                .comment-active {
+                    animation: highlight-fade 0.6s ease-out; // Faster animation
+                }
+            `}</style>
+            
             <CommentFooter />
         </div>
     );
