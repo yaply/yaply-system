@@ -24,7 +24,7 @@ export const Reply = ({
     renderReplies, 
     isCollapsed,
     toggleCollapse,
-    parentLevel   
+    parentLevel,
 }: ReplyProps) => {
 
 

@@ -12,7 +12,8 @@ export default function CommentsEmbed() {
     const [replyingTo, setReplyingTo] = useState<number | null>(null);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
-    const [sortBy, setSortBy] = useState('newest');
+    const [sortBy, setSortBy] = useState('best');
+    const [isSorted, setIsSorted] = useState(false); // Track if comments have been sorted
     const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
     const [comments, setComments] = useState<CommentType[]>([]);
     const [commentsCounter, setCommentsCounter] = useState(0);
@@ -26,28 +27,31 @@ export default function CommentsEmbed() {
                 id: 1,
                 author: "John Doe",
                 content: "This is a great article! Thanks for sharing.",
-                timestamp: "2 hours ago",
+                timestamp: "Just now",
                 upvotes: 0,
                 downvotes: 0,
+                commented_time: "1743100000",
                 replies: []
             },
             {
                 id: 2,
                 author: "Jane Smith",
                 content: "I have a different perspective on this...",
-                timestamp: "1 hour ago",
-                upvotes: 0,
+                timestamp: "Just now",
+                upvotes: 3,
+                commented_time: "1743239000",
                 downvotes: 0,
                 replies: [
                     {
                         id: 3,
                         author: "Bob Johnson",
                         content: "I agree with Jane, actually.",
-                        timestamp: "45 minutes ago",
+                        timestamp: "Just now",
                         upvotes: 0,
                         downvotes: 0,
                         replies: [],
                         parent_comment_id: 2,
+                        commented_time: "1743121000",
                         level: 1
                     }
                 ]
@@ -87,6 +91,32 @@ export default function CommentsEmbed() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    useEffect(() => {
+        // Skip sorting if the comments are already sorted
+        if (isSorted || comments.length === 0) return;
+      
+        const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
+        
+        if (sortBy === 'best') {
+            sortedComments.sort((a, b) => b.upvotes - a.upvotes);
+        } else if (sortBy === 'newest') {
+            sortedComments.sort((a, b) => Number(b.commented_time) * 1000 - Number(a.commented_time) * 1000);
+        } else if (sortBy === 'oldest') {
+            sortedComments.sort((a, b) => Number(a.commented_time) * 1000 - Number(b.commented_time) * 1000);
+        }
+
+        console.log("Setting sort by: ", sortBy);
+      
+        setComments(sortedComments); // Update the comments state with the sorted comments
+        setIsSorted(true); // Mark as sorted once done
+      }, [sortBy, isSorted]); // This will trigger when sortBy or comments change
+      
+    // Function to handle sorting action
+    const handleSortChange = (newSort: string) => {
+        setSortBy(newSort); // This will trigger the useEffect to sort the comments based on the newSort
+        setIsSorted(false); // Reset the sorted flag so it can be sorted again
+    };
+
     const handleSubmit = (text: string, isReply: boolean = false) => {
         if (!text.trim()) return;
     
@@ -103,6 +133,7 @@ export default function CommentsEmbed() {
                                 timestamp: "Just now",
                                 upvotes: 0,
                                 downvotes: 0,
+                                commented_time: Math.floor(Date.now() / 1000).toString(),
                                 replies: [],
                                 parent_comment_id: c.id,
                                 level: (c.level || 0) + 1
@@ -140,6 +171,7 @@ export default function CommentsEmbed() {
                 timestamp: "Just now",
                 upvotes: 0,
                 downvotes: 0,
+                commented_time: Math.floor(Date.now() / 1000).toString(),
                 replies: [],
                 level: 0
             }, ...prev]);
@@ -239,7 +271,7 @@ export default function CommentsEmbed() {
             <CommentHeader 
                 commentCount={commentsCounter}
                 sortBy={sortBy}
-                setSortBy={setSortBy}
+                setSortBy={handleSortChange}
             />
             
             <CommentInput 

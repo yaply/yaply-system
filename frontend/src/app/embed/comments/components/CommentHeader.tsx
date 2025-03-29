@@ -52,7 +52,7 @@ export const CommentHeader = ({ commentCount, sortBy, setSortBy }: CommentHeader
                         {[
                             { value: 'newest', label: 'Newest First' },
                             { value: 'oldest', label: 'Oldest First' },
-                            { value: 'popular', label: 'Most Popular' }
+                            { value: 'best', label: 'Most Popular' }
                         ].map((option) => (
                             <button
                                 key={option.value}

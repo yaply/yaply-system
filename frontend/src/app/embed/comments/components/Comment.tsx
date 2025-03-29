@@ -11,6 +11,7 @@ interface CommentProps {
     setReplyingTo: (id: number | null) => void;
     onReplySubmit: (text: string, isReply: boolean) => void;
     insertFormat: (format: string, isReply?: boolean) => void;
+    timestamp: string;
 }
 
 export const Comment = ({ 
@@ -18,7 +19,8 @@ export const Comment = ({
     replyingTo,
     setReplyingTo,
     onReplySubmit,
-    insertFormat
+    insertFormat,
+    timestamp
 }: CommentProps) => {
     const [isExiting, setIsExiting] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -28,6 +30,9 @@ export const Comment = ({
         parentId: number,
         level: number
     } | null>(null);
+    
+    console.log(timestamp);
+    console.log(comment.commented_time);
     
     const handleBackToComments = () => {
         setIsExiting(true);
@@ -94,6 +99,9 @@ export const Comment = ({
             );
         }
         
+        console.log("This is the reply timestamp: ");
+        console.log(timestamp);
+
         return (
             <div className="space-y-4">
                 {replies.map(reply => {
@@ -179,7 +187,7 @@ export const Comment = ({
                             <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
                                 <span className="font-semibold text-gray-900 text-sm sm:text-base">{comment.author}</span>
                                 <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                                <span className="text-gray-500 text-xs sm:text-sm">{comment.timestamp}</span>
+                                <span className="text-gray-500 text-xs sm:text-sm">{timestamp}</span>
                                 <button 
                                     className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
                                     onClick={() => setIsCollapsed(!isCollapsed)}
