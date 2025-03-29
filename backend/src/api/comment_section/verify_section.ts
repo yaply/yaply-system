@@ -6,9 +6,11 @@ const router = Router();
 
 // Unified GET/POST endpoint to fetch or create a comment section
 router.post('/', async (req: Request, res: Response) => {
-    const { comment_section_id, website_id } = req.body as {
+    const { comment_section_id, website_id, url, title } = req.body as {
         comment_section_id: string;
         website_id: string;
+        url: string;
+        title: string;
     }
 
     if (!comment_section_id) {
@@ -20,6 +22,28 @@ router.post('/', async (req: Request, res: Response) => {
         res.status(400).json({ message: 'Website ID is required' });
         return;
     }
+
+    if (!url) {
+        res.status(400).json({ message: 'URL is required' });
+        return;
+    }
+
+    // Check if the website URL is valid (basic validation)
+    const urlPattern = new RegExp(
+        '^(https?:\\/\\/)?' + // optional protocol
+        '([\\da-z.-]+)\\.([a-z.]{2,6})' + // domain name and extension
+        '(:\\d+)?' + // optional port
+        '(\\/[-a-zA-Z0-9@:%_+.~#?&//=]*)?$' // optional path and query string
+    );
+
+    if (!urlPattern.test(url)) {
+        res.status(400).json({
+            message: 'Invalid website URL.',
+            status: 'error'
+        });
+        return;
+    }
+
     // Check if comment section exists
     let commentSection = await prisma.commentSection.findUnique({
         where: { id: comment_section_id },
@@ -31,6 +55,7 @@ router.post('/', async (req: Request, res: Response) => {
             data: {
                 id: comment_section_id,
                 website_id: website_id,
+                title: title,
             },
         });
     }

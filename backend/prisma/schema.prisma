@@ -15,6 +15,7 @@ datasource db {
 
 model Website {
   id                String   @id @db.Text
+  url               String   @unique @db.Text
   comment_sections  Int      @default(0)
   reports           Int      @default(0)
   pending_comments  Int      @default(0)
@@ -33,6 +34,7 @@ model CommentSection {
   comments         Comment[]
   reports          Reports[]
   autoFlags        AutoFlag[]
+  title            String   @db.Text()
 }
 
 model Comment {
