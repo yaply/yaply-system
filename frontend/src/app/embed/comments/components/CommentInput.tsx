@@ -20,6 +20,24 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
         setIsTextareaFocused(false);
     };
     
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        // Submit on Shift+Enter
+        if (e.key === 'Enter' && e.shiftKey) {
+            e.preventDefault();
+            if (newComment.trim()) {
+                onSubmit(newComment, false);
+                setNewComment('');
+                setIsTextareaFocused(false);
+            }
+        }
+        // Cancel on Escape
+        else if (e.key === 'Escape') {
+            e.preventDefault();
+            setIsTextareaFocused(false);
+            setNewComment('');
+        }
+    };
+    
     return (
         <form onSubmit={handleSubmit} className="mb-8 bg-gray-50 p-2 sm:p-4 rounded-lg shadow-sm w-full">
             <div className="flex items-start gap-2 sm:gap-3 w-full">
@@ -33,6 +51,7 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
                             value={newComment}
                             onChange={(e) => setNewComment(e.target.value)}
                             onFocus={() => setIsTextareaFocused(true)}
+                            onKeyDown={handleKeyDown} // Add keyboard handler here
                             className={`w-full p-2 sm:p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 
                             focus:border-transparent resize-none transition-all duration-200 text-sm sm:text-base
                             text-gray-800 placeholder-gray-400
@@ -60,24 +79,35 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
                         }}
                         className="overflow-hidden"
                     >
-                        <div className="flex justify-end pt-2 gap-2">
-                            <button 
-                                type="button"
-                                onClick={() => {
-                                    setIsTextareaFocused(false);
-                                    setNewComment('');
-                                }}
-                                className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
-                            >
-                                Cancel
-                            </button>
-                            <button 
-                                type="submit"
-                                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                disabled={!newComment.trim()}
-                            >
-                                Post Comment
-                            </button>
+                        <div className="flex justify-between pt-2 gap-2">
+                            {/* Add keyboard shortcut hint */}
+                            <div className="text-xs text-gray-500 flex items-center">
+                                <span className="hidden sm:inline">Press </span>
+                                <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
+                                <span className="hidden sm:inline">+</span>
+                                <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
+                                <span className="hidden sm:inline"> to submit</span>
+                            </div>
+
+                            <div className="flex gap-2">
+                                <button 
+                                    type="button"
+                                    onClick={() => {
+                                        setIsTextareaFocused(false);
+                                        setNewComment('');
+                                    }}
+                                    className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
+                                >
+                                    Cancel
+                                </button>
+                                <button 
+                                    type="submit"
+                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={!newComment.trim()}
+                                >
+                                    Post Comment
+                                </button>
+                            </div>
                         </div>
                     </motion.div>
                 </div>

@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react'; 
 import { AnimatePresence } from 'framer-motion';
 import { Comment as CommentType } from '../types';
 import { Comment } from '../components/Comment';
+import { CommentFooter } from './CommentFooter';
 
 
 interface CommentListProps {
@@ -15,6 +16,30 @@ interface CommentListProps {
 
 function CommentList({ comments, replyingTo, setReplyingTo, handleSubmit, insertFormat, setIsLoading }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
+    const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
+    const [activeCommentIndex, setActiveCommentIndex] = useState(0);
+
+    const handleNavigateComment = useCallback((index: number) => {
+        setActiveCommentIndex(index);
+        const commentElement = document.getElementById(`comment-${index}`);
+        if (commentElement) {
+            commentElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            // Add a visual highlight
+            commentElement.classList.add('comment-active');
+            setTimeout(() => commentElement.classList.remove('comment-active'), 1000);
+        }
+    }, []);
+
+    const handleVote = (commentId: number, voteType: 'up' | 'down' | null) => {
+        setVotes(prev => ({
+            ...prev,
+            [commentId]: voteType
+        }));
+        
+        // Here you would typically make an API call to update the vote
+        // Example:
+        // updateVoteInDatabase(commentId, voteType);
+    };
 
     // Helper function to format timestamp based on time difference
     function formatTimestamp(unixTimestamp: number) {
@@ -88,20 +113,31 @@ function CommentList({ comments, replyingTo, setReplyingTo, handleSubmit, insert
     }, [comments]); // Dependency on comments to trigger updates
 
     return (
-        <div className="space-y-6">
-            <AnimatePresence>
-                {comments.map((comment) => (
-                    <Comment
-                        key={comment.id}
-                        comment={comment}
-                        replyingTo={replyingTo}
-                        setReplyingTo={setReplyingTo}
-                        onReplySubmit={handleSubmit}
-                        insertFormat={insertFormat}
-                        timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
-                    />
-                ))}
-            </AnimatePresence>
+        <div>
+            <div className="space-y-6">
+                <AnimatePresence>
+                    {comments.map((comment, idx) => (
+                        <Comment
+                            key={comment.id}
+                            id={`comment-${idx}`}
+                            comment={comment}
+                            replyingTo={replyingTo}
+                            setReplyingTo={setReplyingTo}
+                            onReplySubmit={handleSubmit}
+                            insertFormat={insertFormat}
+                            timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
+                            onVote={handleVote}
+                            currentVote={votes[comment.id]}
+                            votes={votes}
+                            index={idx}
+                            totalComments={comments.length}
+                            onNavigateComment={handleNavigateComment}
+                            isActive={idx === activeCommentIndex}
+                        />
+                    ))}
+                </AnimatePresence>
+            </div>
+            <CommentFooter />
         </div>
     );
 }

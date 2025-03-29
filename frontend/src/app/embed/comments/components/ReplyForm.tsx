@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 
@@ -12,11 +12,31 @@ interface ReplyFormProps {
 export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: ReplyFormProps) => {
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    
+    useEffect(() => {
+        if (textareaRef.current) {
+            textareaRef.current.focus();
+        }
+    }, []);
     
     const handleSubmit = () => {
         if (!replyText.trim()) return;
         onSubmit(replyText);
         setReplyText('');
+    };
+    
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        // Submit on Shift+Enter
+        if (e.key === 'Enter' && e.shiftKey) {
+            e.preventDefault();
+            handleSubmit();
+        }
+        // Cancel on Escape
+        else if (e.key === 'Escape') {
+            e.preventDefault();
+            onCancel();
+        }
     };
     
     return (
@@ -29,6 +49,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                     <div className="relative w-full">
                         <textarea
                             id={`replyTextarea-${commentId}`}
+                            ref={textareaRef}
                             autoFocus
                             placeholder="Write a reply..."
                             className="w-full p-2 sm:p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 
@@ -38,6 +59,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
                             onFocus={() => setIsReplyTextareaFocused(true)}
+                            onKeyDown={handleKeyDown}
                             maxLength={1000}
                         />
                         {isReplyTextareaFocused && (
@@ -53,22 +75,32 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                         isReply={true}
                     />
 
-                    <div className="flex justify-end pt-2 gap-2">
-                        <button 
-                            type="button"
-                            onClick={onCancel}
-                            className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
-                        >
-                            Cancel
-                        </button>
-                        <button 
-                            onClick={handleSubmit}
-                            className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
-                            font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                            disabled={!replyText.trim()}
-                        >
-                            Reply
-                        </button>
+                    <div className="flex justify-between pt-2 gap-2">
+                        <div className="text-xs text-gray-500 flex items-center">
+                            <span className="hidden sm:inline">Press </span>
+                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
+                            <span className="hidden sm:inline">+</span>
+                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
+                            <span className="hidden sm:inline"> to submit</span>
+                        </div>
+                        
+                        <div className="flex gap-2">
+                            <button 
+                                type="button"
+                                onClick={onCancel}
+                                className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                onClick={handleSubmit}
+                                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
+                                font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                disabled={!replyText.trim()}
+                            >
+                                Reply
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
