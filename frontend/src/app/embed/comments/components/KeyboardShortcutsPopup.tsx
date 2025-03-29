@@ -75,7 +75,7 @@ export const KeyboardShortcutsPopup: FC<KeyboardShortcutsPopupProps> = ({
           </div>
         </div>
         
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5 mb-5">
           <div>
             <h4 className="font-medium text-gray-800 mb-2.5 flex items-center">
               <svg className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -112,6 +112,30 @@ export const KeyboardShortcutsPopup: FC<KeyboardShortcutsPopupProps> = ({
                 <span className="text-gray-600">Cancel/close</span>
                 <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">Esc</kbd>
               </div>
+            </div>
+          </div>
+        </div>
+        
+        {/* Add the new Text Input section */}
+        <div className="mb-5">
+          <h4 className="font-medium text-gray-800 mb-2.5 flex items-center">
+            <svg className="w-4 h-4 mr-1.5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 5V19M5 12H19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+            Text Input
+          </h4>
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-gray-600">Submit comment/reply</span>
+              <div className="flex items-center">
+                <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">Shift</kbd>
+                <span className="mx-1 text-gray-400">+</span>
+                <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">Enter</kbd>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-gray-600">New line</span>
+              <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">Enter</kbd>
             </div>
           </div>
         </div>
