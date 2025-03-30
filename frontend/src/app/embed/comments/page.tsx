@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Comment as CommentType } from './types';
 import { CommentHeader } from './components/CommentHeader';
 import { CommentInput } from './components/CommentInput';
@@ -8,15 +9,15 @@ import CommentList from './components/CommentList';
 
 export default function CommentsEmbed() {
     const [isLoading, setIsLoading] = useState(true);
-
     const [replyingTo, setReplyingTo] = useState<number | null>(null);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
     const [sortBy, setSortBy] = useState('best');
-    const [isSorted, setIsSorted] = useState(false); // Track if comments have been sorted
+    const [isSorted, setIsSorted] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
     const [comments, setComments] = useState<CommentType[]>([]);
     const [commentsCounter, setCommentsCounter] = useState(0);
+    const [isSortTransitioning, setIsSortTransitioning] = useState(false);
 
     useEffect(() => {
         setIsLoading(true);
@@ -113,8 +114,21 @@ export default function CommentsEmbed() {
       
     // Function to handle sorting action
     const handleSortChange = (newSort: string) => {
-        setSortBy(newSort); // This will trigger the useEffect to sort the comments based on the newSort
-        setIsSorted(false); // Reset the sorted flag so it can be sorted again
+        if (newSort === sortBy) return;
+        
+        // Start transition animation
+        setIsSortTransitioning(true);
+        
+        // Wait a short delay before changing sort to allow exit animation
+        setTimeout(() => {
+            setSortBy(newSort); 
+            setIsSorted(false); // Reset the sorted flag so it can be sorted again
+            
+            // End transition animation after sorting completes
+            setTimeout(() => {
+                setIsSortTransitioning(false);
+            }, 500); // This should be slightly longer than the animation duration
+        }, 300); // Time for exit animation
     };
 
     const handleSubmit = (text: string, isReply: boolean = false) => {
@@ -286,14 +300,31 @@ export default function CommentsEmbed() {
                     <span>Loading comments...</span>
                 </div>
             ) : (
-                <CommentList
-                    comments={comments}
-                    replyingTo={replyingTo}
-                    setReplyingTo={setReplyingTo}
-                    handleSubmit={handleSubmit}
-                    insertFormat={insertFormat}
-                    setIsLoading={setIsLoading}
-                />
+                <AnimatePresence mode="wait">
+                    <motion.div
+                        key={sortBy}
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 20 }}
+                        transition={{
+                            type: "spring",
+                            stiffness: 260,
+                            damping: 20,
+                            mass: 0.5
+                        }}
+                    >
+                        <CommentList
+                            comments={comments}
+                            replyingTo={replyingTo}
+                            setReplyingTo={setReplyingTo}
+                            handleSubmit={handleSubmit}
+                            insertFormat={insertFormat}
+                            setIsLoading={setIsLoading}
+                            isSortTransitioning={isSortTransitioning}
+                            sortKey={sortBy}
+                        />
+                    </motion.div>
+                </AnimatePresence>
             )}
         </div>
     );
