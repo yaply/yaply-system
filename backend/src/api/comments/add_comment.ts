@@ -43,6 +43,7 @@ router.post('/', async (req: Request, res: Response) => {
 
     // Determine nested level
     let nested_level = 0;
+    let nested_level_2_comment_id: string | undefined = "";
     if (parent_comment_id) {
         let parent = await prisma.comment.findUnique({
             where: { id: parent_comment_id },
@@ -63,6 +64,41 @@ router.post('/', async (req: Request, res: Response) => {
         }
     }
 
+    // TODO: Rewrite this function. It is an absolute mess. 
+    // What it does is, if a comment is a nested level >= 3, then it finds the comment of nested level 2 it belongs to
+    // and saves its ID in the nested_level_2_comment_id field of the comment being created.
+    // This is done to make it easier to fetch the comments later on, as we can just query for the nested_level_2_comment_id field
+    // Also it updates the reply_count of the nested level 2 comment.
+    if (nested_level > 2) {
+        let __nested_level_2_comment;
+        let __temp_nested_level = nested_level;
+        let __parent_comment_id = parent_comment_id; // Start with the original parent_comment_id
+
+        while (__temp_nested_level >= 2) {
+            __nested_level_2_comment = await prisma.comment.findUnique({
+                where: { id: __parent_comment_id },
+                include: { parentComment: true },  // Include the parentComment relation
+            });
+            if (__nested_level_2_comment && __nested_level_2_comment.parentComment) {
+                nested_level_2_comment_id = __nested_level_2_comment.parentComment.id.toString();
+                __parent_comment_id = __nested_level_2_comment.parentComment.id;
+            }
+
+            if (__nested_level_2_comment?.nested_level == 2) {
+                console.log("FOUND COMMENT: ", __nested_level_2_comment);
+                console.log("Its nested level is: ", __nested_level_2_comment?.nested_level);
+                nested_level_2_comment_id = __nested_level_2_comment?.id.toString(); // Store the ID of the comment at level 2
+                __nested_level_2_comment.reply_count = __nested_level_2_comment.reply_count + 1; // Increment the reply count
+                await prisma.comment.update({
+                    where: { id: __nested_level_2_comment.id },
+                    data: { reply_count: __nested_level_2_comment.reply_count },
+                });
+                break;
+            }
+            __temp_nested_level--;
+        }
+    }
+
     // Create the comment
     const comment = await prisma.comment.create({
         data: {
@@ -72,6 +108,7 @@ router.post('/', async (req: Request, res: Response) => {
             commenter_id: commenter_id || null,
             attachment: attachment || null,
             nested_level: nested_level,
+            nested_level_2_comment_id: nested_level_2_comment_id ? nested_level_2_comment_id.toString() : undefined, // Convert to string or undefined
         },
     });
 

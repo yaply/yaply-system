@@ -1,5 +1,5 @@
 import express, { Request, Response, Router } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';  // Import PrismaClient
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -17,19 +17,18 @@ function isValidSortType(value: string): value is SORT_TYPE {
 }
 
 router.get('/', async (req: Request, res: Response) => {
-    const { comment_section_id, offset = 0, parent_comment_id = undefined, sort = "best" } = req.query as unknown as {
+    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best" } = req.query as unknown as {
         comment_section_id: string;
-        offset?: number;
         parent_comment_id?: number | undefined;
+        offset?: number;
         sort?: string;
     };
 
-    // These values are hardcoded, but this can be changed in the future, e.g. through
-    // dashboard settings.
-    const limit: number = 50;
+    const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : undefined;
+
+    const limit: number = 50;  // Limit the number of replies per query
     const nested_level: number = 2;
 
-    // Attempt to convert "sort" to SORT_TYPE enum
     let sort_type: SORT_TYPE;
     if (isValidSortType(sort.toLowerCase())) {
         sort_type = sort.toLowerCase() as SORT_TYPE;
@@ -37,63 +36,64 @@ router.get('/', async (req: Request, res: Response) => {
         sort_type = SORT_TYPE.BEST;
     }
 
-    if (!comment_section_id) {
+    if (!decoded_comment_section_id) {
         res.status(400).json({ message: 'Comment section ID is required', status: 'error' });
         return;
     }
 
     let comments;
 
-    // If parent_comment_id is provided, we want to fetch nested comments as well
+    // Helper function to check for more replies
+    const getMoreRepliesInfo = async (commentId: number): Promise<{ has_more_replies: boolean, more_replies_count: number }> => {
+        const replies = await prisma.comment.findMany({
+            where: {
+                parent_comment_id: commentId,
+            },
+        });
+
+        const hasMoreReplies = replies.length > limit;
+        const moreRepliesCount = replies.length - limit;
+
+        return { has_more_replies: hasMoreReplies, more_replies_count: moreRepliesCount };
+    };
+
     if (parent_comment_id) {
+        // Fetch comments by matching the nested_level_2_comment_id field
         comments = await prisma.comment.findMany({
             where: {
-                comment_section_id,
-                parent_comment_id: parent_comment_id, // Get direct replies
+                comment_section_id: decoded_comment_section_id,
+                nested_level_2_comment_id: parent_comment_id.toString(),
             },
             skip: Number(offset),
             take: Number(limit),
         });
-
-        // If there are no direct replies, we can go deeper and find comments in nested threads
-        if (comments.length === 0) {
-            // Fetch deeper nested comments recursively, by checking parent_comment_id within a deeper chain
-            comments = await prisma.comment.findMany({
-                where: {
-                    comment_section_id,
-                    parentComment: { parentComment: { parentComment: { parentComment: { id: parent_comment_id } } } }, // Nested condition
-                },
-                skip: Number(offset),
-                take: Number(limit),
-            });
-        }
     } else {
-        // If no parent_comment_id, we need to fetch top-level comments (nested level 1 or 2)
+        // Fetch top-level comments (nested level <= 2)
         comments = await prisma.comment.findMany({
             where: {
-                comment_section_id,
-                nested_level: { lte: nested_level }, // Fetch comments with nested_level 2 or less
+                comment_section_id: decoded_comment_section_id,
+                nested_level: { lte: nested_level },
             },
             skip: Number(offset),
             take: Number(limit),
             orderBy: sort_type === SORT_TYPE.BEST
-                ? { upvotes: 'desc' } // Sort by upvotes for BEST
+                ? { upvotes: 'desc' }
                 : sort_type === SORT_TYPE.NEW
-                    ? { commented_time: 'desc' } // Sort by commented_time for NEWEST
-                    : { commented_time: 'asc' }, // Sort by commented_time for OLDEST
+                    ? { commented_time: 'desc' }
+                    : { commented_time: 'asc' },
         });
     }
 
-    // Get the total comment count for the given comment section
+    // Get the total comment count for the comment section
     const comments_count = await prisma.comment.count({
-        where: { comment_section_id },
+        where: { comment_section_id: decoded_comment_section_id },
     });
 
     res.json({
         message: 'Comments fetched successfully',
         status: 'success',
         data: {
-            comments,          // List of comments
+            comments,          // List of comments with reply information
             comments_count,    // Total number of comments
         },
     });

@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Comment as CommentType } from './types';
 import { CommentHeader } from './components/CommentHeader';
@@ -19,66 +20,132 @@ export default function CommentsEmbed() {
     const [commentsCounter, setCommentsCounter] = useState(0);
     const [isSortTransitioning, setIsSortTransitioning] = useState(false);
 
+    const searchParams = useSearchParams();
+    const comment_section_id = searchParams.get('comment_section_id');
+    const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : undefined;
+    const sort = searchParams.get('sort') || undefined;
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+    // If required fields are not provided, raise an error.
+    if (!decoded_comment_section_id || !sort) {
+        return (
+            <div className="max-w-2xl mx-auto p-6 sm:p-8 bg-white min-h-screen">
+                <div className="text-center bg-gray-100 rounded-2xl p-8 shadow-lg mt-6">
+                    <h2 className="text-2xl font-bold text-gray-800 mb-4">❌ Yaply Failed to Load</h2>
+                    <p className="text-gray-600">If you are the owner of this comment section, please review the setup guides again.</p>
+                    <button
+                        className="mt-6 bg-blue-500 text-white py-2 px-4 rounded-lg shadow-md hover:bg-blue-600 hover:cursor-pointer transition-colors duration-300"
+                        onClick={() => window.location.reload()}
+                    >
+                        Reload Page
+                    </button>
+                </div>
+            </div>
+        )
+    }
+
+    // This function will handle building a proper map out of the comments
+    // in order to display parent-children relationships properly
+    function buildCommentTree(comments: CommentType[]): CommentType[] {
+        const map = new Map<number, CommentType>();
+
+        // Random names for the author (for example purposes)
+        const randomNames = ["John Doe", "Jane Smith", "Bob Johnson", "Alice Brown", "Charlie White"];
+
+        // Initialize map with comment IDs
+        comments.forEach(comment => {
+            // Assign a random author name
+            const randomAuthor = randomNames[Math.floor(Math.random() * randomNames.length)];
+
+            // Convert commented_time to Unix timestamp (milliseconds)
+            const unixTimestamp = String(Math.floor(Date.parse(comment.commented_time) / 1000)); // Convert to seconds
+
+            // Initialize each comment with the necessary properties
+            map.set(comment.id, { 
+                ...comment, 
+                author: randomAuthor,  // Random name for author
+                commented_time: unixTimestamp, // Convert to Unix timestamp
+                replies: [] 
+            });
+        });
+
+        const result: CommentType[] = [];
+
+        comments.forEach(comment => {
+            console.log('Processing comment:', comment); // Debugging line
+            if (comment.parent_comment_id !== null && comment.parent_comment_id !== undefined) {
+                // This comment has a parent, so add it to the parent's replies
+                const parent = map.get(comment.parent_comment_id);
+                if (parent) {
+                    console.log('Adding to parent replies:', parent); // Debugging line
+                    parent.replies.push(map.get(comment.id) as CommentType);
+                } else {
+                    console.log('Parent not found for comment:', comment); // Debugging line
+                }
+            } else {
+                // This is a top-level comment (no parent)
+                console.log('Adding top-level comment:', comment); // Debugging line
+                result.push(map.get(comment.id) as CommentType);
+            }
+        });
+
+        console.log('Final comment tree:', result); // Debugging line
+        return result;
+    }
+
     useEffect(() => {
         setIsLoading(true);
     
-        // Placeholder comments
-        setComments([
-            {
-                id: 1,
-                author: "John Doe",
-                content: "This is a great article! Thanks for sharing.",
-                timestamp: "Just now",
-                upvotes: 0,
-                downvotes: 0,
-                commented_time: "1743100000",
-                replies: []
-            },
-            {
-                id: 2,
-                author: "Jane Smith",
-                content: "I have a different perspective on this...",
-                timestamp: "Just now",
-                upvotes: 3,
-                commented_time: "1743239000",
-                downvotes: 0,
-                replies: [
-                    {
-                        id: 3,
-                        author: "Bob Johnson",
-                        content: "I agree with Jane, actually.",
-                        timestamp: "Just now",
-                        upvotes: 0,
-                        downvotes: 0,
-                        replies: [],
-                        parent_comment_id: 2,
-                        commented_time: "1743121000",
-                        level: 1
-                    }
-                ]
+        // If required fields are not provided, stop loading and do nothing.
+        if (!decoded_comment_section_id || !sort) {
+            setIsLoading(false);
+            return;
+        }
+
+        // Fetch comments from the backend
+        setSortBy(sort.toLowerCase());
+
+        const fetchComments = async () => {
+            try {
+                // Create the query parameters string
+                const params = new URLSearchParams({
+                    comment_section_id: encodeURIComponent(decoded_comment_section_id),
+                    sort: sort.toLowerCase(),
+                }).toString();
+
+                console.log(encodeURIComponent(decoded_comment_section_id));
+
+                // Construct the full URL with query parameters
+                const url = `${backendUrl}/api/comments/get_comments?${params}`;
+
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+    
+                if (!response.ok) { // TODO: Proper error handling
+                    throw new Error('Failed to fetch comments');
+                }
+    
+                const data = await response.json();
+                console.log(data);
+                const commentsWithReplies = buildCommentTree(data.data.comments);
+                setComments(commentsWithReplies);
+                setCommentsCounter(data.data.comments_count || 0);
+            } catch (error) {
+                console.error('Error fetching comments:', error);
+            } finally {
+                setIsLoading(false);
             }
-        ]);
+        }
+
+        fetchComments();
 
         // Set isLoading to false after setting comments
         setIsLoading(false);
     }, []);  // Empty dependency array ensures this runs once
-
-    // Count le comments
-    // TODO: THIS IS TEMPORARY!
-    // Because we aren't going to fetch all comments at once, this will NOT work properly.
-    // Instead, return the comment count from the backend.
-    useEffect(() => {
-        let count = comments.length;
-
-        // Loop through comments and count replies
-        comments.forEach((comment) => {
-            console.log(comment.replies.length);
-            count += comment.replies.length;
-            console.log(count);
-        });
-
-        setCommentsCounter(count);
-    }, [comments]); // Run this whenever comments change 
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -134,63 +201,120 @@ export default function CommentsEmbed() {
     const handleSubmit = (text: string, isReply: boolean = false) => {
         if (!text.trim()) return;
     
+        // Create a new comment object (temporary ID before submission)
+        const newComment: CommentType = {
+            id: Date.now(), // Temporary ID for local state
+            author: "Current User",
+            content: text,
+            timestamp: "Just now",
+            upvotes: 0,
+            downvotes: 0,
+            commented_time: Math.floor(Date.now() / 1000).toString(),
+            replies: [],
+            level: 0,
+            parent_comment_id: undefined,  // Default for new comment
+            reply_count: 0,
+        };
+    
         if (replyingTo) {
+            // If replying to a comment
             setComments(prevComments => {
                 const findAndAddReply = (comments: CommentType[]): CommentType[] => {
                     return comments.map(c => {
-                        // Check if this is the comment to reply to
                         if (c.id === replyingTo) {
                             const newReply: CommentType = {
-                                id: Date.now(),
-                                author: "Current User",
-                                content: text,
-                                timestamp: "Just now",
-                                upvotes: 0,
-                                downvotes: 0,
-                                commented_time: Math.floor(Date.now() / 1000).toString(),
-                                replies: [],
+                                ...newComment,
                                 parent_comment_id: c.id,
-                                level: (c.level || 0) + 1
+                                level: (c.level || 0) + 1,
                             };
+    
                             return {
                                 ...c,
-                                replies: [...c.replies, newReply]
+                                replies: [...c.replies, newReply],
                             };
                         }
-                        
-                        // Check if the reply is in this comment's replies
+    
                         if (c.replies.length > 0) {
                             return {
                                 ...c,
-                                replies: findAndAddReply(c.replies)
+                                replies: findAndAddReply(c.replies),
                             };
                         }
-                        
-                        // Not found in this branch
+    
                         return c;
                     });
                 };
-                
+    
                 return findAndAddReply(prevComments);
             });
-            
+    
+            // Reset reply state
             setReplyingTo(null);
             setReplyText('');
             setIsReplyTextareaFocused(false);
         } else {
-            setComments(prev => [{
-                id: Date.now(),
-                author: "Current User",
-                content: text,
-                timestamp: "Just now",
-                upvotes: 0,
-                downvotes: 0,
-                commented_time: Math.floor(Date.now() / 1000).toString(),
-                replies: [],
-                level: 0
-            }, ...prev]);
+            // If adding a new top-level comment
+            setComments(prev => [newComment, ...prev]);
         }
+    
+        // Submit the comment to the backend
+        const submitComment = async () => {
+            try {
+                const response = await fetch(`${backendUrl}/api/comments/add_comment`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        comment_section_id: decoded_comment_section_id,
+                        comment_content: text,
+                        parent_comment_id: isReply ? replyingTo : null,
+                        commenter_id: null, // Add your commenter ID logic here
+                        attachment: null,
+                    }),
+                });
+    
+                if (!response.ok) {
+                    throw new Error('Failed to submit comment');
+                }
+    
+                const data = await response.json();
+                console.log('Comment submitted:', data);
+    
+                // Once the comment is successfully added, update the comment with the real ID
+                setComments(prevComments => {
+                    const updateCommentId = (comments: CommentType[]): CommentType[] => {
+                        return comments.map(c => {
+                            // If this is the newly added comment, set the actual ID from the backend
+                            if (c.id === newComment.id) {
+                                return {
+                                    ...c,
+                                    id: data.data.id, // Replace with the actual ID from the response
+                                };
+                            }
+    
+                            if (c.replies.length > 0) {
+                                return {
+                                    ...c,
+                                    replies: updateCommentId(c.replies),
+                                };
+                            }
+    
+                            return c;
+                        });
+                    };
+    
+                    return updateCommentId(prevComments);
+                });
+    
+            } catch (error) {
+                console.error('Error submitting comment:', error);
+            }
+        };
+    
+        submitComment();
     };
+    
 
     const insertFormat = (format: string, isReply: boolean = false) => {
         const textarea = document.querySelector(
@@ -252,33 +376,6 @@ export default function CommentsEmbed() {
             textarea.focus();
         }
     };
-
-    // This function will handle building a proper map out of the comments
-    // in order to display parent-children relationships properly
-    function buildCommentTree(comments: CommentType[]): CommentType[] {
-        const map = new Map<number, CommentType>();
-    
-        // Initialize map with comment IDs
-        comments.forEach(comment => {
-            // Initialize each comment with an empty replies array
-            map.set(comment.id, { ...comment, replies: [] });
-        });
-    
-        const result: CommentType[] = [];
-    
-        comments.forEach(comment => {
-            if (comment.parent_comment_id !== undefined) {
-                const parent = map.get(comment.parent_comment_id);
-                if (parent) {
-                    parent.replies.push(map.get(comment.id) as CommentType);
-                }
-            } else {
-                result.push(map.get(comment.id) as CommentType);
-            }
-        });
-    
-        return result;
-    }
     
     return (
         <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-white min-h-screen">
@@ -322,6 +419,7 @@ export default function CommentsEmbed() {
                             setIsLoading={setIsLoading}
                             isSortTransitioning={isSortTransitioning}
                             sortKey={sortBy}
+                            commentSectionId={decoded_comment_section_id}
                         />
                     </motion.div>
                 </AnimatePresence>

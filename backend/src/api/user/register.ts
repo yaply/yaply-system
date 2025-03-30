@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 const router = Router();
 
 // User registration endpoint
-router.post('/register', async (req, res) => {
+router.post('/', async (req, res) => {
     try {
         // Extract user data from request body
         const {
@@ -20,7 +20,7 @@ router.post('/register', async (req, res) => {
 
         // Validate required fields
         if (!user_name || !user_email || !user_password) {
-            res.status(400).json({ error: 'Username, email, and password are required', status: 'error' });
+            res.status(400).json({ message: 'Username, email, and password are required', status: 'error' });
             return;
         }
 
@@ -35,7 +35,7 @@ router.post('/register', async (req, res) => {
         });
 
         if (existingUser) {
-            res.status(409).json({ error: 'Username or email already exists', status: 'error' });
+            res.status(409).json({ message: 'Username or email already exists', status: 'error' });
             return;
         }
 
@@ -59,12 +59,18 @@ router.post('/register', async (req, res) => {
         // Remove password from response
         const { user_password: _, ...userWithoutPassword } = newUser;
 
+        // Handle any BigInt fields, like registered_at
+        const userResponse = JSON.parse(JSON.stringify(userWithoutPassword, (key, value) =>
+            typeof value === 'bigint' ? value.toString() : value
+        ));
+
         res.status(201).json({
             message: 'User registered successfully',
-            user: userWithoutPassword
+            user: userResponse
         });
     } catch (error) {
-        res.status(500).json({ error: 'Failed to register user', status: 'error' });
+        res.status(500).json({ message: 'Failed to register user', status: 'error' });
+        throw error;
     }
 });
 

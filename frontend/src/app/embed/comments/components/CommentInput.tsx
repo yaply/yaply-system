@@ -23,12 +23,7 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Shift+Enter
         if (e.key === 'Enter' && e.shiftKey) {
-            e.preventDefault();
-            if (newComment.trim()) {
-                onSubmit(newComment, false);
-                setNewComment('');
-                setIsTextareaFocused(false);
-            }
+            handleSubmit(e);
         }
         // Cancel on Escape
         else if (e.key === 'Escape') {

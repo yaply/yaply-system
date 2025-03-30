@@ -13,6 +13,7 @@ interface CommentListProps {
     setIsLoading: (value: boolean) => void;
     isSortTransitioning?: boolean; // Add this prop for sort transition state
     sortKey?: string; // Add this prop to identify the current sort method
+    commentSectionId: string;
 }
 
 function CommentList({ 
@@ -23,7 +24,8 @@ function CommentList({
     insertFormat, 
     setIsLoading,
     isSortTransitioning = false,
-    sortKey = 'default'
+    sortKey = 'default',
+    commentSectionId,
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -56,7 +58,7 @@ function CommentList({
         console.log("Format Timestamp was ran.");
         const now: Date = new Date(); // Ensure 'now' is a Date object
         const commentDate: Date = new Date(unixTimestamp * 1000); // Convert Unix timestamp to Date
-    
+        console.log(commentDate);
         const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000); // Use getTime() to ensure numeric operations
     
         if (diffInSeconds < 60) {
@@ -103,6 +105,9 @@ function CommentList({
                     });
                 }
             });
+
+            console.log("Updated Timestamps: ", updatedTimestamps);
+
             return updatedTimestamps;
         };
 
@@ -182,6 +187,8 @@ function CommentList({
                                 totalComments={comments.length}
                                 onNavigateComment={handleNavigateComment}
                                 isActive={idx === activeCommentIndex}
+                                commentSectionId={commentSectionId}
+                                sortKey={sortKey}
                             />
                         </motion.div>
                     ))}

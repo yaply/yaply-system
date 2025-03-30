@@ -22,6 +22,8 @@ interface CommentProps {
     onNavigateComment?: (index: number) => void;
     id: string;
     isActive?: boolean;
+    commentSectionId: string
+    sortKey?: string; // Add this prop to identify the current sort method
 }
 
 export const Comment = ({ 
@@ -40,6 +42,8 @@ export const Comment = ({
     onNavigateComment,
     id,
     isActive = false,
+    commentSectionId,
+    sortKey,
 }: CommentProps) => {
     const [activeReply, setActiveReply] = useState<CommentType | null>(null);
     const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
@@ -291,91 +295,157 @@ export const Comment = ({
             }
         }
     }, [comment.replies]);
+
+
+    // Helper function to format timestamp based on time difference
+    function formatTimestamp(unixTimestamp: number) {
+        console.log("Format Timestamp was ran.");
+        const now: Date = new Date(); // Ensure 'now' is a Date object
+        const commentDate: Date = new Date(unixTimestamp * 1000); // Convert Unix timestamp to Date
+        console.log(commentDate);
+        const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000); // Use getTime() to ensure numeric operations
     
-    const renderReplies = (replies: CommentType[], parentLevel: number = 0, maxDisplayDepth: number = 3) => {
-        // If we've reached our max display depth and not in focused thread view
-        if (parentLevel >= maxDisplayDepth && replies.length > 0 && !focusedThread) {
-            return (
-                <div className="space-y-4">
-                    {replies.map(reply => {
+        if (diffInSeconds < 60) {
+            return "Just now";
+        } else if (diffInSeconds < 3600) {
+            const minutes = Math.floor(diffInSeconds / 60);
+            return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+        } else if (diffInSeconds < 86400) {
+            const hours = Math.floor(diffInSeconds / 3600);
+            return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+        } else if (diffInSeconds < 604800) {
+            const days = Math.floor(diffInSeconds / 86400);
+            return `${days} day${days > 1 ? 's' : ''} ago`;
+        } else if (diffInSeconds < 2592000) {
+            const weeks = Math.floor(diffInSeconds / 604800);
+            return `${weeks} week${weeks > 1 ? 's' : ''} ago`;
+        } else {
+            const months = Math.floor(diffInSeconds / 2592000);
+            return `${months} month${months > 1 ? 's' : ''} ago`;
+        }
+    }
+
+    function buildCommentTree(comments: CommentType[]): CommentType[] {
+        const map = new Map<number, CommentType>();
+    
+        // Random names for the author (for example purposes)
+        const randomNames = ["John Doe", "Jane Smith", "Bob Johnson", "Alice Brown", "Charlie White"];
+    
+        // Initialize map with comment IDs
+        comments.forEach(comment => {
+            // Assign a random author name
+            const randomAuthor = randomNames[Math.floor(Math.random() * randomNames.length)];
+    
+            // Convert commented_time to Unix timestamp (milliseconds)
+            const unixTimestamp = String(Math.floor(Date.parse(comment.commented_time) / 1000)); // Convert to seconds
+    
+            const timestamp = formatTimestamp(Number(unixTimestamp));
+
+            // Initialize each comment with the necessary properties
+            map.set(comment.id, { 
+                ...comment, 
+                author: randomAuthor,
+                commented_time: unixTimestamp,
+                replies: [],
+                timestamp: timestamp,
+            });
+        });
+    
+        const result: CommentType[] = [];
+    
+        comments.forEach(comment => {
+            console.log('Processing comment:', comment); // Debugging line
+            if (comment.parent_comment_id !== null && comment.parent_comment_id !== undefined) {
+                const parent = map.get(comment.parent_comment_id);
+                if (parent) {
+                    console.log('Adding to parent replies:', parent); // Debugging line
+                    parent.replies.push(map.get(comment.id) as CommentType);
+                } else {
+                    console.log('Parent not found, treating as top-level comment:', comment); // Debugging line
+                    result.push(map.get(comment.id) as CommentType);
+                }
+            } else {
+                // This is a top-level comment (no parent)
+                console.log('Adding top-level comment:', comment); // Debugging line
+                result.push(map.get(comment.id) as CommentType);
+            }
+        });
+    
+        console.log('Final comment tree:', result); // Debugging line
+        return result;
+    }    
+    
+
+    // This function is responsible for fetching comments under threads.
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+    const fetchMoreReplies = async (parentId: number) => {
+        const response = await fetch(`${backendUrl}/api/comments/get_comments?comment_section_id=${encodeURIComponent(commentSectionId)}&parent_comment_id=${parentId}&sort=${sortKey}`);
+        const data = await response.json();
+        
+        const formatted_replies = buildCommentTree(data.data.comments)
+        console.log(formatted_replies);
+        if (data.status === 'success') {
+            setFocusedThread({
+                replies: formatted_replies,
+                parentId: parentId,
+                level: 0
+            });
+        } else {
+            console.error('Failed to fetch replies:', data.message);
+        }
+    };
+
+    
+    const renderReplies = (replies: CommentType[], parentLevel: number = 0, maxDisplayDepth: number = 2) => {
+        return (
+            <div className="space-y-4">
+                {replies.map((reply, index) => {
                     const isReplyCollapsed = collapsedReplies[reply.id];
                     const isReplyActive = navigatingReplies && 
                         currentReplyIndex >= 0 && 
                         allVisibleReplies[currentReplyIndex]?.id === reply.id;
                     
+                    // Increment parentLevel for nested replies
+                    const isLastReplyAtMaxDepth = parentLevel + 1 >= maxDisplayDepth && reply.reply_count > 0;
+    
                     return (
-                        <Reply 
-                            key={reply.id}
-                            id={`reply-${reply.id}`} // Add this prop to Reply
-                            reply={reply}
-                            replyingTo={replyingTo}
-                            setReplyingTo={setReplyingTo}
-                            onReplySubmit={onReplySubmit}
-                            insertFormat={insertFormat}
-                            renderReplies={renderReplies}
-                            isCollapsed={isReplyCollapsed}
-                            toggleCollapse={() => toggleReplyCollapse(reply.id)}
-                            parentLevel={parentLevel}
-                            onVote={onVote}
-                            currentVote={votes[reply.id]}
-                            isActive={isReplyActive} // Pass this to Reply
-                            isNavigating={navigatingReplies} // Pass this to Reply
-                        />
+                        <div key={reply.id}>
+                            <Reply 
+                                id={`reply-${reply.id}`}
+                                reply={reply}
+                                replyingTo={replyingTo}
+                                setReplyingTo={setReplyingTo}
+                                onReplySubmit={onReplySubmit}
+                                insertFormat={insertFormat}
+                                renderReplies={(nestedReplies) => renderReplies(nestedReplies, parentLevel + 1, maxDisplayDepth)}
+                                isCollapsed={isReplyCollapsed}
+                                toggleCollapse={() => toggleReplyCollapse(reply.id)}
+                                parentLevel={parentLevel}
+                                onVote={onVote}
+                                currentVote={votes[reply.id]}
+                                isActive={isReplyActive}
+                                isNavigating={navigatingReplies}
+                            />
+                            {isLastReplyAtMaxDepth && (
+                                <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
+                                    <button 
+                                        onClick={() => fetchMoreReplies(reply.id)}
+                                        className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
+                                    >
+                                        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                        Continue this thread ({reply.reply_count} more {reply.reply_count === 1 ? 'reply' : 'replies'})
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                     );
                 })}
-                    <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
-                        <button 
-                            onClick={() => setFocusedThread({
-                                replies,
-                                parentId: replies[0]?.parent_comment_id || 0,
-                                level: parentLevel
-                            })}
-                            className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
-                        >
-                            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                            </svg>
-                            Continue this thread ({replies.length} more {replies.length === 1 ? 'reply' : 'replies'})
-                        </button>
-                    </div>
-                </div>
-            );
-        }
-        
-        console.log("This is the reply timestamp: ");
-        console.log(timestamp);
-
-        return (
-            <div className="space-y-4">
-{replies.map(reply => {
-            const isReplyCollapsed = collapsedReplies[reply.id];
-            const isReplyActive = navigatingReplies && 
-                currentReplyIndex >= 0 && 
-                allVisibleReplies[currentReplyIndex]?.id === reply.id;
-            
-            return (
-                <Reply 
-                    key={reply.id}
-                    id={`reply-${reply.id}`} // Add this prop
-                    reply={reply}
-                    replyingTo={replyingTo}
-                    setReplyingTo={setReplyingTo}
-                    onReplySubmit={onReplySubmit}
-                    insertFormat={insertFormat}
-                    renderReplies={renderReplies}
-                    isCollapsed={isReplyCollapsed}
-                    toggleCollapse={() => toggleReplyCollapse(reply.id)}
-                    parentLevel={parentLevel}
-                    onVote={onVote}
-                    currentVote={votes[reply.id]}
-                    isActive={isReplyActive} // Add this prop
-                    isNavigating={navigatingReplies} // Add this prop
-                />
-            );
-        })}
             </div>
         );
     };
+    
     
     return (
         <AnimatePresence mode="wait">

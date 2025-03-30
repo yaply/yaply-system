@@ -60,10 +60,15 @@ router.post('/', async (req: Request, res: Response) => {
         });
     }
 
+    // Handle any BigInt fields, like created_at
+    const commentSectionResponse = JSON.parse(JSON.stringify(commentSection, (key, value) =>
+        typeof value === 'bigint' ? value.toString() : value
+    ));
+
     res.json({
         message: 'Comment section fetched/created successfully',
         status: 'success',
-        data: commentSection,
+        data: commentSectionResponse,
     });
 });
 

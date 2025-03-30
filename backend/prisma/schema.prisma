@@ -44,6 +44,7 @@ model Comment {
   parent_comment_id  Int?
   parentComment      Comment?  @relation("CommentParent", fields: [parent_comment_id], references: [id], onDelete: SetNull)
   childComments      Comment[] @relation("CommentParent") // Reverse side of the self-relation
+  nested_level_2_comment_id String @db.Text @default("")
   nested_level       Int       @default(0)
   upvotes            Int       @default(0)
   downvotes          Int       @default(0)
@@ -54,6 +55,7 @@ model Comment {
   content            String?   @db.Text
   reports            Reports[]
   auto_flags         AutoFlag[]
+  reply_count        Int       @default(0)
 }
 
 model Reports {
@@ -89,7 +91,7 @@ model AutoFlag {
 }
 
 model Users {
-  user_id          String   @id @db.Text
+  user_id          String   @id @default(uuid())
   user_name        String   @unique
   user_pfp         String?
   user_display_name String?
