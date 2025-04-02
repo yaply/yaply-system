@@ -40,13 +40,13 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
     };
     
     return (
-        <div className="mt-4 w-full">
-            <div className="flex items-start gap-2 sm:gap-3 min-w-0">
+        <div className="mt-4 w-full" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
+            <div className="flex items-start gap-2 sm:gap-3" style={{ maxWidth: '100%', flexWrap: 'nowrap' }}>
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                     <span className="text-blue-600 font-semibold text-sm sm:text-base">CU</span>
                 </div>
-                <div className="flex-1 min-w-0 w-full">
-                    <div className="relative w-full">
+                <div className="flex-1" style={{ minWidth: 0, maxWidth: '100%' }}>
+                    <div className="relative w-full" style={{ maxWidth: '100%' }}>
                         <textarea
                             id={`replyTextarea-${commentId}`}
                             ref={textareaRef}
@@ -56,6 +56,13 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                             focus:border-transparent resize-none text-sm sm:text-base
                             text-gray-800 placeholder-gray-400
                             min-h-[80px]"
+                            style={{ 
+                                width: '100%', 
+                                maxWidth: '100%', 
+                                boxSizing: 'border-box',
+                                overflowWrap: 'break-word',
+                                wordWrap: 'break-word'
+                            }}
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
                             onFocus={() => setIsReplyTextareaFocused(true)}
@@ -75,7 +82,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                         isReply={true}
                     />
 
-                    <div className="flex justify-between pt-2 gap-2">
+                    <div className="flex justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
                         <div className="text-xs text-gray-500 flex items-center">
                             <span className="hidden sm:inline">Press </span>
                             <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>

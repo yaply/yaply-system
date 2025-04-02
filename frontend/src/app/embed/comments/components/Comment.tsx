@@ -382,7 +382,51 @@ export const Comment = ({
         const response = await fetch(`${backendUrl}/api/comments/get_comments?comment_section_id=${encodeURIComponent(commentSectionId)}&parent_comment_id=${parentId}&sort=${sortKey}`);
         const data = await response.json();
         
-        const formatted_replies = buildCommentTree(data.data.comments)
+        let formatted_replies = buildCommentTree(data.data.comments);
+        
+        // Find any locally added replies that might not be in the API response yet
+        if (comment.replies) {
+            const findLocalRepliesForParent = (replies: CommentType[], targetParentId: number): CommentType[] => {
+                // Check direct replies to this parent
+                let localReplies: CommentType[] = [];
+                
+                for (const reply of replies) {
+                    // If this reply is a direct child of the target parent
+                    if (reply.parent_comment_id === targetParentId) {
+                        // Check if this reply already exists in formatted_replies
+                        const alreadyExists = formatted_replies.some(r => r.id === reply.id);
+                        if (!alreadyExists) {
+                            localReplies.push(reply);
+                        }
+                    }
+                    
+                    // Also check replies of this reply in case they're nested
+                    const nestedLocalReplies = findLocalRepliesForParent(reply.replies, targetParentId);
+                    localReplies = [...localReplies, ...nestedLocalReplies];
+                }
+                
+                return localReplies;
+            };
+            
+            // Find local replies for this parent
+            const localReplies = findLocalRepliesForParent(comment.replies, parentId);
+            
+            // Merge with the formatted_replies from the API
+            if (localReplies.length > 0) {
+                formatted_replies = [...formatted_replies, ...localReplies];
+                
+                // Sort replies by timestamp to ensure proper order
+                formatted_replies.sort((a, b) => {
+                    // If using sortKey, respect the sort order
+                    if (sortKey === 'newest') {
+                        return Number(b.commented_time) - Number(a.commented_time);
+                    } else {
+                        return Number(a.commented_time) - Number(b.commented_time);
+                    }
+                });
+            }
+        }
+        
         console.log(formatted_replies);
         if (data.status === 'success') {
             setFocusedThread({
@@ -398,26 +442,53 @@ export const Comment = ({
     
     const renderReplies = (replies: CommentType[], parentLevel: number = 0, maxDisplayDepth: number = 2) => {
         return (
-            <div className="space-y-4">
+            <div className="space-y-4" style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}>
                 {replies.map((reply, index) => {
                     const isReplyCollapsed = collapsedReplies[reply.id];
                     const isReplyActive = navigatingReplies && 
                         currentReplyIndex >= 0 && 
                         allVisibleReplies[currentReplyIndex]?.id === reply.id;
                     
+                    // Count actual replies to determine if we should show the "Continue thread" button
+                    const actualReplyCount = reply.reply_count || reply.replies.length;
+                    
                     // Increment parentLevel for nested replies
-                    const isLastReplyAtMaxDepth = parentLevel + 1 >= maxDisplayDepth && reply.reply_count > 0;
-    
+                    const isLastReplyAtMaxDepth = parentLevel + 1 >= maxDisplayDepth && actualReplyCount > 0;
+                    
+                    // Only show "Continue thread" button if we're not in a focused thread
+                    // and if this reply is at the max display depth
+                    const shouldShowContinueThread = !focusedThread && isLastReplyAtMaxDepth;
+        
                     return (
-                        <div key={reply.id}>
+                        <div key={reply.id} style={{ width: '100%', boxSizing: 'border-box' }}>
                             <Reply 
                                 id={`reply-${reply.id}`}
                                 reply={reply}
                                 replyingTo={replyingTo}
                                 setReplyingTo={setReplyingTo}
-                                onReplySubmit={onReplySubmit}
+                                onReplySubmit={(text) => {
+                                    // Pass the current reply as parent context when submitting from thread view
+                                    onReplySubmit(text, true);
+                                    
+                                    // If in focused thread, we need to update the focused thread state
+                                    if (focusedThread) {
+                                        // Force a refresh of the focused thread data
+                                        setTimeout(() => {
+                                            fetchMoreReplies(focusedThread.parentId);
+                                        }, 100);
+                                    }
+                                }}
                                 insertFormat={insertFormat}
-                                renderReplies={(nestedReplies) => renderReplies(nestedReplies, parentLevel + 1, maxDisplayDepth)}
+                                renderReplies={(nestedReplies) => {
+                                    // Only render nested replies if:
+                                    // 1. We're in a focused thread view, OR
+                                    // 2. We haven't reached max display depth yet
+                                    if (focusedThread || parentLevel + 1 < maxDisplayDepth) {
+                                        return renderReplies(nestedReplies, parentLevel + 1, maxDisplayDepth);
+                                    }
+                                    // Otherwise return null (don't render)
+                                    return null;
+                                }}
                                 isCollapsed={isReplyCollapsed}
                                 toggleCollapse={() => toggleReplyCollapse(reply.id)}
                                 parentLevel={parentLevel}
@@ -426,7 +497,7 @@ export const Comment = ({
                                 isActive={isReplyActive}
                                 isNavigating={navigatingReplies}
                             />
-                            {isLastReplyAtMaxDepth && (
+                            {shouldShowContinueThread && (
                                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
                                     <button 
                                         onClick={() => fetchMoreReplies(reply.id)}
@@ -435,7 +506,7 @@ export const Comment = ({
                                         <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                                         </svg>
-                                        Continue this thread ({reply.reply_count} more {reply.reply_count === 1 ? 'reply' : 'replies'})
+                                        Continue this thread ({actualReplyCount} more {actualReplyCount === 1 ? 'reply' : 'replies'})
                                     </button>
                                 </div>
                             )}
@@ -484,12 +555,28 @@ export const Comment = ({
                     </motion.div>
                     
                     <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.15 }}
-                    >
-                        {renderReplies(focusedThread.replies, focusedThread.level, 10)}
-                    </motion.div>
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.15 }}
+>
+    {renderReplies(focusedThread.replies, focusedThread.level, 10)}
+    
+    {/* Add a special case for replying to the parent comment of the focused thread */}
+    {replyingTo === focusedThread.parentId && (
+        <ReplyForm
+            commentId={focusedThread.parentId}
+            onSubmit={(text) => {
+                onReplySubmit(text, true);
+                // Refresh the focused thread after a short delay
+                setTimeout(() => {
+                    fetchMoreReplies(focusedThread.parentId);
+                }, 100);
+            }}
+            onCancel={() => setReplyingTo(null)}
+            insertFormat={insertFormat}
+        />
+    )}
+</motion.div>
                 </motion.div>
             ) : (
                 <motion.div

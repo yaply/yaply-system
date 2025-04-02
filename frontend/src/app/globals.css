@@ -55,3 +55,14 @@ body {
     outline-color: rgba(59, 130, 246, 0.6);
   }
 }
+
+/* Add to your global CSS file */
+.reply-container {
+  transition: border-color 0.2s ease;
+}
+
+.border-gray-200 { border-color: #e5e7eb; }
+.border-blue-200 { border-color: #bfdbfe; }
+.border-green-200 { border-color: #bbf7d0; }
+.border-purple-200 { border-color: #e9d5ff; }
+.border-orange-200 { border-color: #fed7aa; }
