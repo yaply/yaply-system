@@ -198,7 +198,7 @@ export default function CommentsEmbed() {
         }, 300); // Time for exit animation
     };
 
-    const handleSubmit = (text: string, isReply: boolean = false) => {
+    const handleSubmit = (text: string, parentId: number | null = null) => {
         if (!text.trim()) return;
     
         // Create a new comment object (temporary ID before submission)
@@ -212,16 +212,16 @@ export default function CommentsEmbed() {
             commented_time: Math.floor(Date.now() / 1000).toString(),
             replies: [],
             level: 0,
-            parent_comment_id: undefined,  // Default for new comment
+            parent_comment_id: parentId,  // Use the provided parentId
             reply_count: 0,
         };
     
-        if (replyingTo) {
+        if (parentId) {
             // If replying to a comment
             setComments(prevComments => {
                 const findAndAddReply = (comments: CommentType[]): CommentType[] => {
                     return comments.map(c => {
-                        if (c.id === replyingTo) {
+                        if (c.id === parentId) {
                             const newReply: CommentType = {
                                 ...newComment,
                                 parent_comment_id: c.id,
@@ -248,10 +248,12 @@ export default function CommentsEmbed() {
                 return findAndAddReply(prevComments);
             });
     
-            // Reset reply state
-            setReplyingTo(null);
-            setReplyText('');
-            setIsReplyTextareaFocused(false);
+            // Reset reply state if it matches the current parentId
+            if (replyingTo === parentId) {
+                setReplyingTo(null);
+                setReplyText('');
+                setIsReplyTextareaFocused(false);
+            }
         } else {
             // If adding a new top-level comment
             setComments(prev => [newComment, ...prev]);
@@ -268,7 +270,7 @@ export default function CommentsEmbed() {
                     body: JSON.stringify({
                         comment_section_id: decoded_comment_section_id,
                         comment_content: text,
-                        parent_comment_id: isReply ? replyingTo : null,
+                        parent_comment_id: parentId,  // Use the provided parentId
                         commenter_id: null, // Add your commenter ID logic here
                         attachment: null,
                     }),
@@ -317,15 +319,15 @@ export default function CommentsEmbed() {
     
     
 
-    const insertFormat = (format: string, isReply: boolean = false) => {
+    const insertFormat = (format: string, parentId: number | null = null) => {
         const textarea = document.querySelector(
-            isReply ? `#replyTextarea-${replyingTo}` : '#mainTextarea'
+            parentId ? `#replyTextarea-${parentId}` : '#mainTextarea'
         ) as HTMLTextAreaElement;
         if (!textarea) return;
     
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
-        const text = isReply ? replyText : textarea.value;
+        const text = parentId !== null ? replyText : textarea.value;
     
         let prefix = '';
         let suffix = '';
@@ -367,15 +369,15 @@ export default function CommentsEmbed() {
             suffix + 
             text.substring(end);
         
-        if (isReply) {
-            setReplyText(newText);
-        } else {
-            textarea.value = newText;
-            // Set cursor position after inserted format
-            const newPosition = start + prefix.length + (end - start) + suffix.length;
-            textarea.setSelectionRange(newPosition, newPosition);
-            textarea.focus();
-        }
+            if (parentId !== null) {
+                setReplyText(newText);
+            } else {
+                textarea.value = newText;
+                // Set cursor position after inserted format
+                const newPosition = start + prefix.length + (end - start) + suffix.length;
+                textarea.setSelectionRange(newPosition, newPosition);
+                textarea.focus();
+            }
     };
     
     return (

@@ -8,7 +8,7 @@ interface CommentListProps {
     comments: CommentType[];
     replyingTo: number | null;
     setReplyingTo: (value: number | null) => void;
-    handleSubmit: (comment: string) => void;
+    handleSubmit: (comment: string, parentId?: number | null) => void;
     insertFormat: (text: string) => void;
     setIsLoading: (value: boolean) => void;
     isSortTransitioning?: boolean; // Add this prop for sort transition state

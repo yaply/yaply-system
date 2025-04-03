@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 
 interface CommentInputProps {
-    onSubmit: (text: string, isReply: boolean) => void;
-    insertFormat: (format: string, isReply?: boolean) => void;
+    onSubmit: (text: string, parentId?: number | null) => void;  // Changed from isReply: boolean
+    insertFormat: (format: string, parentId?: number | null) => void;  // Changed from isReply?: boolean
 }
 
 export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
@@ -15,7 +15,7 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
         e.preventDefault();
         if (!newComment.trim()) return;
         
-        onSubmit(newComment, false);
+        onSubmit(newComment, null);
         setNewComment('');
         setIsTextareaFocused(false);
     };

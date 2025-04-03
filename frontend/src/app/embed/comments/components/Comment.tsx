@@ -10,7 +10,7 @@ interface CommentProps {
   comment: CommentType;
   replyingTo: number | null;
   setReplyingTo: (id: number | null) => void;
-  onReplySubmit: (text: string, isReply: boolean) => void;
+  onReplySubmit: (text: string, parentId: number | null) => void;
   insertFormat: (format: string, isReply?: boolean) => void;
   timestamp: string;
   onVote: (commentId: number, voteType: "up" | "down" | null) => void;
@@ -518,9 +518,9 @@ export const Comment = ({
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
                 onReplySubmit={(text) => {
-                  // Pass the current reply as parent context when submitting from thread view
-                  onReplySubmit(text, true);
-
+                  // Change from boolean to reply ID
+                  onReplySubmit(text, reply.id);
+                
                   // If in focused thread, we need to update the focused thread state
                   if (focusedThread) {
                     // Force a refresh of the focused thread data
@@ -642,7 +642,7 @@ export const Comment = ({
               <ReplyForm
                 commentId={focusedThread.parentId}
                 onSubmit={(text) => {
-                  onReplySubmit(text, true);
+                  onReplySubmit(text, focusedThread.parentId);
                   // Refresh the focused thread after a short delay
                   setTimeout(() => {
                     fetchMoreReplies(focusedThread.parentId);
@@ -813,7 +813,7 @@ export const Comment = ({
                 {replyingTo === comment.id && (
                   <ReplyForm
                     commentId={comment.id}
-                    onSubmit={(text) => onReplySubmit(text, true)}
+                    onSubmit={(text) => onReplySubmit(text, comment.id)}
                     onCancel={() => setReplyingTo(null)}
                     insertFormat={insertFormat}
                   />

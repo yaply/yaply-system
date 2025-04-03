@@ -6,7 +6,7 @@ export interface Comment {
     upvotes: number;
     downvotes: number;
     replies: Comment[];
-    parent_comment_id?: number;
+    parent_comment_id: number | null;
     commented_time: string;
     level: number;
     reply_count: number;
