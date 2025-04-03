@@ -48,6 +48,8 @@ model Comment {
   nested_level       Int       @default(0)
   upvotes            Int       @default(0)
   downvotes          Int       @default(0)
+  upvoters           Users[]   @relation("Upvotes")
+  downvoters         Users[]   @relation("Downvotes")
   commented_time     DateTime  @default(now())
   commenter          Users?    @relation(fields: [commenter_id], references: [user_id], onDelete: SetNull)
   commenter_id       String?   @db.Text
@@ -107,6 +109,8 @@ model Users {
   reports          Reports[]
   autoFlags        AutoFlag[]
   oauths          OAuth[]
+  upvoted    Comment[]  @relation("Upvotes")
+  downvoted  Comment[]  @relation("Downvotes")
 }
 
 enum Provider {

@@ -8,6 +8,7 @@ import commentsRouter from './api/comments';
 import commentSectionRouter from './api/comment_section';
 import websiteRouter from './api/website';
 import userRouter from './api/user';
+import reactionsRouter from './api/reactions';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -26,6 +27,7 @@ app.use('/api/comments', commentsRouter);
 app.use('/api/comment_section', commentSectionRouter);
 app.use('/api/website', websiteRouter);
 app.use('/api/user', userRouter);
+app.use('/api/reactions', reactionsRouter);
 
 
 app.get('/', (req: Request, res: Response) => {
