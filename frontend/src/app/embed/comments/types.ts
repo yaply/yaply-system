@@ -8,6 +8,6 @@ export interface Comment {
     replies: Comment[];
     parent_comment_id?: number;
     commented_time: string;
-    level?: number;
+    level: number;
     reply_count: number;
 }
