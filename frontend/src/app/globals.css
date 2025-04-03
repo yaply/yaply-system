@@ -32,6 +32,13 @@ body {
   border-radius: 0.5rem;
 }
 
+.comment-active-highlight {
+  animation: highlight-pulse 2s cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: rgba(59, 130, 246, 0.05);
+  outline: 2px solid rgba(59, 130, 246, 0.5);
+  border-radius: 0.2rem;
+}
+
 @keyframes highlight-pulse {
   0% {
     background-color: rgba(59, 130, 246, 0.15);
@@ -51,6 +58,10 @@ body {
 
 @media (prefers-color-scheme: dark) {
   .comment-active {
+    background-color: rgba(59, 130, 246, 0.1);
+    outline-color: rgba(59, 130, 246, 0.6);
+  }
+  .comment-active-highlight {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
   }

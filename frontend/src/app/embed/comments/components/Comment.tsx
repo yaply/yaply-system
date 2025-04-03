@@ -45,6 +45,7 @@ export const Comment = ({
   commentSectionId,
   sortKey,
 }: CommentProps) => {
+  console.log(`[Comment #${index}] Rendering. Received isActive prop: ${isActive}`);
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
   const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
   const [navigatingReplies, setNavigatingReplies] = useState<boolean>(false);
@@ -77,38 +78,45 @@ export const Comment = ({
   // Handle reply navigation
   const handleNextReply = () => {
     if (!allVisibleReplies.length) return;
+    setNavigatingReplies(true); // Indicate user is navigating replies
 
-    setNavigatingReplies(true);
-
-    if (currentReplyIndex < allVisibleReplies.length - 1) {
-      const nextIndex = currentReplyIndex + 1;
-      setCurrentReplyIndex(nextIndex);
-      setActiveReply(allVisibleReplies[nextIndex]);
+    let nextIndex;
+    if (currentReplyIndex === -1) {
+       // If starting from no selection, move to the first reply
+       nextIndex = 0;
+    } else if (currentReplyIndex < allVisibleReplies.length - 1) {
+      nextIndex = currentReplyIndex + 1;
     } else {
       // Loop back to the first reply
-      setCurrentReplyIndex(0);
-      setActiveReply(allVisibleReplies[0]);
+      nextIndex = 0;
     }
+    
+    setCurrentReplyIndex(nextIndex);
+    setActiveReply(allVisibleReplies[nextIndex]);
 
-    setTimeout(() => setNavigatingReplies(false), 2000);
+    // this is for the animation to work properly
+    setTimeout(() => setNavigatingReplies(false), 2000); 
   };
 
   const handlePrevReply = () => {
     if (!allVisibleReplies.length) return;
+    setNavigatingReplies(true); // Indicate user is navigating replies
 
-    setNavigatingReplies(true);
-
-    if (currentReplyIndex > 0) {
-      const prevIndex = currentReplyIndex - 1;
-      setCurrentReplyIndex(prevIndex);
-      setActiveReply(allVisibleReplies[prevIndex]);
+    let prevIndex;
+     if (currentReplyIndex === -1) {
+       // If starting from no selection, move to the last reply
+       prevIndex = allVisibleReplies.length - 1;
+    } else if (currentReplyIndex > 0) {
+      prevIndex = currentReplyIndex - 1;
     } else {
       // Loop to the last reply
-      const lastIndex = allVisibleReplies.length - 1;
-      setCurrentReplyIndex(lastIndex);
-      setActiveReply(allVisibleReplies[lastIndex]);
+      prevIndex = allVisibleReplies.length - 1;
     }
+   
+    setCurrentReplyIndex(prevIndex);
+    setActiveReply(allVisibleReplies[prevIndex]);
 
+    // this is for the animation to work properly
     setTimeout(() => setNavigatingReplies(false), 2000);
   };
 
@@ -210,19 +218,18 @@ export const Comment = ({
   }, [isActive, isKeyboardNavigating, id]);
 
   useEffect(() => {
-    if (!isActive) {
+    if (isActive) {
+      // When comment becomes active, ensure no reply is selected initially.
+      // Let 'n' or 'p' handle the first selection.
+      // We might not even need this block if the !isActive block handles reset.
+      // Let's rely on the !isActive block for reset for simplicity.
+    } else {
+      // When comment becomes inactive, reset reply focus.
       setActiveReply(null);
       setCurrentReplyIndex(-1);
+      setNavigatingReplies(false); // Also reset this flag if needed
     }
   }, [isActive]);
-
-  // Initialize with first reply when comment becomes active
-  useEffect(() => {
-    if (isActive && allVisibleReplies.length > 0 && currentReplyIndex === -1) {
-      setCurrentReplyIndex(0);
-      setActiveReply(allVisibleReplies[0]);
-    }
-  }, [isActive, allVisibleReplies, currentReplyIndex]);
 
   // Add this to handle escape key properly
   const handleCancel = () => {
@@ -251,6 +258,7 @@ export const Comment = ({
     onNextReply: isActive ? handleNextReply : undefined,
     onPrevReply: isActive ? handlePrevReply : undefined,
     hasReplies: comment.replies.length > 0,
+    isActive: isActive,
   });
 
   const handleVote = (voteType: "up" | "down") => {
@@ -262,8 +270,7 @@ export const Comment = ({
     }
   };
 
-  console.log(timestamp);
-  console.log(comment.commented_time);
+
 
   const handleBackToComments = () => {
     setIsExiting(true);

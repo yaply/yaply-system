@@ -32,6 +32,7 @@ function CommentList({
     const [activeCommentIndex, setActiveCommentIndex] = useState(0);
 
     const handleNavigateComment = useCallback((index: number) => {
+        console.log(`[CommentList] handleNavigateComment called with index: ${index}`);
         setActiveCommentIndex(index);
         const commentElement = document.getElementById(`comment-${index}`);
         if (commentElement) {
@@ -142,6 +143,8 @@ function CommentList({
         }),
         exit: { opacity: 0, y: 20, transition: { duration: 0.15 } }
     };
+
+    console.log(`[CommentList] Rendering. activeCommentIndex: ${activeCommentIndex}, comments.length: ${comments.length}`);
 
     return (
         <div>

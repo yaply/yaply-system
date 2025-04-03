@@ -101,24 +101,42 @@ export const useKeyboardShortcuts = ({
   useEffect(() => {
     setupGlobalKeyboardModeToggle();
     
-    // Add this component as a listener for mode changes
+    // This function will be called LATER when Shift+K is pressed
     const updateLocalState = () => {
+      // *** PUT THE LOG HERE ***
+      console.log('Listener notified! Updating local state. New global state:', isKeyboardModeEnabled); 
       setLocalKeyboardEnabled(isKeyboardModeEnabled);
     };
     
+    // Set the INITIAL state based on the global state at mount time
+    // (This part is okay here, but the log was misleading)
+    setLocalKeyboardEnabled(isKeyboardModeEnabled); 
+    
+    // Add the function to the set of listeners
     keyboardModeListeners.add(updateLocalState);
     
     // Clean up listener when component unmounts
     return () => {
+      console.log('Cleaning up listener for a component instance'); // Optional: good for seeing unmounts
       keyboardModeListeners.delete(updateLocalState);
     };
-  }, []);
+  }, []); // Runs only once on mount
   
   // The main keyboard shortcut handler
   useEffect(() => {
+    // *** ADD LOGGING HERE ***
+    console.log(
+      `Hook effect check. Component Active: ${isActive}, Keyboard Mode Enabled: ${localKeyboardEnabled}`
+    );
+
     // Only attach listeners if both keyboard mode is enabled AND this comment is active
-    if (!localKeyboardEnabled || !isActive) return;
-    
+    if (!localKeyboardEnabled || !isActive) {
+      console.log("--> Listener NOT attached (Inactive or Mode OFF)");
+      return; // <-- Make sure this return is hit when expected
+    }
+
+    console.log("--> Attaching keydown listener..."); // <-- Look for this log!
+
     const handleKeyDown = (event: KeyboardEvent) => {
       // Skip if user is typing in an input, textarea, etc.
       if (
@@ -200,6 +218,7 @@ export const useKeyboardShortcuts = ({
     document.addEventListener('keydown', handleKeyDown);
     
     return () => {
+      console.log("--> Removing keydown listener..."); // <-- Look for this too
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [
