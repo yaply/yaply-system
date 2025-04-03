@@ -65,11 +65,11 @@ export const KeyboardShortcutsPopup: FC<KeyboardShortcutsPopupProps> = ({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-gray-600">Next reply</span>
-                <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">i</kbd>
+                <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">n</kbd>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-gray-600">Previous reply</span>
-                <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">u</kbd>
+                <kbd className="px-2.5 py-1 text-xs font-mono bg-blue-50 border border-blue-200 text-blue-700 rounded-md shadow-sm">p</kbd>
               </div>
             </div>
           </div>

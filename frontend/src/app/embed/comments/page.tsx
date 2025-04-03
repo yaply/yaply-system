@@ -315,6 +315,7 @@ export default function CommentsEmbed() {
         submitComment();
     };
     
+    
 
     const insertFormat = (format: string, isReply: boolean = false) => {
         const textarea = document.querySelector(
