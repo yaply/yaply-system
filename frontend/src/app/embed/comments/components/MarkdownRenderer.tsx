@@ -1,0 +1,34 @@
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+interface MarkdownRendererProps {
+  content: string;
+}
+
+export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
+  return (
+    <div className="markdown-content text-gray-800 mb-3 whitespace-pre-wrap break-words text-sm sm:text-base">
+      <ReactMarkdown 
+        remarkPlugins={[remarkGfm]}
+        components={{
+          // Customize how elements render
+          p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,
+          a: ({node, ...props}) => <a className="text-blue-500 hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
+          code: ({node, inline, ...props}) => 
+            inline 
+              ? <code className="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono" {...props} />
+              : <code className="block bg-gray-100 p-2 rounded text-sm font-mono my-2 overflow-x-auto" {...props} />,
+          blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-200 pl-4 italic text-gray-600 my-2" {...props} />,
+          ul: ({node, ...props}) => <ul className="list-disc pl-6 mb-2" {...props} />,
+          ol: ({node, ...props}) => <ol className="list-decimal pl-6 mb-2" {...props} />,
+          li: ({node, ...props}) => <li className="mb-1" {...props} />,
+          strong: ({node, ...props}) => <strong className="font-bold" {...props} />,
+          em: ({node, ...props}) => <em className="italic" {...props} />,
+          hr: ({node, ...props}) => <hr className="my-4 border-gray-200" {...props} />,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
+};

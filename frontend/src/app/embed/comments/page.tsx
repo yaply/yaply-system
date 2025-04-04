@@ -201,9 +201,27 @@ export default function CommentsEmbed() {
     const handleSubmit = (text: string, parentId: number | null = null) => {
         if (!text.trim()) return;
     
+        // Find parent comment to get author information
+        let parentAuthor: string | undefined;
+        if (parentId) {
+            const findParentAuthor = (comments: CommentType[]): string | undefined => {
+                for (const comment of comments) {
+                    if (comment.id === parentId) {
+                        return comment.author;
+                    }
+                    if (comment.replies.length > 0) {
+                        const found = findParentAuthor(comment.replies);
+                        if (found) return found;
+                    }
+                }
+                return undefined;
+            };
+            parentAuthor = findParentAuthor(comments);
+        }
+    
         // Create a new comment object (temporary ID before submission)
         const newComment: CommentType = {
-            id: Date.now(), // Temporary ID for local state
+            id: Date.now(),
             author: "Current User",
             content: text,
             timestamp: "Just now",
@@ -212,8 +230,9 @@ export default function CommentsEmbed() {
             commented_time: Math.floor(Date.now() / 1000).toString(),
             replies: [],
             level: 0,
-            parent_comment_id: parentId,  // Use the provided parentId
+            parent_comment_id: parentId,
             reply_count: 0,
+            replyingToAuthor: parentAuthor, // Add this field
         };
     
         if (parentId) {
@@ -318,16 +337,32 @@ export default function CommentsEmbed() {
     };
     
     
-
     const insertFormat = (format: string, parentId: number | null = null) => {
-        const textarea = document.querySelector(
-            parentId ? `#replyTextarea-${parentId}` : '#mainTextarea'
-        ) as HTMLTextAreaElement;
-        if (!textarea) return;
+        // Find the correct state and setter based on parentId
+        let textValue = parentId !== null ? replyText : '';
+        let setTextValue = parentId !== null ? setReplyText : null;
+        
+        // Get the textarea element to access selection
+        let textarea: HTMLTextAreaElement | null = null;
+        
+        if (parentId !== null) {
+            textarea = 
+                document.querySelector(`textarea[data-reply-id="${parentId}"]`) || 
+                document.querySelector(`#replyTextarea-${parentId}`) as HTMLTextAreaElement;
+        } else {
+            textarea = document.querySelector('#mainTextarea') as HTMLTextAreaElement;
+        }
+    
+        // If no textarea found, log warning and return
+        if (!textarea) {
+            console.warn('Textarea not found for', parentId ? `reply ${parentId}` : 'main comment');
+            return;
+        }
     
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
-        const text = parentId !== null ? replyText : textarea.value;
+        // Use the current value from the DOM element
+        const text = textarea.value;
     
         let prefix = '';
         let suffix = '';
@@ -368,16 +403,24 @@ export default function CommentsEmbed() {
             text.substring(start, end) + 
             suffix + 
             text.substring(end);
+    
+        // For replies, update the React state
+        if (parentId !== null && setTextValue) {
+            setTextValue(newText);
+        } else {
+            // For main comment, rely on the component's internal state management
+            textarea.value = newText;
+            // Trigger input event to ensure React components update
+            const event = new Event('input', { bubbles: true });
+            textarea.dispatchEvent(event);
+        }
         
-            if (parentId !== null) {
-                setReplyText(newText);
-            } else {
-                textarea.value = newText;
-                // Set cursor position after inserted format
-                const newPosition = start + prefix.length + (end - start) + suffix.length;
-                textarea.setSelectionRange(newPosition, newPosition);
-                textarea.focus();
-            }
+        // Set cursor position after React has updated the DOM
+        setTimeout(() => {
+            const newPosition = start + prefix.length + (end - start) + suffix.length;
+            textarea.focus();
+            textarea.setSelectionRange(newPosition, newPosition);
+        }, 0);
     };
     
     return (

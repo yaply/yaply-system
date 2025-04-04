@@ -5,13 +5,14 @@ import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface CommentProps {
   comment: CommentType;
   replyingTo: number | null;
   setReplyingTo: (id: number | null) => void;
   onReplySubmit: (text: string, parentId: number | null) => void;
-  insertFormat: (format: string, isReply?: boolean) => void;
+  insertFormat: (format: string, parentId?: number | null) => void;
   timestamp: string;
   onVote: (commentId: number, voteType: "up" | "down" | null) => void;
   currentVote?: "up" | "down" | null;
@@ -77,47 +78,47 @@ export const Comment = ({
 
   // Handle reply navigation
   const handleNextReply = () => {
-    if (!allVisibleReplies.length) return;
-    setNavigatingReplies(true); // Indicate user is navigating replies
+    // Determine the correct source of replies to navigate
+    const sourceReplies = focusedThread ? focusedThread.replies : allVisibleReplies; // <-- Use focusedThread.replies if available
+
+    if (!sourceReplies.length) return;
+    setNavigatingReplies(true); 
 
     let nextIndex;
     if (currentReplyIndex === -1) {
-       // If starting from no selection, move to the first reply
        nextIndex = 0;
-    } else if (currentReplyIndex < allVisibleReplies.length - 1) {
+    } else if (currentReplyIndex < sourceReplies.length - 1) { // <-- Use sourceReplies.length
       nextIndex = currentReplyIndex + 1;
     } else {
-      // Loop back to the first reply
       nextIndex = 0;
     }
     
     setCurrentReplyIndex(nextIndex);
-    setActiveReply(allVisibleReplies[nextIndex]);
-
-    // this is for the animation to work properly
-    setTimeout(() => setNavigatingReplies(false), 2000); 
+    setActiveReply(sourceReplies[nextIndex]); // <-- Use sourceReplies
+    
+    setTimeout(() => setNavigatingReplies(false), 600); 
   };
 
   const handlePrevReply = () => {
-    if (!allVisibleReplies.length) return;
-    setNavigatingReplies(true); // Indicate user is navigating replies
+    // Determine the correct source of replies to navigate
+    const sourceReplies = focusedThread ? focusedThread.replies : allVisibleReplies; // <-- Use focusedThread.replies if available
+
+    if (!sourceReplies.length) return;
+    setNavigatingReplies(true);
 
     let prevIndex;
      if (currentReplyIndex === -1) {
-       // If starting from no selection, move to the last reply
-       prevIndex = allVisibleReplies.length - 1;
+       prevIndex = sourceReplies.length - 1; // <-- Use sourceReplies.length
     } else if (currentReplyIndex > 0) {
       prevIndex = currentReplyIndex - 1;
     } else {
-      // Loop to the last reply
-      prevIndex = allVisibleReplies.length - 1;
+      prevIndex = sourceReplies.length - 1; // <-- Use sourceReplies.length
     }
    
     setCurrentReplyIndex(prevIndex);
-    setActiveReply(allVisibleReplies[prevIndex]);
+    setActiveReply(sourceReplies[prevIndex]); // <-- Use sourceReplies
 
-    // this is for the animation to work properly
-    setTimeout(() => setNavigatingReplies(false), 2000);
+    setTimeout(() => setNavigatingReplies(false), 600);
   };
 
   const handleReplyAction = () => {
@@ -242,23 +243,29 @@ export const Comment = ({
   };
 
   useKeyboardShortcuts({
-    onReply: isActive ? handleReplyAction : undefined,
-    onCollapse: isActive ? handleCollapseAction : undefined,
-    onCancel: handleCancelAction,
-
-    onEdit: isActive && isAuthor ? () => setIsEditing(true) : undefined,
-    onNextComment: handleNextComment,
+    // Keep these as they depend on the main comment's active state from parent
+    onNextComment: handleNextComment, 
     onPrevComment: handlePrevComment,
+    onEdit: isActive && isAuthor ? () => setIsEditing(true) : undefined,
+
+    // These actions should work if EITHER the main comment OR the focused thread is active
+    onReply: (isActive || !!focusedThread) ? handleReplyAction : undefined, 
+    onCollapse: (isActive || !!focusedThread) ? handleCollapseAction : undefined,
+    onCancel: handleCancelAction, // Cancel might need refinement depending on context
+
+    // Reply navigation specific to the current view (main or focused)
+    onNextReply: (isActive || !!focusedThread) ? handleNextReply : undefined,
+    onPrevReply: (isActive || !!focusedThread) ? handlePrevReply : undefined,
+    hasReplies: !!(focusedThread ? focusedThread.replies.length : comment.replies.length), // Check appropriate list length
+
     isEditing,
-    isReplying: !!(
-      replyingTo === comment.id ||
-      (activeReply && replyingTo === activeReply.id)
-    ),
-    isAuthor,
-    onNextReply: isActive ? handleNextReply : undefined,
-    onPrevReply: isActive ? handlePrevReply : undefined,
-    hasReplies: comment.replies.length > 0,
-    isActive: isActive,
+    // Update isReplying logic slightly if needed for focused thread parent
+    isReplying: !!(replyingTo === comment.id || (activeReply && replyingTo === activeReply.id) || (focusedThread && replyingTo === focusedThread.parentId)),
+    isAuthor, // isAuthor likely only applies to the main comment
+    
+    // Pass the necessary state for the hook's listener attachment logic (see step 4)
+    isActive: isActive, 
+    isFocusedThread: !!focusedThread, 
   });
 
   const handleVote = (voteType: "up" | "down") => {
@@ -274,11 +281,15 @@ export const Comment = ({
 
   const handleBackToComments = () => {
     setIsExiting(true);
-
+    // *** RESET STATE WHEN EXITING FOCUSED MODE ***
+    setCurrentReplyIndex(-1);
+    setActiveReply(null);
+    setNavigatingReplies(false); // Also reset temporary flag
+    // *** END RESET ***
     setTimeout(() => {
       setFocusedThread(null);
       setIsExiting(false);
-    }, 50);
+    }, 50); // Keep your timeout if needed for animation
   };
 
   const toggleReplyCollapse = (replyId: number) => {
@@ -475,6 +486,11 @@ export const Comment = ({
 
     console.log(formatted_replies);
     if (data.status === "success") {
+      // *** RESET STATE WHEN ENTERING FOCUSED MODE ***
+      setCurrentReplyIndex(-1);
+      setActiveReply(null);
+      setNavigatingReplies(false); // Also reset temporary flag
+      // *** END RESET ***
       setFocusedThread({
         replies: formatted_replies,
         parentId: parentId,
@@ -592,76 +608,100 @@ export const Comment = ({
 
   return (
     <AnimatePresence mode="wait">
-      {focusedThread ? (
-        <motion.div
-          id={id}
-          className={`${
-            isActive && isKeyboardNavigating ? "comment-active" : ""
-          }`}
-          key="focused-thread"
-          initial={{ opacity: 0, x: 50 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -50 }}
-          transition={{
-            duration: 0.15, // Use a simple duration-based transition that's faster
-            ease: "easeOut", // Use easeOut for quicker exit
-          }}
+{focusedThread ? (
+  <motion.div
+    id={id}
+    className={`${
+      isActive && isKeyboardNavigating ? "comment-active" : ""
+    } bg-white rounded-lg shadow-md border border-gray-200 p-4 sm:p-5`}
+    key="focused-thread"
+    initial={{ opacity: 0, scale: 0.98 }}
+    animate={{ opacity: 1, scale: 1 }}
+    exit={{ opacity: 0, scale: 0.98 }}
+    transition={{
+      duration: 0.2,
+      ease: [0.4, 0.0, 0.2, 1], // Smooth easing function
+    }}
+  >
+    <motion.div
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ 
+        delay: 0.1,
+        duration: 0.2,
+        ease: "easeOut"
+      }}
+      className="flex items-center gap-2 pb-3 mb-4 border-b border-gray-200"
+    >
+      <button
+        onClick={handleBackToComments}
+        className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 transition-colors"
+      >
+        <svg
+          className="w-4 h-4 transform rotate-180"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
         >
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.15 }}
-            className="flex items-center gap-2 pb-2 border-b border-gray-200"
-          >
-            <button
-              onClick={handleBackToComments}
-              className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1"
-            >
-              <svg
-                className="w-4 h-4 transform rotate-180"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-              Back to all comments
-            </button>
-            <span className="text-gray-500 text-sm">
-              Viewing a single thread
-            </span>
-          </motion.div>
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M9 5l7 7-7 7"
+          />
+        </svg>
+        Back to all comments
+      </button>
+      <div className="ml-auto flex items-center gap-2">
+        <div className="h-2 w-2 bg-green-500 rounded-full"></div>
+        <span className="text-gray-600 text-sm font-medium">Thread view</span>
+      </div>
+    </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.15 }}
-          >
-            {renderReplies(focusedThread.replies, focusedThread.level, 10)}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ 
+        delay: 0.15,
+        duration: 0.2,
+        ease: "easeOut"
+      }}
+      className="px-1"
+    >
+      {/* Optional parent context info */}
 
-            {/* Add a special case for replying to the parent comment of the focused thread */}
-            {replyingTo === focusedThread.parentId && (
-              <ReplyForm
-                commentId={focusedThread.parentId}
-                onSubmit={(text) => {
-                  onReplySubmit(text, focusedThread.parentId);
-                  // Refresh the focused thread after a short delay
-                  setTimeout(() => {
-                    fetchMoreReplies(focusedThread.parentId);
-                  }, 100);
-                }}
-                onCancel={() => setReplyingTo(null)}
-                insertFormat={insertFormat}
-              />
-            )}
-          </motion.div>
-        </motion.div>
+      
+      {renderReplies(focusedThread.replies, focusedThread.level, 10)}
+
+      {/* Add a special case for replying to the parent comment of the focused thread */}
+      {replyingTo === focusedThread.parentId ? (
+        <ReplyForm
+          commentId={focusedThread.parentId}
+          onSubmit={(text) => {
+            onReplySubmit(text, focusedThread.parentId);
+            setTimeout(() => {
+              fetchMoreReplies(focusedThread.parentId);
+            }, 100);
+          }}
+          onCancel={() => setReplyingTo(null)}
+          insertFormat={insertFormat}
+        />
       ) : (
+        <div className="mt-4 pt-2 border-t border-gray-100">
+          <button
+            onClick={() => setReplyingTo(focusedThread.parentId)}
+            className="text-blue-500 hover:text-blue-600 transition-colors font-medium text-sm flex items-center gap-1"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h4v3c0 .6.4 1 1 1h.5c.2 0 .5-.1.7-.3l3.7-3.7H20c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 12h-7c-.6 0-1-.4-1-1s.4-1 1-1h7c.6 0 1 .4 1 1s-.4 1-1 1zm0-3h-7c-.6 0-1-.4-1-1s.4-1 1-1h7c.6 0 1 .4 1 1s-.4 1-1 1zm0-3h-7c-.6 0-1-.4-1-1s.4-1 1-1h7c.6 0 1 .4 1 1s-.4 1-1 1z"/>
+            </svg>
+            Reply to this thread
+          </button>
+        </div>
+      )}
+    </motion.div>
+  </motion.div>
+) : (
         <motion.div
           id={id}
           key="normal-comment"
@@ -735,9 +775,7 @@ export const Comment = ({
                 }}
                 className="overflow-hidden"
               >
-                <p className="text-gray-800 mb-3 whitespace-pre-wrap">
-                  {comment.content}
-                </p>
+<MarkdownRenderer content={comment.content} />
                 <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
                   <div className="flex items-center gap-0.5">
                     <button
@@ -818,13 +856,14 @@ export const Comment = ({
 
                 {/* Reply form */}
                 {replyingTo === comment.id && (
-                  <ReplyForm
-                    commentId={comment.id}
-                    onSubmit={(text) => onReplySubmit(text, comment.id)}
-                    onCancel={() => setReplyingTo(null)}
-                    insertFormat={insertFormat}
-                  />
-                )}
+  <ReplyForm
+    commentId={comment.id}
+    onSubmit={(text) => onReplySubmit(text, comment.id)}
+    onCancel={() => setReplyingTo(null)}
+    // Wrap insertFormat to ensure parentId is always passed correctly
+    insertFormat={(format) => insertFormat(format, comment.id)}
+  />
+)}
               </motion.div>
             </div>
             <CommentActions commentId={comment.id} />

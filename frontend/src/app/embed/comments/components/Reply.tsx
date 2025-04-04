@@ -2,13 +2,14 @@ import React from 'react';
 import { Comment } from '../types'; // Ensure path is correct
 import { ReplyForm } from './ReplyForm'; // Ensure path is correct
 import { motion } from 'framer-motion';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface ReplyProps {
     reply: Comment;
     replyingTo: number | null;
     setReplyingTo: (id: number | null) => void;
     onReplySubmit: (text: string, parentId: number | null) => void;
-    insertFormat: (format: string, isReply?: boolean) => void;
+    insertFormat: (format: string, parentId?: number | null) => void;
     renderReplies?: (replies: Comment[], parentLevel: number) => React.ReactNode;
     isCollapsed: boolean;
     toggleCollapse: () => void;
@@ -47,6 +48,33 @@ export const Reply = ({
         }
     };
 
+    const formatMentions = (content: string) => {
+        // Regular expression to match @mentions
+        const mentionRegex = /@(\w+)/g;
+        
+        // Split the content by mentions and create an array of elements
+        const parts = content.split(mentionRegex);
+        
+        return parts.map((part, index) => {
+            // Every odd index is a mention
+            if (index % 2 === 1) {
+                return (
+                    <span
+                        key={index}
+                        className="text-blue-600 hover:underline cursor-pointer"
+                        onClick={() => {
+                            // Handle mention click - e.g., navigate to user profile
+                            console.log(`Clicked mention: @${part}`);
+                        }}
+                    >
+                        @{part}
+                    </span>
+                );
+            }
+            return part;
+        });
+    };
+
     // Container for border line and hover
     const containerClassName = `border-l-2 border-gray-100 relative group ${
         isActive ? 'comment-active-highlight' : ''
@@ -79,21 +107,40 @@ export const Reply = ({
                     {/* Header */}
                     <div className="flex items-center gap-1 sm:gap-2 mb-1">
                     {/* Avatar */}
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
-                    <span className="text-gray-600 font-semibold text-xs sm:text-sm">
-                        {reply.author?.split(' ').map(n => n[0]).join('') || '?'}
-                    </span>
-                </div>
-                {/* Avatar */}
-                        <span className="font-semibold text-gray-900 text-sm sm:text-base">{reply.author || 'User'}</span>
-                        <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                        <span className="text-gray-500 text-xs sm:text-sm">{reply.timestamp || 'timestamp'}</span>
-                        {/* Collapse Button */}
-                        <button
-                            className="ml-auto text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100"
-                            onClick={toggleCollapse}
-                            title={isCollapsed ? 'Expand' : 'Collapse'}
-                        >
+    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
+        <span className="text-gray-600 font-semibold text-xs sm:text-sm">
+            {reply.author?.split(' ').map(n => n[0]).join('') || '?'}
+        </span>
+    </div>
+
+    <div className="flex flex-wrap items-center gap-1">
+        <span className="font-semibold text-gray-900 text-sm sm:text-base">
+            {reply.author || 'User'}
+        </span>
+        
+        {reply.replyingToAuthor && (
+            <>
+                <span className="text-gray-400 text-xs sm:text-sm">
+                    replying to
+                </span>
+                <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                    @{reply.replyingToAuthor}
+                </span>
+            </>
+        )}
+        
+        <span className="text-gray-400 text-xs sm:text-sm">•</span>
+        <span className="text-gray-500 text-xs sm:text-sm">
+            {reply.timestamp || 'timestamp'}
+        </span>
+    </div>
+
+    {/* Collapse Button */}
+    <button
+        className="ml-auto text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100"
+        onClick={toggleCollapse}
+        title={isCollapsed ? 'Expand' : 'Collapse'}
+    >
                             {isCollapsed ? (
                                 <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clipRule="evenodd" /></svg>
                             ) : (
@@ -114,7 +161,7 @@ export const Reply = ({
                         className="overflow-hidden"
                     >
                         {/* Reply Text */}
-                        <p className="text-gray-800 mb-3 whitespace-pre-wrap text-sm sm:text-base">{reply.content || ''}</p>
+                        <MarkdownRenderer content={reply.content || ''} />
 
                         {/* Actions */}
                         <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
@@ -139,14 +186,14 @@ export const Reply = ({
                             </button>
                         </div>
                         {replyingTo === reply.id && (
-                <div className={`mt-4`}>
-                    <ReplyForm
-                        commentId={reply.id}
-                        onSubmit={(text) => onReplySubmit(text, reply.id)}
-                        onCancel={() => setReplyingTo(null)}
-                        insertFormat={insertFormat}
-                    />
-                </div>
+                        <div className={`mt-4`}>
+<ReplyForm
+    commentId={reply.id}
+    onSubmit={(text) => onReplySubmit(text, reply.id)}
+    onCancel={() => setReplyingTo(null)}
+    insertFormat={insertFormat}
+/>
+                    </div>
             )}
 
                         {/* Nested Replies */}

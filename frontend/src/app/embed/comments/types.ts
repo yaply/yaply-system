@@ -10,4 +10,7 @@ export interface Comment {
     commented_time: string;
     level: number;
     reply_count: number;
+    mentions?: string[];
+    replyingToAuthor?: string;
+    replyingToId?: number;
 }

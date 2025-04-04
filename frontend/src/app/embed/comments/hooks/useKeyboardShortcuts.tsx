@@ -77,6 +77,7 @@ interface KeyboardShortcutProps {
   isAuthor?: boolean;
   hasReplies?: boolean;
   isActive?: boolean;
+  isFocusedThread?: boolean;
 }
 
 export const useKeyboardShortcuts = ({
@@ -93,6 +94,7 @@ export const useKeyboardShortcuts = ({
   isAuthor = false,
   hasReplies = false,
   isActive = false,
+  isFocusedThread = false,
 }: KeyboardShortcutProps) => {
   // Local state that syncs with the global keyboard mode
   const [localKeyboardEnabled, setLocalKeyboardEnabled] = useState(isKeyboardModeEnabled);
@@ -126,13 +128,13 @@ export const useKeyboardShortcuts = ({
   useEffect(() => {
     // *** ADD LOGGING HERE ***
     console.log(
-      `Hook effect check. Component Active: ${isActive}, Keyboard Mode Enabled: ${localKeyboardEnabled}`
+      `Hook effect check. Component Active: ${isActive}, FocusedThread: ${isFocusedThread}, Keyboard Mode Enabled: ${localKeyboardEnabled}`
     );
 
     // Only attach listeners if both keyboard mode is enabled AND this comment is active
-    if (!localKeyboardEnabled || !isActive) {
+    if (!localKeyboardEnabled || (!isActive && !isFocusedThread)) { 
       console.log("--> Listener NOT attached (Inactive or Mode OFF)");
-      return; // <-- Make sure this return is hit when expected
+      return; 
     }
 
     console.log("--> Attaching keydown listener..."); // <-- Look for this log!
@@ -224,6 +226,7 @@ export const useKeyboardShortcuts = ({
   }, [
     localKeyboardEnabled,
     isActive,
+    isFocusedThread,
     onNextComment,
     onPrevComment,
     onNextReply,

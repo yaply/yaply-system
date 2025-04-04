@@ -6,7 +6,7 @@ interface ReplyFormProps {
     commentId: number;
     onSubmit: (text: string) => void;
     onCancel: () => void;
-    insertFormat: (format: string, isReply?: boolean) => void;
+    insertFormat: (format: string, parentId?: number | null) => void;
 }
 
 export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: ReplyFormProps) => {
@@ -14,6 +14,68 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     
+    // Add a custom format handler that updates the React state
+    const handleFormat = (format: string) => {
+        if (!textareaRef.current) return;
+        
+        const textarea = textareaRef.current;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const text = replyText;
+        
+        let prefix = '';
+        let suffix = '';
+        
+        switch(format) {
+            case 'bold':
+                prefix = '**';
+                suffix = '**';
+                break;
+            case 'italic':
+                prefix = '_';
+                suffix = '_';
+                break;
+            case 'underline':
+                prefix = '__';
+                suffix = '__';
+                break;
+            case 'strikethrough':
+                prefix = '~~';
+                suffix = '~~';
+                break;
+            case 'code':
+                prefix = '`';
+                suffix = '`';
+                break;
+            case 'quote':
+                prefix = '> ';
+                break;
+            case 'spoiler':
+                prefix = '||';
+                suffix = '||';
+                break;
+        }
+        
+        const newText = 
+            text.substring(0, start) + 
+            prefix + 
+            text.substring(start, end) + 
+            suffix + 
+            text.substring(end);
+        
+        // Update React state
+        setReplyText(newText);
+        
+        // Set cursor position after React has updated the DOM
+        setTimeout(() => {
+            if (textarea) {
+                const newPosition = start + prefix.length + (end - start) + suffix.length;
+                textarea.focus();
+                textarea.setSelectionRange(newPosition, newPosition);
+            }
+        }, 0);
+    };
+
     useEffect(() => {
         if (textareaRef.current) {
             textareaRef.current.focus();
@@ -63,6 +125,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                                 overflowWrap: 'break-word',
                                 wordWrap: 'break-word'
                             }}
+                            data-reply-id={commentId}
                             value={replyText}
                             onChange={(e) => setReplyText(e.target.value)}
                             onFocus={() => setIsReplyTextareaFocused(true)}
@@ -78,8 +141,8 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
 
                     <FormattingToolbar 
                         isVisible={isReplyTextareaFocused} 
-                        insertFormat={insertFormat}
-                        isReply={true}
+                        insertFormat={handleFormat} // Use our local handler instead
+                        parentId={commentId}
                     />
 
                     <div className="flex justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
