@@ -11,7 +11,7 @@ interface VoteRequest {
 }
 
 // Downvote endpoint
-router.post('/downvote', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
+router.post('/', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
     const { commentId, userId = "081ffb13-6c9a-4797-8499-00d3c90e08e9" } = req.body as VoteRequest;
 
     if (!commentId) {
@@ -47,7 +47,8 @@ router.post('/downvote', async (req: Request<{}, {}, VoteRequest>, res: Response
             where: { id: commentId },
             data: {
                 upvotes: { decrement: 1 },
-                upvoters: { disconnect: { user_id: userId } },
+                relevance: { decrement: 1 },
+                //upvoters: { disconnect: { user_id: userId } }, TEMPORARY COMMENTED OUT UNTIL AUTHENTICATION
             },
         });
     }
@@ -65,7 +66,8 @@ router.post('/downvote', async (req: Request<{}, {}, VoteRequest>, res: Response
         where: { id: commentId },
         data: {
             downvotes: { increment: 1 },
-            downvoters: { connect: { user_id: userId } },
+            relevance: { decrement: 1 },
+            //downvoters: { connect: { user_id: userId } }, TEMPORARY COMMENTED OUT UNTIL AUTHENTICATION
         },
     });
 

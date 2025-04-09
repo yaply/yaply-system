@@ -50,6 +50,7 @@ model Comment {
   downvotes          Int       @default(0)
   upvoters           Users[]   @relation("Upvotes")
   downvoters         Users[]   @relation("Downvotes")
+  relevance          Int       @default(0)
   commented_time     DateTime  @default(now())
   commenter          Users?    @relation(fields: [commenter_id], references: [user_id], onDelete: SetNull)
   commenter_id       String?   @db.Text
@@ -58,6 +59,7 @@ model Comment {
   reports            Reports[]
   auto_flags         AutoFlag[]
   reply_count        Int       @default(0)
+  replying_to        String?   @db.Text // The ID of the user whom its being replied to
 }
 
 model Reports {

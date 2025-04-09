@@ -11,6 +11,6 @@ export interface Comment {
     level: number;
     reply_count: number;
     mentions?: string[];
-    replyingToAuthor?: string;
-    replyingToId?: number;
+    replying_to?: string;
+    commenter_id?: string;
 }

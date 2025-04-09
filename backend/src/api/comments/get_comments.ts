@@ -77,7 +77,7 @@ router.get('/', async (req: Request, res: Response) => {
             skip: Number(offset),
             take: Number(limit),
             orderBy: sort_type === SORT_TYPE.BEST
-                ? { upvotes: 'desc' }
+                ? { relevance: 'desc' }
                 : sort_type === SORT_TYPE.NEW
                     ? { commented_time: 'desc' }
                     : { commented_time: 'asc' },
@@ -87,6 +87,12 @@ router.get('/', async (req: Request, res: Response) => {
     // Get the total comment count for the comment section
     const comments_count = await prisma.comment.count({
         where: { comment_section_id: decoded_comment_section_id },
+    });
+
+
+    // This temporary sets an author ID for each of the comments
+    comments.forEach(element => {
+        element.commenter_id = '1234567890';  // Replace with actual author ID logic
     });
 
     res.json({

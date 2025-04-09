@@ -47,7 +47,8 @@ router.post('/', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
             where: { id: commentId },
             data: {
                 downvotes: { decrement: 1 },
-                downvoters: { disconnect: { user_id: userId } },
+                relevance: { decrement: 1 },
+                //downvoters: { disconnect: { user_id: userId } }, TEMPORARY COMMENTED OUT UNTIL AUTHENTICATION
             },
         });
     }
@@ -65,7 +66,8 @@ router.post('/', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
         where: { id: commentId },
         data: {
             upvotes: { increment: 1 },
-            upvoters: { connect: { user_id: userId } },
+            relevance: { increment: 1 },
+            //upvoters: { connect: { user_id: userId } }, TEMPORARY COMMENTED OUT UNTIL AUTHENTICATION
         },
     });
 

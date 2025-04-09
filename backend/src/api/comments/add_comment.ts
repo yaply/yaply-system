@@ -5,12 +5,13 @@ const prisma = new PrismaClient();
 const router = Router();
 
 router.post('/', async (req: Request, res: Response) => {
-    const { comment_section_id, parent_comment_id, commenter_id, attachment, comment_content } = req.body as {
+    const { comment_section_id, parent_comment_id, commenter_id, attachment, comment_content, replying_to } = req.body as {
         comment_section_id: string;
         parent_comment_id?: number;
         commenter_id?: string;
         attachment?: string;
         comment_content?: string;
+        replying_to?: string;
     };
 
     // Validate the input
@@ -109,6 +110,7 @@ router.post('/', async (req: Request, res: Response) => {
             attachment: attachment || null,
             nested_level: nested_level,
             nested_level_2_comment_id: nested_level_2_comment_id ? nested_level_2_comment_id.toString() : undefined, // Convert to string or undefined
+            replying_to: replying_to || null,
         },
     });
 

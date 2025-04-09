@@ -1,216 +1,279 @@
-import React from 'react';
-import { Comment } from '../types'; // Ensure path is correct
-import { ReplyForm } from './ReplyForm'; // Ensure path is correct
-import { motion } from 'framer-motion';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import React from "react";
+import { Comment } from "../types"; // Ensure path is correct
+import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
+import { motion } from "framer-motion";
+import { MarkdownRenderer } from "./MarkdownRenderer";
 
 interface ReplyProps {
-    reply: Comment;
-    replyingTo: number | null;
-    setReplyingTo: (id: number | null) => void;
-    onReplySubmit: (text: string, parentId: number | null) => void;
-    insertFormat: (format: string, parentId?: number | null) => void;
-    renderReplies?: (replies: Comment[], parentLevel: number) => React.ReactNode;
-    isCollapsed: boolean;
-    toggleCollapse: () => void;
-    parentLevel: number; // Still useful for the recursive renderReplies call, even if not used for styling here
-    // Removed maxInternalIndentLevel prop
-    onVote: (commentId: number, voteType: 'up' | 'down' | null) => void;
-    currentVote?: 'up' | 'down' | null;
-    id?: string; // HTML ID for the element
-    isActive?: boolean; // For keyboard navigation highlighting
-    isNavigating?: boolean;
+  reply: Comment;
+  replyingTo: number | null;
+  setReplyingTo: (id: number | null) => void;
+  onReplySubmit: (text: string, parentId: number | null) => void;
+  insertFormat: (format: string, parentId?: number | null) => void;
+  renderReplies?: (replies: Comment[], parentLevel: number) => React.ReactNode;
+  isCollapsed: boolean;
+  toggleCollapse: () => void;
+  parentLevel: number; // Still useful for the recursive renderReplies call, even if not used for styling here
+  // Removed maxInternalIndentLevel prop
+  onVote: (commentId: number, voteType: "up" | "down" | null) => void;
+  currentVote?: "up" | "down" | null;
+  id?: string; // HTML ID for the element
+  isActive?: boolean; // For keyboard navigation highlighting
+  isNavigating?: boolean;
 }
 
 export const Reply = ({
-    reply,
-    replyingTo,
-    setReplyingTo,
-    onReplySubmit,
-    insertFormat,
-    renderReplies,
-    isCollapsed,
-    toggleCollapse,
-    parentLevel, // Keep parentLevel for recursive call logic
-    // maxInternalIndentLevel removed
-    onVote,
-    currentVote = null,
-    id,
-    isActive = false,
-    isNavigating = false,
+  reply,
+  replyingTo,
+  setReplyingTo,
+  onReplySubmit,
+  insertFormat,
+  renderReplies,
+  isCollapsed,
+  toggleCollapse,
+  parentLevel, // Keep parentLevel for recursive call logic
+  // maxInternalIndentLevel removed
+  onVote,
+  currentVote = null,
+  id,
+  isActive = false,
+  isNavigating = false,
 }: ReplyProps) => {
+  const handleVote = (voteType: "up" | "down") => {
+    if (currentVote === voteType) {
+      onVote(reply.id, null);
+    } else {
+      onVote(reply.id, voteType);
+    }
+  };
 
-    const handleVote = (voteType: 'up' | 'down') => {
-        if (currentVote === voteType) {
-            onVote(reply.id, null);
-        } else {
-            onVote(reply.id, voteType);
-        }
-    };
+  const formatMentions = (content: string) => {
+    // Regular expression to match @mentions
+    const mentionRegex = /@(\w+)/g;
 
-    const formatMentions = (content: string) => {
-        // Regular expression to match @mentions
-        const mentionRegex = /@(\w+)/g;
-        
-        // Split the content by mentions and create an array of elements
-        const parts = content.split(mentionRegex);
-        
-        return parts.map((part, index) => {
-            // Every odd index is a mention
-            if (index % 2 === 1) {
-                return (
-                    <span
-                        key={index}
-                        className="text-blue-600 hover:underline cursor-pointer"
-                        onClick={() => {
-                            // Handle mention click - e.g., navigate to user profile
-                            console.log(`Clicked mention: @${part}`);
-                        }}
-                    >
-                        @{part}
-                    </span>
-                );
-            }
-            return part;
-        });
-    };
+    // Split the content by mentions and create an array of elements
+    const parts = content.split(mentionRegex);
 
-    // Container for border line and hover
-    const containerClassName = `border-l-2 border-gray-100 relative group ${
-        isActive ? 'comment-active-highlight' : ''
-    }`;
+    return parts.map((part, index) => {
+      // Every odd index is a mention
+      if (index % 2 === 1) {
+        return (
+          <span
+            key={index}
+            className="text-blue-600 hover:underline cursor-pointer"
+            onClick={() => {
+              // Handle mention click - e.g., navigate to user profile
+              console.log(`Clicked mention: @${part}`);
+            }}
+          >
+            @{part}
+          </span>
+        );
+      }
+      return part;
+    });
+  };
 
-    // No more conditional padding logic needed
+  // Container for border line and hover
+  const containerClassName = `border-l-2 border-gray-100 relative group ${
+    isActive ? "comment-active-highlight" : ""
+  }`;
 
-    return (
-        // Outermost div: No padding/margin. Has border.
-        <div id={id} className={containerClassName}>
+  // No more conditional padding logic needed
 
-            {/* Clickable area to toggle collapse */}
-            <div
-                className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-gray-200 rounded transition-colors"
-                onClick={toggleCollapse}
-                title={isCollapsed ? 'Expand thread' : 'Collapse thread'}
-            />
-
-            {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
-            {/* Content starts immediately after the border line (respecting gap) */}
-            <div className={`flex items-start gap-2 sm:gap-3 ${parentLevel <= 3 ? 'pl-8' : ''}`}>
-            {/* --- END CHANGE --- */}
-
-                
-
-
-                {/* Main content area */}
-                <div className="flex-1 min-w-0">
-
-                    {/* Header */}
-                    <div className="flex items-center gap-1 sm:gap-2 mb-1">
-                    {/* Avatar */}
-    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
-        <span className="text-gray-600 font-semibold text-xs sm:text-sm">
-            {reply.author?.split(' ').map(n => n[0]).join('') || '?'}
-        </span>
-    </div>
-
-    <div className="flex flex-wrap items-center gap-1">
-        <span className="font-semibold text-gray-900 text-sm sm:text-base">
-            {reply.author || 'User'}
-        </span>
-        
-        {reply.replyingToAuthor && (
-            <>
-                <span className="text-gray-400 text-xs sm:text-sm">
-                    replying to
-                </span>
-                <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
-                    @{reply.replyingToAuthor}
-                </span>
-            </>
-        )}
-        
-        <span className="text-gray-400 text-xs sm:text-sm">•</span>
-        <span className="text-gray-500 text-xs sm:text-sm">
-            {reply.timestamp || 'timestamp'}
-        </span>
-    </div>
-
-    {/* Collapse Button */}
-    <button
-        className="ml-auto text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100"
+  return (
+    // Outermost div: No padding/margin. Has border.
+    <div id={id} className={containerClassName}>
+      {/* Clickable area to toggle collapse */}
+      <div
+        className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-gray-200 rounded transition-colors"
         onClick={toggleCollapse}
-        title={isCollapsed ? 'Expand' : 'Collapse'}
-    >
-                            {isCollapsed ? (
-                                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clipRule="evenodd" /></svg>
-                            ) : (
-                                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z" clipRule="evenodd" /></svg>
-                            )}
-                        </button>
-                    </div>
+        title={isCollapsed ? "Expand thread" : "Collapse thread"}
+      />
 
-                    {/* Collapsable area */}
-                    <motion.div
-                        initial={false}
-                        animate={{
-                            height: isCollapsed ? 0 : 'auto',
-                            opacity: isCollapsed ? 0 : 1,
-                            marginTop: isCollapsed ? '0px' : '4px',
-                        }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="overflow-hidden"
-                    >
-                        {/* Reply Text */}
-                        <MarkdownRenderer content={reply.content || ''} />
+      {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
+      {/* Content starts immediately after the border line (respecting gap) */}
+      <div
+        className={`flex items-start gap-2 sm:gap-3 ${
+          parentLevel <= 3 ? "pl-8" : ""
+        }`}
+      >
+        {/* --- END CHANGE --- */}
 
-                        {/* Actions */}
-                        <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
-                           {/* Voting */}
-                            <div className="flex items-center gap-0">
-                                <button onClick={() => handleVote('up')} className={`p-1 hover:bg-gray-100 rounded ${currentVote === 'up' ? 'text-orange-500' : 'text-gray-400 hover:text-gray-600'}`} aria-label="Upvote">
-                                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l8 8h-6v8h-4v-8H4l8-8z"/></svg>
-                                </button>
-                                <span className={`font-medium text-sm w-5 text-center ${currentVote === 'up' ? 'text-orange-500' : currentVote === 'down' ? 'text-blue-500' : 'text-gray-600'}`}>
-                                    {reply.upvotes || 0}
-                                </span>
-                                <button onClick={() => handleVote('down')} className={`p-1 hover:bg-gray-100 rounded ${currentVote === 'down' ? 'text-blue-500' : 'text-gray-400 hover:text-gray-600'}`} aria-label="Downvote">
-                                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l-8-8h6V4h4v8h6l-8 8z"/></svg>
-                                </button>
-                            </div>
-                           {/* Reply/Share */}
-                             <button className="text-gray-500 hover:text-blue-600 transition-colors font-medium" onClick={() => setReplyingTo(reply.id)}>
-                                Reply
-                            </button>
-                            <button className="text-gray-500 hover:text-blue-600 transition-colors font-medium">
-                                Share
-                            </button>
-                        </div>
-                        {replyingTo === reply.id && (
-                        <div className={`mt-4`}>
-<ReplyForm
-    commentId={reply.id}
-    onSubmit={(text) => onReplySubmit(text, reply.id)}
-    onCancel={() => setReplyingTo(null)}
-    insertFormat={insertFormat}
-/>
-                    </div>
-            )}
-
-                        {/* Nested Replies */}
-                        {!isCollapsed && reply.replies && reply.replies.length > 0 && renderReplies && (
-                            <div className="mt-4">
-                                {/* Still need to pass level + 1 for recursive logic */}
-                                {renderReplies(reply.replies, parentLevel + 1)}
-                            </div>
-                        )}
-                    </motion.div>
-                </div>
+        {/* Main content area */}
+        <div className="flex-1 min-w-0">
+          {/* Header */}
+          <div className="flex items-center gap-1 sm:gap-2 mb-1">
+            {/* Avatar */}
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
+              <span className="text-gray-600 font-semibold text-xs sm:text-sm">
+                {reply.author
+                  ?.split(" ")
+                  .map((n) => n[0])
+                  .join("") || "?"}
+              </span>
             </div>
 
-            {/* Reply Form */}
-            {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="font-semibold text-gray-900 text-sm sm:text-base">
+                {reply.author || "User"}
+              </span>
 
-            {/* --- END CHANGE --- */}
+              {reply.replying_to && (
+                <>
+                  <span className="text-gray-400 text-xs sm:text-sm">
+                    replying to
+                  </span>
+                  <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                    @{reply.replying_to}
+                  </span>
+                </>
+              )}
+
+              <span className="text-gray-400 text-xs sm:text-sm">•</span>
+              <span className="text-gray-500 text-xs sm:text-sm">
+                {reply.timestamp || "timestamp"}
+              </span>
+            </div>
+
+            {/* Collapse Button */}
+            <button
+              className="ml-auto text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100"
+              onClick={toggleCollapse}
+              title={isCollapsed ? "Expand" : "Collapse"}
+            >
+              {isCollapsed ? (
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              ) : (
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+              )}
+            </button>
+          </div>
+
+          {/* Collapsable area */}
+          <motion.div
+            initial={false}
+            animate={{
+              height: isCollapsed ? 0 : "auto",
+              opacity: isCollapsed ? 0 : 1,
+              marginTop: isCollapsed ? "0px" : "4px",
+            }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="overflow-hidden"
+          >
+            {/* Reply Text */}
+            <MarkdownRenderer content={reply.content || ""} />
+
+            {/* Actions */}
+            <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
+              {/* Voting */}
+              <div className="flex items-center gap-0">
+                <button
+                  onClick={() => handleVote("up")}
+                  className={`p-1 hover:bg-gray-100 rounded ${
+                    currentVote === "up"
+                      ? "text-orange-500"
+                      : "text-gray-400 hover:text-gray-600"
+                  }`}
+                  aria-label="Upvote"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                  </svg>
+                </button>
+                <span
+                  className={`font-medium text-sm w-5 text-center ${
+                    currentVote === "up"
+                      ? "text-orange-500"
+                      : currentVote === "down"
+                      ? "text-blue-500"
+                      : "text-gray-600"
+                  }`}
+                >
+                  {reply.upvotes || 0}
+                </span>
+                <button
+                  onClick={() => handleVote("down")}
+                  className={`p-1 hover:bg-gray-100 rounded ${
+                    currentVote === "down"
+                      ? "text-blue-500"
+                      : "text-gray-400 hover:text-gray-600"
+                  }`}
+                  aria-label="Downvote"
+                >
+                  <svg
+                    className="w-5 h-5"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
+                  </svg>
+                </button>
+              </div>
+              {/* Reply/Share */}
+              <button
+                className="text-gray-500 hover:text-blue-600 transition-colors font-medium"
+                onClick={() => setReplyingTo(reply.id)}
+              >
+                Reply
+              </button>
+              <button className="text-gray-500 hover:text-blue-600 transition-colors font-medium">
+                Share
+              </button>
+            </div>
+            {replyingTo === reply.id && (
+              <div className={`mt-4`}>
+                <ReplyForm
+                  commentId={reply.id}
+                  onSubmit={(text) => onReplySubmit(text, reply.id)}
+                  onCancel={() => setReplyingTo(null)}
+                  insertFormat={insertFormat}
+                />
+              </div>
+            )}
+
+            {/* Nested Replies */}
+            {!isCollapsed &&
+              reply.replies &&
+              reply.replies.length > 0 &&
+              renderReplies && (
+                <div className="mt-4">
+                  {/* Still need to pass level + 1 for recursive logic */}
+                  {renderReplies(reply.replies, parentLevel + 1)}
+                </div>
+              )}
+          </motion.div>
         </div>
-    );
+      </div>
+
+      {/* Reply Form */}
+      {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
+
+      {/* --- END CHANGE --- */}
+    </div>
+  );
 };
