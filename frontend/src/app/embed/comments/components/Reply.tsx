@@ -39,11 +39,40 @@ export const Reply = ({
   isActive = false,
   isNavigating = false,
 }: ReplyProps) => {
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+  const react = (
+    voteType: "up" | "down",
+    commentId: string | number,
+    userId: string
+  ) => {
+    fetch(
+      backendUrl +
+        "/api/reactions/" +
+        (voteType === "up" ? "upvote" : "downvote"),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          commentId: commentId,
+          userId: userId,
+        }),
+      }
+    );
+  };
+
   const handleVote = (voteType: "up" | "down") => {
+    // If clicking the same vote type, treat as removing the vote
     if (currentVote === voteType) {
       onVote(reply.id, null);
+      react(voteType, reply.id, reply.commenter_id || "1234567890");
+      reply.upvotes = voteType === "up" ? reply.upvotes + 1 : reply.upvotes - 1; // Adjust local vote count
     } else {
       onVote(reply.id, voteType);
+      react(voteType, reply.id, reply.commenter_id || "1234567890");
+      reply.upvotes = voteType === "up" ? reply.upvotes + 1 : reply.upvotes - 1; // Adjust local vote count
     }
   };
 
