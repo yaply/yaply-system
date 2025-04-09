@@ -118,3 +118,28 @@ body {
 .markdown-content table tr:nth-child(even) {
   background-color: #f9f9f9;
 }
+
+.markdown-content p, 
+.markdown-content h1, 
+.markdown-content h2, 
+.markdown-content h3, 
+.markdown-content h4, 
+.markdown-content h5, 
+.markdown-content h6,
+.markdown-content li,
+.markdown-content pre,
+.markdown-content code {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  -ms-word-break: break-all;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .markdown-content pre,
+  .markdown-content code {
+    max-width: calc(100vw - 4rem);
+    overflow-x: auto;
+  }
+}

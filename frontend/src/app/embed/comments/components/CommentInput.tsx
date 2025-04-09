@@ -77,44 +77,45 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
                     />
                     
                     <motion.div 
-                        initial={false}
-                        animate={{ 
-                            height: isTextareaFocused ? 'auto' : 0,
-                            opacity: isTextareaFocused ? 1 : 0
-                        }}
-                        className="overflow-hidden"
-                    >
-                        <div className="flex justify-between pt-2 gap-2">
-                            {/* Add keyboard shortcut hint */}
-                            <div className="text-xs text-gray-500 flex items-center">
-                                <span className="hidden sm:inline">Press </span>
-                                <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
-                                <span className="hidden sm:inline">+</span>
-                                <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
-                                <span className="hidden sm:inline"> to submit</span>
-                            </div>
+    initial={false}
+    animate={{ 
+        height: isTextareaFocused ? 'auto' : 0,
+        opacity: isTextareaFocused ? 1 : 0
+    }}
+    transition={{ duration: 0.2 }}
+    className="overflow-visible"
+>
+    <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2">
+        {/* Add keyboard shortcut hint - only visible on sm screens and up */}
+        <div className="hidden sm:flex text-xs text-gray-500 items-center">
+            <span>Press </span>
+            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
+            <span>+</span>
+            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
+            <span> to submit</span>
+        </div>
 
-                            <div className="flex gap-2">
-                                <button 
-                                    type="button"
-                                    onClick={() => {
-                                        setIsTextareaFocused(false);
-                                        setNewComment('');
-                                    }}
-                                    className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
-                                >
-                                    Cancel
-                                </button>
-                                <button 
-                                    type="submit"
-                                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                    disabled={!newComment.trim()}
-                                >
-                                    Post Comment
-                                </button>
-                            </div>
-                        </div>
-                    </motion.div>
+        <div className="flex gap-2 justify-end">
+            <button 
+                type="button"
+                onClick={() => {
+                    setIsTextareaFocused(false);
+                    setNewComment('');
+                }}
+                className="px-2 sm:px-3 py-1 sm:py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
+            >
+                Cancel
+            </button>
+            <button 
+                type="submit"
+                className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={!newComment.trim()}
+            >
+                Post Comment
+            </button>
+        </div>
+    </div>
+</motion.div>
                 </div>
             </div>
         </form>

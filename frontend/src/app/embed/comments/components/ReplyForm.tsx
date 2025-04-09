@@ -145,26 +145,27 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
                         parentId={commentId}
                     />
 
-                    <div className="flex justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
-                        <div className="text-xs text-gray-500 flex items-center">
-                            <span className="hidden sm:inline">Press </span>
+                    <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
+                        {/* Add keyboard shortcut hint - only visible on sm screens and up */}
+                        <div className="hidden sm:flex text-xs text-gray-500 items-center">
+                            <span>Press </span>
                             <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
-                            <span className="hidden sm:inline">+</span>
+                            <span>+</span>
                             <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
-                            <span className="hidden sm:inline"> to submit</span>
+                            <span> to submit</span>
                         </div>
                         
-                        <div className="flex gap-2">
+                        <div className="flex gap-2 justify-end">
                             <button 
                                 type="button"
                                 onClick={onCancel}
-                                className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
+                                className="px-2 sm:px-4 py-1 sm:py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
                             >
                                 Cancel
                             </button>
                             <button 
                                 onClick={handleSubmit}
-                                className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
+                                className="px-2 sm:px-4 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
                                 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={!replyText.trim()}
                             >
