@@ -310,9 +310,13 @@ export const Comment = ({
     if (currentVote === voteType) {
       onVote(comment.id, null);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
+      comment.upvotes =
+        voteType === "up" ? comment.upvotes + 1 : comment.upvotes - 1; // Adjust local vote count
     } else {
       onVote(comment.id, voteType);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
+      comment.upvotes =
+        voteType === "up" ? comment.upvotes + 1 : comment.upvotes - 1; // Adjust local vote count
     }
   };
 
