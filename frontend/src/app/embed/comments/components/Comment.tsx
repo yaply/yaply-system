@@ -310,13 +310,21 @@ export const Comment = ({
     if (currentVote === voteType) {
       onVote(comment.id, null);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
-      comment.upvotes =
-        voteType === "up" ? comment.upvotes + 1 : comment.upvotes - 1; // Adjust local vote count
+
+      if (voteType === "up") {
+        comment.relevance -= 1;
+      } else {
+        comment.relevance += 1;
+      }
     } else {
       onVote(comment.id, voteType);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
-      comment.upvotes =
-        voteType === "up" ? comment.upvotes + 1 : comment.upvotes - 1; // Adjust local vote count
+
+      if (voteType === "up") {
+        comment.relevance += 1;
+      } else {
+        comment.relevance -= 1;
+      }
     }
   };
 
@@ -411,6 +419,8 @@ export const Comment = ({
 
     // Initialize map with comment IDs
     comments.forEach((comment) => {
+      comment.relevance = comment.upvotes - comment.downvotes;
+
       // Assign a random author name
       const randomAuthor =
         randomNames[Math.floor(Math.random() * randomNames.length)];
@@ -855,7 +865,7 @@ export const Comment = ({
                           : "text-gray-600"
                       }`}
                     >
-                      {comment.upvotes - comment.downvotes}
+                      {comment.relevance}
                     </span>
                     <button
                       onClick={() => handleVote("down")}

@@ -13,4 +13,5 @@ export interface Comment {
     mentions?: string[];
     replying_to?: string;
     commenter_id?: string;
+    relevance: number;
 }

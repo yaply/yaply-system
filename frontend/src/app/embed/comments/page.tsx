@@ -248,6 +248,7 @@ export default function CommentsEmbed() {
       parent_comment_id: parentId,
       reply_count: 0,
       replying_to: parentAuthor, // ID of user being replied to
+      relevance: 0,
     };
 
     if (parentId) {

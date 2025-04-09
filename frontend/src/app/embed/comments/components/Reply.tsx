@@ -68,11 +68,21 @@ export const Reply = ({
     if (currentVote === voteType) {
       onVote(reply.id, null);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
-      reply.upvotes = voteType === "up" ? reply.upvotes + 1 : reply.upvotes - 1; // Adjust local vote count
+
+      if (voteType === "up") {
+        reply.relevance -= 1;
+      } else {
+        reply.relevance += 1;
+      }
     } else {
       onVote(reply.id, voteType);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
-      reply.upvotes = voteType === "up" ? reply.upvotes + 1 : reply.upvotes - 1; // Adjust local vote count
+
+      if (voteType === "up") {
+        reply.relevance += 1;
+      } else {
+        reply.relevance -= 1;
+      }
     }
   };
 
@@ -243,7 +253,7 @@ export const Reply = ({
                       : "text-gray-600"
                   }`}
                 >
-                  {reply.upvotes || 0}
+                  {reply.relevance}
                 </span>
                 <button
                   onClick={() => handleVote("down")}
