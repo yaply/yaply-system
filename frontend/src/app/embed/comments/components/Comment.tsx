@@ -828,7 +828,7 @@ export const Comment = ({
                   height: isCollapsed ? 0 : "auto",
                   opacity: isCollapsed ? 0 : 1,
                 }}
-                className="overflow-hidden"
+                className="overflow-hidden w-full max-w-full"
               >
                 <MarkdownRenderer content={comment.content} />
                 <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">

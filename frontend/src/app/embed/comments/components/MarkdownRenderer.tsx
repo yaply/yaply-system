@@ -7,7 +7,7 @@ interface MarkdownRendererProps {
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
   return (
-    <div className="markdown-content text-gray-800 mb-3 whitespace-pre-wrap break-words text-sm sm:text-base">
+      <div className="markdown-content text-gray-800 mb-3 whitespace-pre-wrap break-words text-sm sm:text-base overflow-x-auto max-w-full">
       <ReactMarkdown 
         remarkPlugins={[remarkGfm]}
         components={{
