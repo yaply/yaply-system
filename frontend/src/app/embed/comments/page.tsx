@@ -190,7 +190,7 @@ export default function CommentsEmbed() {
     const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
 
     if (sortBy === "best") {
-      sortedComments.sort((a, b) => b.upvotes - a.upvotes);
+      sortedComments.sort((a, b) => b.relevance - a.relevance);
     } else if (sortBy === "newest") {
       sortedComments.sort(
         (a, b) =>
