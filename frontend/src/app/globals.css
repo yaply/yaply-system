@@ -24,3 +24,122 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.comment-active {
+  animation: highlight-pulse 2s cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: rgba(59, 130, 246, 0.05);
+  outline: 2px solid rgba(59, 130, 246, 0.5);
+  border-radius: 0.5rem;
+}
+
+.comment-active-highlight {
+  animation: highlight-pulse 2s cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: rgba(59, 130, 246, 0.05);
+  outline: 2px solid rgba(59, 130, 246, 0.5);
+  border-radius: 0.2rem;
+}
+
+@keyframes highlight-pulse {
+  0% {
+    background-color: rgba(59, 130, 246, 0.15);
+    outline-color: rgba(59, 130, 246, 0.8);
+    transform: scale(1.005);
+  }
+  40% {
+    background-color: rgba(59, 130, 246, 0.05);
+    outline-color: rgba(59, 130, 246, 0.5);
+    transform: scale(1);
+  }
+  100% {
+    background-color: rgba(59, 130, 246, 0.05);
+    outline-color: rgba(59, 130, 246, 0.5);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .comment-active {
+    background-color: rgba(59, 130, 246, 0.1);
+    outline-color: rgba(59, 130, 246, 0.6);
+  }
+  .comment-active-highlight {
+    background-color: rgba(59, 130, 246, 0.1);
+    outline-color: rgba(59, 130, 246, 0.6);
+  }
+}
+
+/* Add to your global CSS file */
+.reply-container {
+  transition: border-color 0.2s ease;
+}
+
+.border-gray-200 { border-color: #e5e7eb; }
+.border-blue-200 { border-color: #bfdbfe; }
+.border-green-200 { border-color: #bbf7d0; }
+.border-purple-200 { border-color: #e9d5ff; }
+.border-orange-200 { border-color: #fed7aa; }
+
+.markdown-content h1 {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-bottom: 0.75rem;
+}
+
+.markdown-content h2 {
+  font-size: 1.25rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content h3 {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.markdown-content pre {
+  background-color: #f8f8f8;
+  padding: 0.75rem;
+  border-radius: 0.25rem;
+  overflow-x: auto;
+}
+
+.markdown-content table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 1rem;
+}
+
+.markdown-content table td,
+.markdown-content table th {
+  border: 1px solid #ddd;
+  padding: 0.5rem;
+}
+
+.markdown-content table tr:nth-child(even) {
+  background-color: #f9f9f9;
+}
+
+.markdown-content p, 
+.markdown-content h1, 
+.markdown-content h2, 
+.markdown-content h3, 
+.markdown-content h4, 
+.markdown-content h5, 
+.markdown-content h6,
+.markdown-content li,
+.markdown-content pre,
+.markdown-content code {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  -ms-word-break: break-all;
+  word-break: break-word;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .markdown-content pre,
+  .markdown-content code {
+    max-width: calc(100vw - 4rem);
+    overflow-x: auto;
+  }
+}

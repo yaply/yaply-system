@@ -12,3 +12,132 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model Website {
+  id                String   @id @db.Text
+  url               String   @unique @db.Text
+  comment_sections  Int      @default(0)
+  reports           Int      @default(0)
+  pending_comments  Int      @default(0)
+  owner             String   @db.Text
+  ownerRelation     Users    @relation(fields: [owner], references: [user_id], onDelete: Cascade)
+  cachedActivities  CachedCommentActivity[]
+  commentSections   CommentSection[]
+}
+
+model CommentSection {
+  id               String   @id @db.Text
+  website          Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+  website_id       String   @db.Text
+  comments_count   Int      @default(0)
+  created_at       BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  comments         Comment[]
+  reports          Reports[]
+  autoFlags        AutoFlag[]
+  title            String   @db.Text()
+}
+
+model Comment {
+  id                 Int       @id @default(autoincrement())
+  comment_section_id String    @db.Text
+  commentSection     CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)  // Reverse relation
+  parent_comment_id  Int?
+  parentComment      Comment?  @relation("CommentParent", fields: [parent_comment_id], references: [id], onDelete: SetNull)
+  childComments      Comment[] @relation("CommentParent") // Reverse side of the self-relation
+  nested_level_2_comment_id String @db.Text @default("")
+  nested_level       Int       @default(0)
+  upvotes            Int       @default(0)
+  downvotes          Int       @default(0)
+  upvoters           Users[]   @relation("Upvotes")
+  downvoters         Users[]   @relation("Downvotes")
+  relevance          Int       @default(0)
+  commented_time     DateTime  @default(now())
+  commenter          Users?    @relation(fields: [commenter_id], references: [user_id], onDelete: SetNull)
+  commenter_id       String?   @db.Text
+  attachment         String?   @db.Text
+  content            String?   @db.Text
+  reports            Reports[]
+  auto_flags         AutoFlag[]
+  reply_count        Int       @default(0)
+  replying_to        String?   @db.Text // The ID of the user whom its being replied to
+}
+
+model Reports {
+  report_id         Int      @id @default(autoincrement())
+  comment           Comment  @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+  comment_id        Int
+  commentSection    CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
+  comment_section_id String @db.Text
+  user              Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id           String   @db.Text
+  report_reason     String
+  details           String?
+  created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  resolved_at       BigInt?
+  resolved          Boolean  @default(false)
+  delete_at         BigInt?
+}
+
+model AutoFlag {
+  auto_flag_id      Int      @id @default(autoincrement())
+  comment           Comment  @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+  comment_id        Int
+  commentSection    CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
+  comment_section_id String @db.Text
+  user              Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id           String   @db.Text
+  auto_flag_reason  String
+  details           String?
+  created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  resolved_at       BigInt?
+  resolved          Boolean  @default(false)
+  delete_at         BigInt?
+}
+
+model Users {
+  user_id          String   @id @default(uuid())
+  user_name        String   @unique
+  user_pfp         String?
+  user_display_name String?
+  user_bio         String?
+  user_comments    Int      @default(0)
+  user_password    String?
+  user_email       String   @unique
+  oauth_provider   String?
+  oauth_id         String?  @unique
+  registered_at    BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  websites         Website[]
+  comments         Comment[]
+  reports          Reports[]
+  autoFlags        AutoFlag[]
+  oauths          OAuth[]
+  upvoted    Comment[]  @relation("Upvotes")
+  downvoted  Comment[]  @relation("Downvotes")
+}
+
+enum Provider {
+  google
+  facebook
+  discord
+}
+
+model OAuth {
+  oauth_id    String   @id @default(uuid())
+  user_id     String   @db.Text
+  provider    Provider
+  external_id String   @unique @db.Text
+  email       String?  @db.Text
+  created_at  DateTime @default(now())
+
+  user        Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+}
+
+model CachedCommentActivity {
+  id            Int      @id @default(autoincrement())
+  website       Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+  website_id    String   @db.Text
+  date          DateTime @unique
+  comment_count Int      @default(0)
+
+  @@index([website_id, date], name: "idx_cached_comment_activity_website_date")
+}
