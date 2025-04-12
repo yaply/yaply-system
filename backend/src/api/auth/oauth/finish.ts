@@ -1,0 +1,122 @@
+import express from 'express';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import { PrismaClient } from '@prisma/client';
+import { generateAccessToken, generateRefreshToken } from '../token';
+
+import dotenv from 'dotenv';
+dotenv.config();
+
+const router = express.Router();
+const prisma = new PrismaClient();
+
+const {
+    JWT_SECRET,
+} = process.env;
+
+
+router.post('/', async (req, res) => {
+    const { token } = req.body;
+    let { display_name, password } = req.body;
+  
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET as string) as any;
+  
+      let { provider, external_id, email, name, picture } = decoded;
+  
+      // Verify username
+      const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/; // Alphanumeric and underscores, 3-20 characters
+      if (!usernameRegex.test(name)) {
+          // If user's name is not valid, set it to a randomly generated one.
+          name = `user_${Math.random().toString(36).substring(2, 15)}`;
+      }
+
+      // Verify email
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Basic email format
+      if (!emailRegex.test(email)) {
+        res.status(400).json({ message: 'Error during 0Auth validation: Invalid email format.' });
+        return;
+      }
+
+      // Verify display name
+        const displayNameRegex = /^[a-zA-Z0-9_ ]{3,20}$/; // Alphanumeric, spaces and underscores, 3-20 characters
+        if (display_name && !displayNameRegex.test(display_name)) {
+          display_name = name; // If display name is invalid, set it to the user's name.
+      }
+
+      // Verify password
+        const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/; // At least 8 characters, at least one letter and one number
+        if (!passwordRegex.test(password)) {
+          res.status(400).json({ message: 'Error during 0Auth validation: Password must be at least 8 characters long and contain at least one letter and one number.' });
+          return;
+      }
+
+
+      // Hash password if provided
+      const hashedPassword = password
+        ? await bcrypt.hash(password, 10)
+        : undefined;
+  
+      // Create user
+      const newUser = await prisma.users.create({
+        data: {
+          user_id: crypto.randomUUID(),
+          user_email: email,
+          user_name: email.split('@')[0], // default username
+          user_display_name: display_name || name,
+          user_pfp: picture,
+          user_password: hashedPassword,
+          oauth_provider: provider,
+          user_bio: null,
+          user_comments: 0,
+        },
+      });
+  
+      // Create OAuth record
+      await prisma.oAuth.create({
+        data: {
+          provider,
+          user_id: newUser.user_id,
+          external_id,
+          email,
+        },
+      });
+  
+      const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name);
+      const accessToken = generateAccessToken(newUser.user_id, newUser.user_name);
+  
+      res.cookie('refresh_token', refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      });
+  
+      res.cookie('access_token', accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 60 * 60 * 1000 // 1 hour
+      });
+
+      res.status(201).json({
+        user: {
+            id: newUser.user_id,
+            username: newUser.user_name,
+            displayName: newUser.user_display_name,
+            email: newUser.user_email,
+            pfp: newUser.user_pfp,
+          },
+        message: 'User registered successfully.'
+       });
+      return;
+    } catch (err) {
+      console.error('[OAUTH FINISH ERROR]', err);
+      res.status(400).json({ message: 'Invalid or expired token.' });
+      return;
+    }
+  });
+
+
+export default router;
+  

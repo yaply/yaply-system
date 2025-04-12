@@ -1,8 +1,8 @@
 import express from 'express';
-import registerRouter from './register';
+import meRouter from './me';
 
 const router = express.Router();
 
-router.use('/register', registerRouter);
+router.use('/me', meRouter);
 
 export default router;
