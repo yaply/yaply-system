@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Comment as CommentType } from "./types";
@@ -18,6 +18,37 @@ export default function CommentsEmbed() {
   const [comments, setComments] = useState<CommentType[]>([]);
   const [commentsCounter, setCommentsCounter] = useState(0);
   const [isSortTransitioning, setIsSortTransitioning] = useState(false);
+
+  const popupRef = useRef<Window | null>(null);
+  const [popupClosed, setPopupClosed] = useState(false);
+
+  const openLoginPopup = () => {
+    const width = 400;
+    const height = 500;
+    const left = window.screenX + (window.innerWidth - width) / 2;
+    const top = window.screenY + (window.innerHeight - height) / 2;
+
+    const popup = window.open(
+      `${window.location.origin}/auth/login`,
+      "LoginPopup",
+      `width=${width},height=${height},left=${left},top=${top}`
+    );
+
+    popupRef.current = popup;
+
+    const interval = setInterval(() => {
+      if (!popup || popup.closed) {
+        clearInterval(interval);
+        setPopupClosed(true);
+      }
+    }, 500);
+  };
+
+  useEffect(() => {
+    if (popupClosed) {
+      window.location.reload(); // Refresh page when popup is closed
+    }
+  }, [popupClosed]);
 
   const searchParams = useSearchParams();
   const comment_section_id = searchParams.get("comment_section_id");
@@ -450,6 +481,13 @@ export default function CommentsEmbed() {
 
   return (
     <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-white min-h-screen">
+      <button
+        className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
+        onClick={openLoginPopup}
+      >
+        Login
+      </button>
+
       <CommentHeader
         commentCount={commentsCounter}
         sortBy={sortBy}

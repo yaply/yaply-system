@@ -1,0 +1,82 @@
+"use client";
+import { useEffect } from "react";
+import { FcGoogle } from "react-icons/fc";
+import { FaDiscord, FaFacebook } from "react-icons/fa";
+
+export default function LoginPopup() {
+  useEffect(() => {
+    window.document.title = "Login Popup";
+  }, []);
+
+  const closeWindow = () => {
+    window.close();
+  };
+
+  const handleOAuthLogin = (provider: string) => {
+    window.location.href = `/api/auth/${provider}`;
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+      <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm">
+        <h2 className="text-xl font-bold mb-4 text-center">Login</h2>
+
+        <form className="space-y-4">
+          <input
+            type="text"
+            placeholder="Username"
+            className="w-full border rounded px-3 py-2"
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            className="w-full border rounded px-3 py-2"
+          />
+          <button
+            type="submit"
+            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
+          >
+            Submit
+          </button>
+        </form>
+
+        <div className="my-6 flex items-center justify-center gap-2">
+          <div className="h-px bg-gray-300 flex-1" />
+          <span className="text-sm text-gray-400">OR</span>
+          <div className="h-px bg-gray-300 flex-1" />
+        </div>
+
+        <div className="space-y-3">
+          <button
+            onClick={() => handleOAuthLogin("google")}
+            className="w-full flex items-center justify-center gap-2 border border-gray-300 py-2 rounded hover:bg-gray-50"
+          >
+            <FcGoogle size={20} />
+            <span>Continue with Google</span>
+          </button>
+          <button
+            onClick={() => handleOAuthLogin("discord")}
+            className="w-full flex items-center justify-center gap-2 border border-gray-300 py-2 rounded hover:bg-gray-50"
+          >
+            <FaDiscord size={20} className="text-indigo-600" />
+            <span>Continue with Discord</span>
+          </button>
+          <button
+            onClick={() => handleOAuthLogin("facebook")}
+            className="w-full flex items-center justify-center gap-2 border border-gray-300 py-2 rounded hover:bg-gray-50"
+          >
+            <FaFacebook size={20} className="text-blue-600" />
+            <span>Continue with Facebook</span>
+          </button>
+        </div>
+
+        <button
+          onClick={closeWindow}
+          className="mt-6 text-sm text-gray-500 hover:text-gray-700 underline block text-center"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+}

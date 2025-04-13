@@ -3,6 +3,7 @@ import axios from 'axios';
 import qs from 'querystring';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { generateAccessToken, generateRefreshToken } from '../token';
 
 const router = express.Router();
 const prisma = new PrismaClient();
@@ -74,12 +75,24 @@ router.get('/callback', async (req, res) => {
 
     if (existingOAuth) {
       // User already registered, just issue JWT
-      const token = jwt.sign(
-        { userId: existingOAuth.user.user_id },
-        JWT_SECRET as string,
-        { expiresIn: '7d' }
-      );
-      res.redirect(`${FRONTEND_URL}/auth/success?token=${token}`);
+      const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user_name);
+      const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user_name);
+
+      res.cookie('refresh_token', refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      });
+  
+      res.cookie('access_token', accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 60 * 60 * 1000 // 1 hour
+      });
+
+      res.redirect(`${FRONTEND_URL}/auth/success?message=login-success`);
       return;
     }
 

@@ -3,9 +3,12 @@ import axios from 'axios';
 import qs from 'querystring';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import { PrismaClient } from '@prisma/client';
+import { generateAccessToken, generateRefreshToken } from '../token';
 
 dotenv.config();
 const router = express.Router();
+const prisma = new PrismaClient();
 
 const {
   DISCORD_CLIENT_ID,
@@ -67,6 +70,35 @@ router.get('/callback', async (req, res) => {
 
     if (!email) {
       return res.redirect(`${FRONTEND_URL}/auth/error?message=email-not-available`);
+    }
+
+    // Check if OAuth record exists
+    const existingOAuth = await prisma.oAuth.findUnique({
+      where: { external_id: id },
+      include: { user: true }
+    });
+
+    if (existingOAuth) {
+      // User already registered, just issue JWT
+      const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user_name);
+      const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user_name);
+
+      res.cookie('refresh_token', refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      });
+  
+      res.cookie('access_token', accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 60 * 60 * 1000 // 1 hour
+      });
+
+      res.redirect(`${FRONTEND_URL}/auth/success?message=login-success`);
+      return;
     }
 
     // Same as Google: temp token to /auth/finish
