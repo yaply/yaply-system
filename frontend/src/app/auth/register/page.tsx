@@ -4,6 +4,8 @@ import { FcGoogle } from "react-icons/fc";
 import { FaDiscord, FaFacebook } from "react-icons/fa";
 
 export default function LoginPopup() {
+  const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+
   useEffect(() => {
     window.document.title = "Register | Yaply";
   }, []);
@@ -13,7 +15,7 @@ export default function LoginPopup() {
   };
 
   const handleOAuthLogin = (provider: string) => {
-    window.location.href = `/api/auth/${provider}`;
+    window.location.href = `${BACKEND_URL}/api/auth/oauth/${provider}`;
   };
 
   return (

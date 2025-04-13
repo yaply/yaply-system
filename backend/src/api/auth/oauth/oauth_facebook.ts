@@ -20,7 +20,7 @@ const {
 } = process.env;
 
 // OAuth Provider -> Facebook
-router.get('/facebook', (req, res) => {
+router.get('/', (req, res) => {
   const redirectUrl = 'https://www.facebook.com/v12.0/dialog/oauth?' + qs.stringify({
     client_id: FACEBOOK_CLIENT_ID,
     redirect_uri: FACEBOOK_REDIRECT_URI,
@@ -33,7 +33,7 @@ router.get('/facebook', (req, res) => {
 });
 
 // OAuth Provider -> Facebook Callback
-router.get('/facebook/callback', async (req, res) => {
+router.get('/callback', async (req, res) => {
   const { code } = req.query;
 
   if (!code || typeof code !== 'string') {
