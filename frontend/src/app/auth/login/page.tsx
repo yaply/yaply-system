@@ -5,7 +5,7 @@ import { FaDiscord, FaFacebook } from "react-icons/fa";
 
 export default function LoginPopup() {
   useEffect(() => {
-    window.document.title = "Login Popup";
+    window.document.title = "Login | Yaply";
   }, []);
 
   const closeWindow = () => {
@@ -24,7 +24,7 @@ export default function LoginPopup() {
         <form className="space-y-4">
           <input
             type="text"
-            placeholder="Username"
+            placeholder="Username/Email"
             className="w-full border rounded px-3 py-2"
           />
           <input
@@ -68,6 +68,15 @@ export default function LoginPopup() {
             <FaFacebook size={20} className="text-blue-600" />
             <span>Continue with Facebook</span>
           </button>
+        </div>
+
+        <div>
+          <p>
+            Don't have an account?{" "}
+            <a href="/auth/register" className="text-blue-600 hover:underline">
+              Register
+            </a>
+          </p>
         </div>
 
         <button
