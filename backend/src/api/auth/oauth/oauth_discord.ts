@@ -14,7 +14,7 @@ const {
   DISCORD_CLIENT_ID,
   DISCORD_CLIENT_SECRET,
   DISCORD_REDIRECT_URI,
-  JWT_SECRET,
+  ACCESS_TOKEN_SECRET,
   FRONTEND_URL
 } = process.env;
 
@@ -112,11 +112,11 @@ router.get('/callback', async (req, res) => {
           ? `https://cdn.discordapp.com/avatars/${id}/${avatar}.png`
           : null,
       },
-      JWT_SECRET as string,
+      ACCESS_TOKEN_SECRET as string,
       { expiresIn: '15m' }
     );
 
-    return res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}`);
+    return res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}&provider=discord`);
   } catch (err) {
     console.error('[DISCORD OAUTH ERROR]', err);
     return res.redirect(`${FRONTEND_URL}/auth/error?message=oauth-failed`);

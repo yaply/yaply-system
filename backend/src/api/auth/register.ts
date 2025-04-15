@@ -37,9 +37,9 @@ router.post('/', async (req: Request, res: Response) =>{
   }
 
   // Verify password
-  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/; // At least 8 characters, at least one letter and one number
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
   if (!passwordRegex.test(password)) {
-    res.status(400).json({ message: 'Password must be at least 8 characters long and contain at least one letter and one number.' });
+    res.status(400).json({ message: 'Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.' });
     return;
   }
 

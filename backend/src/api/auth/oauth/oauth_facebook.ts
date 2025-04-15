@@ -15,7 +15,7 @@ const {
   FACEBOOK_CLIENT_ID,
   FACEBOOK_CLIENT_SECRET,
   FACEBOOK_REDIRECT_URI,
-  JWT_SECRET,
+  ACCESS_TOKEN_SECRET,
   FRONTEND_URL
 } = process.env;
 
@@ -106,11 +106,11 @@ router.get('/callback', async (req, res) => {
     // Pass data to frontend to finish registration
     const tempToken = jwt.sign(
       { provider: 'facebook', external_id: id, email, name, picture },
-      JWT_SECRET as string,
+      ACCESS_TOKEN_SECRET as string,
       { expiresIn: '15m' }
     );
 
-    res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}`);
+    res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}&provider=google`);
     return;
   } catch (err) {
     console.error('[FACEBOOK OAUTH ERROR]', err);

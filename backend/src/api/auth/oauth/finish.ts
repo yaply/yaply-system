@@ -45,9 +45,9 @@ router.post('/', async (req, res) => {
       }
 
       // Verify password
-        const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/; // At least 8 characters, at least one letter and one number
+        const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
         if (!passwordRegex.test(password)) {
-          res.status(400).json({ message: 'Error during 0Auth validation: Password must be at least 8 characters long and contain at least one letter and one number.' });
+          res.status(400).json({ message: 'Error during 0Auth validation: Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.' });
           return;
       }
 
@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
         data: {
           user_id: crypto.randomUUID(),
           user_email: email,
-          user_name: email.split('@')[0], // default username
+          user_name: "yaply_" + email.split('@')[0] + "_" + Buffer.from(Date.now().toString()).toString('base64').replace("=", ""), // default username with timestamp in base64
           user_display_name: display_name || name,
           user_pfp: picture,
           user_password: hashedPassword,

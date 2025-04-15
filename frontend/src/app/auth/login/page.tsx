@@ -18,6 +18,44 @@ export default function LoginPopup() {
     window.location.href = `${BACKEND_URL}/api/auth/oauth/${provider}`;
   };
 
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = (
+      document.querySelector('input[type="email"]') as HTMLInputElement
+    )?.value;
+    const password = (
+      document.querySelector('input[type="password"]') as HTMLInputElement
+    )?.value;
+
+    if (!email || !password) {
+      const error_ = document.querySelector("#error") as HTMLInputElement;
+      error_.innerText = "Please fill in all fields.";
+      return;
+    }
+
+    fetch(`${BACKEND_URL}/api/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, password }),
+    })
+      .then(async (response) => {
+        if (response.ok) {
+          closeWindow();
+        } else {
+          const error = await response.json();
+          const error_p = document.querySelector("#error") as HTMLInputElement;
+          error_p.innerText =
+            error.message || "An error occurred. Please try again later.";
+        }
+      })
+      .catch(() => {
+        const error_p = document.querySelector("#error") as HTMLInputElement;
+        error_p.innerText = "An error occurred. Please try again later.";
+      });
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm">
@@ -34,11 +72,15 @@ export default function LoginPopup() {
             placeholder="Password"
             className="w-full border rounded px-3 py-2"
           />
+
+          <p className="text-red-500 text-sm" id="error"></p>
+
           <button
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
+            onClick={(e) => handleLogin(e)}
           >
-            Submit
+            Login
           </button>
         </form>
 

@@ -18,6 +18,73 @@ export default function LoginPopup() {
     window.location.href = `${BACKEND_URL}/api/auth/oauth/${provider}`;
   };
 
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = (
+      document.querySelector('input[type="email"]') as HTMLInputElement
+    )?.value;
+    const username = (
+      document.querySelector('input[type="text"]') as HTMLInputElement
+    )?.value;
+    const password = (
+      document.querySelector('input[type="password"]') as HTMLInputElement
+    )?.value;
+
+    if (!email || !username || !password) {
+      const error_ = document.querySelector("#error") as HTMLInputElement;
+      error_.innerText = "Please fill in all fields.";
+      return;
+    }
+
+    // Verify username
+    const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/; // Alphanumeric and underscores, 3-20 characters
+    if (!usernameRegex.test(username)) {
+      const error_ = document.querySelector("#error") as HTMLInputElement;
+      error_.innerText =
+        "Invalid username format. Make sure you use only alphanumeric characters and underscores, and that it is between 3 and 20 characters long.";
+      return;
+    }
+
+    // Verify email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Basic email format
+    if (!emailRegex.test(email)) {
+      const error_ = document.querySelector("#error") as HTMLInputElement;
+      error_.innerText = "Invalid email format. Is it a valid email?";
+      return;
+    }
+
+    // Verify password
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
+    if (!passwordRegex.test(password)) {
+      const error_ = document.querySelector("#error") as HTMLInputElement;
+      error_.innerText =
+        "Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.";
+      return;
+    }
+
+    fetch(`${BACKEND_URL}/api/auth/register`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ email, username, password }),
+    })
+      .then(async (response) => {
+        if (response.ok) {
+          closeWindow();
+        } else {
+          const error = await response.json();
+          const error_p = document.querySelector("#error") as HTMLInputElement;
+          error_p.innerText =
+            error.message || "An error occurred. Please try again later.";
+        }
+      })
+      .catch(() => {
+        const error_p = document.querySelector("#error") as HTMLInputElement;
+        error_p.innerText = "An error occurred. Please try again later.";
+      });
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <div className="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm">
@@ -43,7 +110,7 @@ export default function LoginPopup() {
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
           >
-            Submit
+            Register
           </button>
         </form>
 

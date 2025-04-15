@@ -15,7 +15,7 @@ const {
   GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET,
   GOOGLE_REDIRECT_URI,
-  JWT_SECRET,
+  ACCESS_TOKEN_SECRET,
   FRONTEND_URL
 } = process.env;
 
@@ -109,11 +109,11 @@ router.get('/callback', async (req, res) => {
     // Pass data to frontend to finish registration
     const tempToken = jwt.sign(
       { provider: 'google', external_id: id, email, name, picture },
-      JWT_SECRET as string,
+      ACCESS_TOKEN_SECRET as string,
       { expiresIn: '15m' }
     );
 
-    res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}`);
+    res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}&provider=google`);
     return;
   } catch (err) {
     console.error('[GOOGLE OAUTH ERROR]', err);
