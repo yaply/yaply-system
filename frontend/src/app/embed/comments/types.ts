@@ -15,3 +15,10 @@ export interface Comment {
     commenter_id?: string;
     relevance: number;
 }
+
+export interface UserData {
+    userId: string,
+    userName: string,
+    userDisplayName: string | null,
+    userPfp: string | null;
+}

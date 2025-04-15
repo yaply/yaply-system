@@ -35,8 +35,8 @@ router.post('/', async (req: Request, res: Response) => {
       return;
     }
 
-    const accessToken = generateAccessToken(user.user_id, user.user_name);
-    const refreshToken = generateRefreshToken(user.user_id, user.user_name)
+    const accessToken = generateAccessToken(user.user_id, user.user_name, user.user_display_name, user.user_pfp);
+    const refreshToken = generateRefreshToken(user.user_id, user.user_name, user.user_display_name, user.user_pfp)
 
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,

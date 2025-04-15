@@ -11,7 +11,7 @@ const router = express.Router();
 const prisma = new PrismaClient();
 
 const {
-    JWT_SECRET,
+  ACCESS_TOKEN_SECRET,
 } = process.env;
 
 
@@ -20,7 +20,7 @@ router.post('/', async (req, res) => {
     let { display_name, password } = req.body;
   
     try {
-      const decoded = jwt.verify(token, JWT_SECRET as string) as any;
+      const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET as string) as any;
   
       let { provider, external_id, email, name, picture } = decoded;
   
@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
         data: {
           user_id: crypto.randomUUID(),
           user_email: email,
-          user_name: "yaply_" + email.split('@')[0] + "_" + Buffer.from(Date.now().toString()).toString('base64').replace("=", ""), // default username with timestamp in base64
+          user_name: "yaply_" + email.split('@')[0] + "_" + Buffer.from(Date.now().toString()).toString('base64').replace(/=+$/, ""), // default username with timestamp in base64
           user_display_name: display_name || name,
           user_pfp: picture,
           user_password: hashedPassword,
@@ -82,8 +82,8 @@ router.post('/', async (req, res) => {
         },
       });
   
-      const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name);
-      const accessToken = generateAccessToken(newUser.user_id, newUser.user_name);
+      const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
+      const accessToken = generateAccessToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
   
       res.cookie('refresh_token', refreshToken, {
         httpOnly: true,

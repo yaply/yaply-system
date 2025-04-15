@@ -62,7 +62,7 @@ router.post('/', async (req: Request, res: Response) =>{
     // Create the user
     const userId = crypto.randomUUID(); // Generate a UUID for user_id
 
-    await prisma.users.create({
+    const newUser = await prisma.users.create({
       data: {
         user_id: userId,
         user_email: email,
@@ -75,8 +75,8 @@ router.post('/', async (req: Request, res: Response) =>{
       }
     });
 
-    const accessToken = generateAccessToken(userId, username);
-    const refreshToken = generateRefreshToken(userId, username);
+    const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
+    const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);
 
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,

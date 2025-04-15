@@ -64,6 +64,7 @@ export default function LoginPopup() {
 
     fetch(`${BACKEND_URL}/api/auth/register`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },
@@ -106,9 +107,13 @@ export default function LoginPopup() {
             placeholder="Password"
             className="w-full border rounded px-3 py-2"
           />
+
+          <p className="text-red-500 text-sm" id="error"></p>
+
           <button
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
+            onClick={(e) => handleRegister(e)}
           >
             Register
           </button>

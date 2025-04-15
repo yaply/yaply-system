@@ -1,4 +1,5 @@
 import express, { Request, Response } from 'express';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import {} from '../types/express/types';
 import dotenv from 'dotenv';
@@ -21,6 +22,8 @@ app.use(cors({
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     allowedHeaders: ['Content-Type'],
 }));
+
+app.use(cookieParser());
 
 // Middleware to parse JSON bodies
 app.use(express.json());

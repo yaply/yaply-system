@@ -80,8 +80,8 @@ router.get('/callback', async (req, res) => {
 
     if (existingOAuth) {
       // User already registered, just issue JWT
-      const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user_name);
-      const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user_name);
+      const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user_name, (existingOAuth as any).user_display_name, (existingOAuth as any).user_pfp);
+      const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user_name, (existingOAuth as any).user_display_name, (existingOAuth as any).user_pfp);
 
       res.cookie('refresh_token', refreshToken, {
         httpOnly: true,
@@ -98,6 +98,16 @@ router.get('/callback', async (req, res) => {
       });
 
       res.redirect(`${FRONTEND_URL}/auth/success?message=login-success`);
+      return;
+    }
+
+    // Check if a user with that email already exists
+    const emailTaken = await prisma.users.findUnique({
+      where: { user_email: email }
+    });
+
+    if (emailTaken) {
+      res.redirect(`${FRONTEND_URL}/auth/error?message=email-taken`);
       return;
     }
 

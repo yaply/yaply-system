@@ -6,6 +6,8 @@ declare global {
       user?: {
         userId: string;
         userName: string;
+        userDisplayName: string | null;
+        userPfp: string | null;
       } | JwtPayload;
     }
   }

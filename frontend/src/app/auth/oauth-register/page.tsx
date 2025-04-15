@@ -64,6 +64,7 @@ export default function LoginPopup() {
 
     fetch(`${BACKEND_URL}/api/auth/oauth/finish`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
       },

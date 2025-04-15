@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Comment as CommentType } from "./types";
+import { UserData as UserDataType } from "./types";
 import { CommentHeader } from "./components/CommentHeader";
 import { CommentInput } from "./components/CommentInput";
 import CommentList from "./components/CommentList";
@@ -18,6 +19,67 @@ export default function CommentsEmbed() {
   const [comments, setComments] = useState<CommentType[]>([]);
   const [commentsCounter, setCommentsCounter] = useState(0);
   const [isSortTransitioning, setIsSortTransitioning] = useState(false);
+  const [userData, setUserData] = useState<UserDataType | null>(null);
+
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+  const refreshAccessToken = async () => {
+    try {
+      const response = await fetch(`${backendUrl}/api/auth/refresh`, {
+        method: "POST",
+        credentials: "include", // Include cookies in the request
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to refresh access token");
+      }
+      return true;
+    } catch (error) {
+      console.error("Error refreshing access token:", error);
+      return null;
+    }
+  };
+
+  const loadUserData = async () => {
+    try {
+      const response = await fetch(`${backendUrl}/api/user/me`, {
+        method: "GET",
+        credentials: "include", // Include cookies in the request
+      });
+
+      if (!response.ok && response.status !== 401) {
+        console.log("Token expired, attempting to refresh...");
+        const tokenRefreshed = await refreshAccessToken();
+        if (tokenRefreshed) {
+          // Retry fetching user data after refreshing the token
+          return loadUserData();
+        } else {
+          console.log("Failed to refresh token");
+          setUserData(null);
+          return;
+        }
+      }
+
+      if (!response.ok) {
+        console.log("No user data found");
+        setUserData(null);
+        return;
+      }
+
+      const data = await response.json();
+
+      // Directly set the user data since the response now matches the userData format
+      setUserData(data);
+    } catch (error) {
+      console.error("Error loading user data:", error);
+      setUserData(null);
+    }
+  };
+
+  useEffect(() => {
+    loadUserData();
+    console.log(userData);
+  }, []);
 
   const popupRef = useRef<Window | null>(null);
   const [popupClosed, setPopupClosed] = useState(false);
@@ -44,6 +106,29 @@ export default function CommentsEmbed() {
     }, 500);
   };
 
+  const handleLogout = () => {
+    const logout = async () => {
+      try {
+        const response = await fetch(`${backendUrl}/api/auth/logout`, {
+          method: "POST",
+          credentials: "include", // Include cookies in the request
+        });
+
+        if (response.ok) {
+          window.location.reload(); // Refresh the page on successful logout
+        } else {
+          const errorData = await response.json();
+          alert(`Logout failed: ${errorData.message || "Unknown error"}`);
+        }
+      } catch (error) {
+        console.error("Error during logout:", error);
+        alert("An error occurred while logging out. Please try again.");
+      }
+    };
+
+    logout();
+  };
+
   useEffect(() => {
     if (popupClosed) {
       window.location.reload(); // Refresh page when popup is closed
@@ -56,7 +141,6 @@ export default function CommentsEmbed() {
     ? decodeURIComponent(comment_section_id)
     : undefined;
   const sort = searchParams.get("sort") || undefined;
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   // If required fields are not provided, raise an error.
   if (!decoded_comment_section_id || !sort) {
@@ -481,12 +565,24 @@ export default function CommentsEmbed() {
 
   return (
     <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-white min-h-screen">
-      <button
-        className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
-        onClick={openLoginPopup}
-      >
-        Login
-      </button>
+      {userData ? (
+        <>
+          <p className="text-black">yo {userData.userName}</p>
+          <button
+            className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
+            onClick={handleLogout}
+          >
+            Logout
+          </button>
+        </>
+      ) : (
+        <button
+          className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
+          onClick={openLoginPopup}
+        >
+          Login
+        </button>
+      )}
 
       <CommentHeader
         commentCount={commentsCounter}

@@ -13,8 +13,8 @@ router.post('/', (req: Request, res: Response) => {
   }
 
   try {
-    const payload = verifyRefreshToken(token) as { userId: string };
-    const newAccessToken = generateAccessToken(payload.userId);
+    const payload = verifyRefreshToken(token) as { userId: string, userName: string, userDisplayName: string, userPfp: string };
+    const newAccessToken = generateAccessToken(payload.userId, payload.userName, payload.userDisplayName, payload.userPfp);
 
     res.cookie('access_token', newAccessToken, {
       httpOnly: true,
