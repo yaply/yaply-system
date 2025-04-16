@@ -3,6 +3,7 @@ import { Comment } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
 import { motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { CommentActions } from "./CommentActions";
 
 interface ReplyProps {
   reply: Comment;
@@ -142,9 +143,10 @@ export const Reply = ({
         {/* Main content area */}
         <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-center gap-1 sm:gap-2 mb-1">
+          {/* Add relative positioning context for the absolute button */}
+          <div className="relative flex items-center gap-1 sm:gap-2 mb-1">
             {/* Avatar */}
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
+            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
               <span className="text-gray-600 font-semibold text-xs sm:text-sm">
                 {reply.author
                   ?.split(" ")
@@ -152,32 +154,36 @@ export const Reply = ({
                   .join("") || "?"}
               </span>
             </div>
+            {/* Name/Timestamp Column */}
+            <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
+              {/* First line: Name and Replying To */}
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="font-semibold text-gray-900 text-sm sm:text-base">
+                  {reply.author || "User"}
+                </span>
 
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                {reply.author || "User"}
-              </span>
+                {reply.replying_to && (
+                  <>
+                    {/* Removed the dot span that was here */}
+                    <span className="text-gray-400 text-xs sm:text-sm">
+                      replying to
+                    </span>
+                    <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                      @{reply.replying_to}
+                    </span>
+                  </>
+                )}
+              </div>
 
-              {reply.replying_to && (
-                <>
-                  <span className="text-gray-400 text-xs sm:text-sm">
-                    replying to
-                  </span>
-                  <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
-                    @{reply.replying_to}
-                  </span>
-                </>
-              )}
-
-              <span className="text-gray-400 text-xs sm:text-sm">•</span>
-              <span className="text-gray-500 text-xs sm:text-sm">
+              {/* Second line: Timestamp */}
+              <span className="text-gray-500 text-xs sm:text-sm mt-0.5">
                 {reply.timestamp || "timestamp"}
               </span>
-            </div>
+            </div> {/* End of Name/Timestamp Column */}
 
-            {/* Collapse Button */}
+            {/* Collapse Button - Moved here and positioned absolutely */}
             <button
-              className="ml-auto text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100"
+              className="absolute top-1 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Use absolute positioning
               onClick={toggleCollapse}
               title={isCollapsed ? "Expand" : "Collapse"}
             >
@@ -207,7 +213,7 @@ export const Reply = ({
                 </svg>
               )}
             </button>
-          </div>
+          </div> {/* End of Header */}
 
           {/* Collapsable area */}
           <motion.div
@@ -220,9 +226,11 @@ export const Reply = ({
             transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
+            <div className="pl-11.5">
             {/* Reply Text */}
             <MarkdownRenderer content={reply.content || ""} />
-
+            </div>
+            <div className="pl-9">
             {/* Actions */}
             <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
               {/* Voting */}
@@ -280,9 +288,8 @@ export const Reply = ({
               >
                 Reply
               </button>
-              <button className="text-gray-500 hover:text-blue-600 transition-colors font-medium">
-                Share
-              </button>
+              <CommentActions commentId={reply.id} />
+              </div>
             </div>
             {replyingTo === reply.id && (
               <div className={`mt-4`}>

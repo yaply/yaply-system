@@ -570,7 +570,6 @@ export const Comment = ({
 
           // Count actual replies to determine if we should show the "Continue thread" button
           const actualReplyCount = reply.reply_count || reply.replies.length;
-
           // Increment parentLevel for nested replies
           const isLastReplyAtMaxDepth =
             parentLevel + 1 >= maxDisplayDepth && actualReplyCount > 0;
@@ -769,7 +768,10 @@ export const Comment = ({
           }`}
         >
           <div className="flex gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
               <span className="text-gray-600 font-semibold text-sm sm:text-base">
                 {comment.author
                   .split(" ")
@@ -777,8 +779,6 @@ export const Comment = ({
                   .join("")}
               </span>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
                 <span className="font-semibold text-gray-900 text-sm sm:text-base">
                   {comment.author}
                 </span>
@@ -830,9 +830,12 @@ export const Comment = ({
                 }}
                 className="overflow-hidden w-full max-w-full"
               >
-                <MarkdownRenderer content={comment.content} />
+                  <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                  <MarkdownRenderer content={comment.content} />
+                </div>
+                <div className="pl-10">
                 <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
-                  <div className="flex items-center gap-0.5">
+                <div className="flex items-center gap-0"> {/* Use gap-0 */}
                     <button
                       onClick={() => handleVote("up")}
                       className={`p-1 hover:bg-gray-100 rounded ${
@@ -845,19 +848,15 @@ export const Comment = ({
                       <svg
                         className="w-5 h-5"
                         viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                        fill="currentColor" // <<< Use fill="currentColor"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 15l7-7 7 7"
-                        />
+                        {/* Use the filled arrow path from Reply.tsx */}
+                        <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
                       </svg>
                     </button>
                     <span
-                      className={`font-medium text-sm ${
+                      // Use the exact classes from Reply.tsx for the score
+                      className={`font-medium text-sm w-5 text-center ${
                         currentVote === "up"
                           ? "text-orange-500"
                           : currentVote === "down"
@@ -865,7 +864,7 @@ export const Comment = ({
                           : "text-gray-600"
                       }`}
                     >
-                      {comment.relevance}
+                      {comment.relevance} {/* Still use comment.relevance */}
                     </span>
                     <button
                       onClick={() => handleVote("down")}
@@ -879,15 +878,10 @@ export const Comment = ({
                       <svg
                         className="w-5 h-5"
                         viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                        fill="currentColor" // <<< Use fill="currentColor"
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 9l-7 7-7-7"
-                        />
+                         {/* Use the filled arrow path from Reply.tsx */}
+                        <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
                       </svg>
                     </button>
                   </div>
@@ -897,14 +891,13 @@ export const Comment = ({
                   >
                     Reply
                   </button>
-                  <button className="text-gray-500 hover:text-blue-500 transition-colors font-medium">
-                    Share
-                  </button>
+                  <CommentActions commentId={comment.id} />
+                  </div>
                 </div>
 
                 {/* Replies section */}
                 {comment.replies.length > 0 && (
-                  <div className="mt-4 space-y-4 pl-1 sm:pl-2">
+                  <div className="mt-4 space-y-4 pl-1 sm:pl-2 pb-4">
                     {renderReplies(comment.replies, 0)}
                   </div>
                 )}
@@ -921,7 +914,7 @@ export const Comment = ({
                 )}
               </motion.div>
             </div>
-            <CommentActions commentId={comment.id} />
+            
           </div>
         </motion.div>
       )}
