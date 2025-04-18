@@ -1,14 +1,21 @@
 import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import authMiddleware from '../../middleware/authMiddleware';
 
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', authMiddleware, async (req: Request, res: Response) => {
+    if (!req.user) {
+        res.status(400).json({ message: 'You must be logged in to post comments.', status: 'error' });
+        return
+    }
+
     const { comment_section_id, parent_comment_id, commenter_id, attachment, comment_content, replying_to } = req.body as {
         comment_section_id: string;
         parent_comment_id?: number;
-        commenter_id?: string;
+        commenter_id: string;
         attachment?: string;
         comment_content?: string;
         replying_to?: string;
@@ -30,6 +37,12 @@ router.post('/', async (req: Request, res: Response) => {
         return;
     }
 
+    // Validata user
+    if (!commenter_id) {
+        res.status(404).json({ message: 'User ID is required', status: 'error' });
+        return;
+    }
+
     // Validate attachment (if it's provided, ensure it's just 1 file in a string format)
     if (attachment && typeof attachment !== 'string') {
         res.status(400).json({ message: 'Attachment must be a string representing a file', status: 'error' });
@@ -39,6 +52,12 @@ router.post('/', async (req: Request, res: Response) => {
     // Ensure that either content or attachment is provided
     if (!comment_content && !attachment) {
         res.status(400).json({ message: 'Comment content or attachment is required', status: 'error' });
+        return;
+    }
+
+    // max comment content length is 1000 chars
+    if (comment_content && comment_content.length > 1000) {
+        res.status(400).json({ message: 'Max comment length is 1000 characters', status: 'error' });
         return;
     }
 
@@ -104,13 +123,14 @@ router.post('/', async (req: Request, res: Response) => {
     const comment = await prisma.comment.create({
         data: {
             content: comment_content || null,
-            comment_section_id: comment_section_id,
+            comment_section_id,
             parent_comment_id: parent_comment_id || null,
-            commenter_id: commenter_id || null,
             attachment: attachment || null,
-            nested_level: nested_level,
-            nested_level_2_comment_id: nested_level_2_comment_id ? nested_level_2_comment_id.toString() : undefined, // Convert to string or undefined
-            replying_to: replying_to || null,
+            nested_level,
+            nested_level_2_comment_id: nested_level_2_comment_id?.toString() ?? "",
+
+            commenter_id: commenter_id || null,
+            replying_to_id: replying_to || null,
         },
     });
 

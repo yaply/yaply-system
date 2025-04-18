@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useMemo } from "react";
-import { Comment as CommentType } from "../types";
+import { Comment as CommentType, UserData } from "../types";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
@@ -25,6 +25,7 @@ interface CommentProps {
   isActive?: boolean;
   commentSectionId: string;
   sortKey?: string; // Add this prop to identify the current sort method
+  userData: UserData | null;
 }
 
 export const Comment = ({
@@ -45,6 +46,7 @@ export const Comment = ({
   isActive = false,
   commentSectionId,
   sortKey,
+  userData,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -297,9 +299,9 @@ export const Comment = ({
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
           commentId: commentId,
-          userId: userId,
         }),
       }
     );
@@ -320,10 +322,18 @@ export const Comment = ({
       onVote(comment.id, voteType);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
 
-      if (voteType === "up") {
-        comment.relevance += 1;
+      if (!currentVote) {
+        if (voteType === "up") {
+          comment.relevance += 1;
+        } else {
+          comment.relevance -= 1;
+        }
       } else {
-        comment.relevance -= 1;
+        if (voteType === "up") {
+          comment.relevance += 2;
+        } else {
+          comment.relevance -= 2;
+        }
       }
     }
   };
@@ -406,39 +416,33 @@ export const Comment = ({
   }
 
   function buildCommentTree(comments: CommentType[]): CommentType[] {
+    // Initialize map with comment IDs
     const map = new Map<number, CommentType>();
-
-    // Random names for the author (for example purposes)
-    const randomNames = [
-      "John Doe",
-      "Jane Smith",
-      "Bob Johnson",
-      "Alice Brown",
-      "Charlie White",
-    ];
 
     // Initialize map with comment IDs
     comments.forEach((comment) => {
-      comment.relevance = comment.upvotes - comment.downvotes;
-
-      // Assign a random author name
-      const randomAuthor =
-        randomNames[Math.floor(Math.random() * randomNames.length)];
 
       // Convert commented_time to Unix timestamp (milliseconds)
       const unixTimestamp = String(
         Math.floor(Date.parse(comment.commented_time) / 1000)
       ); // Convert to seconds
 
-      const timestamp = formatTimestamp(Number(unixTimestamp));
+      let upvoted: boolean = false;
+      let downvoted: boolean = false;
+      if ((comment.upvoters ?? []).length > 0) {
+        upvoted = true;
+      }
+      if ((comment.downvoters ?? []).length > 0) {
+        downvoted = true;
+      }
 
       // Initialize each comment with the necessary properties
       map.set(comment.id, {
         ...comment,
-        author: randomAuthor,
-        commented_time: unixTimestamp,
+        commented_time: unixTimestamp, // Convert to Unix timestamp
         replies: [],
-        timestamp: timestamp,
+        upvoted,
+        downvoted,
       });
     });
 
@@ -541,6 +545,20 @@ export const Comment = ({
       setActiveReply(null);
       setNavigatingReplies(false); // Also reset temporary flag
       // *** END RESET ***
+
+      // Format the timestamp
+      console.log(formatted_replies);
+      const updateTimestampsRecursively = (comments: CommentType[]) => {
+        comments.forEach((comment) => {
+          comment.timestamp = formatTimestamp(parseInt(comment.commented_time, 10));
+          if (comment.replies.length > 0) {
+        updateTimestampsRecursively(comment.replies);
+          }
+        });
+      };
+
+      updateTimestampsRecursively(formatted_replies);
+
       setFocusedThread({
         replies: formatted_replies,
         parentId: parentId,
@@ -623,6 +641,7 @@ export const Comment = ({
                 currentVote={votes[reply.id]}
                 isActive={isReplyActive}
                 isNavigating={navigatingReplies}
+                userData={userData}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -735,6 +754,7 @@ export const Comment = ({
                 }}
                 onCancel={() => setReplyingTo(null)}
                 insertFormat={insertFormat}
+                userData={userData}
               />
             ) : (
               <div className="mt-4 pt-2 border-t border-gray-100">
@@ -772,15 +792,18 @@ export const Comment = ({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-              <span className="text-gray-600 font-semibold text-sm sm:text-base">
-                {comment.author
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </span>
+              {comment.commenter && comment.commenter.user_pfp ? (
+                        <img 
+                            src={comment.commenter.user_pfp} 
+                            alt="User Profile" 
+                            className="w-full h-full rounded-full object-cover" 
+                        />
+                    ) : (
+                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                    )}
             </div>
                 <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {comment.author}
+                  {comment.commenter.user_display_name}
                 </span>
                 <span className="text-gray-400 text-xs sm:text-sm">•</span>
                 <span className="text-gray-500 text-xs sm:text-sm">
@@ -839,9 +862,9 @@ export const Comment = ({
                     <button
                       onClick={() => handleVote("up")}
                       className={`p-1 hover:bg-gray-100 rounded ${
-                        currentVote === "up"
-                          ? "text-orange-500"
-                          : "text-gray-400 hover:text-gray-600"
+                      currentVote === "up" || comment.upvoted
+                        ? "text-orange-500"
+                        : "text-gray-400 hover:text-gray-600"
                       }`}
                       aria-label="Upvote"
                     >
@@ -869,7 +892,7 @@ export const Comment = ({
                     <button
                       onClick={() => handleVote("down")}
                       className={`p-1 hover:bg-gray-100 rounded ${
-                        currentVote === "down"
+                        currentVote === "down" || comment.downvoted
                           ? "text-blue-500"
                           : "text-gray-400 hover:text-gray-600"
                       }`}
@@ -910,6 +933,7 @@ export const Comment = ({
                     onCancel={() => setReplyingTo(null)}
                     // Wrap insertFormat to ensure parentId is always passed correctly
                     insertFormat={(format) => insertFormat(format, comment.id)}
+                    userData={userData}
                   />
                 )}
               </motion.div>

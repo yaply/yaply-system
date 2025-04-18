@@ -1,15 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
+import { UserData } from '../types';
 
 interface ReplyFormProps {
     commentId: number;
     onSubmit: (text: string) => void;
     onCancel: () => void;
     insertFormat: (format: string, parentId?: number | null) => void;
+    userData: UserData | null;
 }
 
-export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: ReplyFormProps) => {
+export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userData }: ReplyFormProps) => {
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -105,7 +107,15 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat }: Reply
         <div className="mt-4 w-full" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
             <div className="flex items-start gap-2 sm:gap-3" style={{ maxWidth: '100%', flexWrap: 'nowrap' }}>
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                    <span className="text-blue-600 font-semibold text-sm sm:text-base">CU</span>
+                    {userData && userData.userPfp ? (
+                            <img 
+                                src={userData.userPfp} 
+                                alt="User Profile" 
+                                className="w-full h-full rounded-full object-cover" 
+                            />
+                        ) : (
+                            <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                        )}
                 </div>
                 <div className="flex-1" style={{ minWidth: 0, maxWidth: '100%' }}>
                     <div className="relative w-full" style={{ maxWidth: '100%' }}>

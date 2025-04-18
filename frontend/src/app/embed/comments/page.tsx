@@ -81,60 +81,6 @@ export default function CommentsEmbed() {
     console.log(userData);
   }, []);
 
-  const popupRef = useRef<Window | null>(null);
-  const [popupClosed, setPopupClosed] = useState(false);
-
-  const openLoginPopup = () => {
-    const width = 400;
-    const height = 500;
-    const left = window.screenX + (window.innerWidth - width) / 2;
-    const top = window.screenY + (window.innerHeight - height) / 2;
-
-    const popup = window.open(
-      `${window.location.origin}/auth/login`,
-      "LoginPopup",
-      `width=${width},height=${height},left=${left},top=${top}`
-    );
-
-    popupRef.current = popup;
-
-    const interval = setInterval(() => {
-      if (!popup || popup.closed) {
-        clearInterval(interval);
-        setPopupClosed(true);
-      }
-    }, 500);
-  };
-
-  const handleLogout = () => {
-    const logout = async () => {
-      try {
-        const response = await fetch(`${backendUrl}/api/auth/logout`, {
-          method: "POST",
-          credentials: "include", // Include cookies in the request
-        });
-
-        if (response.ok) {
-          window.location.reload(); // Refresh the page on successful logout
-        } else {
-          const errorData = await response.json();
-          alert(`Logout failed: ${errorData.message || "Unknown error"}`);
-        }
-      } catch (error) {
-        console.error("Error during logout:", error);
-        alert("An error occurred while logging out. Please try again.");
-      }
-    };
-
-    logout();
-  };
-
-  useEffect(() => {
-    if (popupClosed) {
-      window.location.reload(); // Refresh page when popup is closed
-    }
-  }, [popupClosed]);
-
   const searchParams = useSearchParams();
   const comment_section_id = searchParams.get("comment_section_id");
   const decoded_comment_section_id = comment_section_id
@@ -170,37 +116,30 @@ export default function CommentsEmbed() {
   function buildCommentTree(comments: CommentType[]): CommentType[] {
     const map = new Map<number, CommentType>();
 
-    // Random names for the author (for example purposes)
-    const randomNames = [
-      "John Doe",
-      "Jane Smith",
-      "Bob Johnson",
-      "Alice Brown",
-      "Charlie White",
-    ];
-
     // Initialize map with comment IDs
     comments.forEach((comment) => {
-      // Assign a random author name
-      const randomAuthor =
-        randomNames[Math.floor(Math.random() * randomNames.length)];
 
       // Convert commented_time to Unix timestamp (milliseconds)
       const unixTimestamp = String(
         Math.floor(Date.parse(comment.commented_time) / 1000)
       ); // Convert to seconds
 
-      // TODO: REPLACE THIS WITH ACTUAL LOGIC ONCE AUTHENTICATION
-      if (comment.replying_to) {
-        comment.replying_to = "THIS IS TEMPORARY";
+      let upvoted: boolean = false;
+      let downvoted: boolean = false;
+      if ((comment.upvoters ?? []).length > 0) {
+        upvoted = true;
+      }
+      if ((comment.downvoters ?? []).length > 0) {
+        downvoted = true;
       }
 
       // Initialize each comment with the necessary properties
       map.set(comment.id, {
         ...comment,
-        author: randomAuthor, // Random name for author
         commented_time: unixTimestamp, // Convert to Unix timestamp
         replies: [],
+        upvoted,
+        downvoted,
       });
     });
 
@@ -352,7 +291,12 @@ export default function CommentsEmbed() {
     // Create a new comment object (temporary ID before submission)
     const newComment: CommentType = {
       id: Date.now(),
-      author: "Current User",
+      commenter: {
+        user_id: userData?.userId || "",
+        user_name: userData?.userName|| "",
+        user_display_name: userData?.userDisplayName || "",
+        user_pfp: userData?.userPfp || ""
+      },
       content: text,
       timestamp: "Just now",
       upvotes: 0,
@@ -362,7 +306,6 @@ export default function CommentsEmbed() {
       level: 0,
       parent_comment_id: parentId,
       reply_count: 0,
-      replying_to: parentAuthor, // ID of user being replied to
       relevance: 0,
     };
 
@@ -376,12 +319,13 @@ export default function CommentsEmbed() {
                 ...newComment,
                 parent_comment_id: c.id,
                 level: (c.level || 0) + 1,
-                replying_to: c.commenter_id,
+                replying_to: {
+                  user_id: c.commenter.user_id,
+                  user_display_name: c.commenter.user_display_name
+                }
               };
 
-              // TODO: CHANGE WHEN AUTHENTICATION
-              parentAuthor = "THIS IS TEMPORARY"; // Set the author being replied to
-              newReply.replying_to = parentAuthor; // Set the author being replied to
+              parentAuthor = newReply.replying_to?.user_id;
 
               return {
                 ...c,
@@ -422,11 +366,12 @@ export default function CommentsEmbed() {
           headers: {
             "Content-Type": "application/json",
           },
+          credentials: "include", // Include cookies in the request
           body: JSON.stringify({
             comment_section_id: decoded_comment_section_id,
             comment_content: text,
             parent_comment_id: parentId, // Use the provided parentId
-            commenter_id: null, // Add your commenter ID logic here
+            commenter_id: userData?.userId,
             attachment: null,
             replying_to: parentAuthor,
           }),
@@ -565,32 +510,13 @@ export default function CommentsEmbed() {
 
   return (
     <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-white min-h-screen">
-      {userData ? (
-        <>
-          <p className="text-black">yo {userData.userName}</p>
-          <button
-            className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
-            onClick={handleLogout}
-          >
-            Logout
-          </button>
-        </>
-      ) : (
-        <button
-          className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
-          onClick={openLoginPopup}
-        >
-          Login
-        </button>
-      )}
-
       <CommentHeader
         commentCount={commentsCounter}
         sortBy={sortBy}
         setSortBy={handleSortChange}
       />
 
-      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} />
+      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} />
 
       {/* Conditional Rendering */}
       {isLoading ? (
@@ -622,6 +548,7 @@ export default function CommentsEmbed() {
               isSortTransitioning={isSortTransitioning}
               sortKey={sortBy}
               commentSectionId={decoded_comment_section_id}
+              userData={userData}
             />
           </motion.div>
         </AnimatePresence>

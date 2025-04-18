@@ -1,5 +1,32 @@
 import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';  // Import PrismaClient
+import jwt from 'jsonwebtoken';
+
+function getUserFromToken(req: Request) {
+    const token = req.cookies['access_token']; // Get the token from cookies
+
+    if (!token) {
+        return null; // Return null for unauthenticated users
+    }
+
+    const secret = process.env.ACCESS_TOKEN_SECRET;
+    if (!secret) {
+        throw new Error("ACCESS_TOKEN_SECRET is not defined in the environment variables");
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string) as {
+            userId: string;
+            userName?: string | null;
+            userDisplayName?: string | null;
+            userPfp?: string | null;
+        };
+        return decoded.userId; // Return the userId from the token
+    } catch (err) {
+        return null; // In case of an error (e.g., token expired or invalid)
+    }
+}
+
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -57,6 +84,8 @@ router.get('/', async (req: Request, res: Response) => {
         return { has_more_replies: hasMoreReplies, more_replies_count: moreRepliesCount };
     };
 
+    const userId = getUserFromToken(req);
+
     if (parent_comment_id) {
         // Fetch comments by matching the nested_level_2_comment_id field
         comments = await prisma.comment.findMany({
@@ -66,6 +95,40 @@ router.get('/', async (req: Request, res: Response) => {
             },
             skip: Number(offset),
             take: Number(limit),
+            include: {
+                commenter: {
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_display_name: true,
+                        user_pfp: true,
+                    },
+                },
+                replying_to: {
+                    select: {
+                        user_id: true,
+                        user_display_name: true,
+                    },
+                },
+                upvoters: {
+                    where: {
+                        // Only include this filter if userId is not null
+                        ...(userId && { user_id: userId }),
+                    },
+                    select: {
+                        user_id: true, // Include other fields as needed
+                    },
+                },
+                downvoters: {
+                    where: {
+                        // Only include this filter if userId is not null
+                        ...(userId && { user_id: userId }),
+                    },
+                    select: {
+                        user_id: true, // Include other fields as needed
+                    },
+                },
+            },
         });
     } else {
         // Fetch top-level comments (nested level <= 2)
@@ -81,18 +144,46 @@ router.get('/', async (req: Request, res: Response) => {
                 : sort_type === SORT_TYPE.NEW
                     ? { commented_time: 'desc' }
                     : { commented_time: 'asc' },
+            include: {
+                commenter: {
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_display_name: true,
+                        user_pfp: true,
+                    },
+                },
+                replying_to: {
+                    select: {
+                        user_id: true,
+                        user_display_name: true,
+                    },
+                },
+                upvoters: {
+                    where: {
+                        // Only include this filter if userId is not null
+                        ...(userId && { user_id: userId }),
+                    },
+                    select: {
+                        user_id: true, // Include other fields as needed
+                    },
+                },
+                downvoters: {
+                    where: {
+                        // Only include this filter if userId is not null
+                        ...(userId && { user_id: userId }),
+                    },
+                    select: {
+                        user_id: true, // Include other fields as needed
+                    },
+                },
+            },
         });
     }
 
     // Get the total comment count for the comment section
     const comments_count = await prisma.comment.count({
         where: { comment_section_id: decoded_comment_section_id },
-    });
-
-
-    // This temporary sets an author ID for each of the comments
-    comments.forEach(element => {
-        element.commenter_id = '1234567890';  // Replace with actual author ID logic
     });
 
     res.json({

@@ -38,28 +38,37 @@ model CommentSection {
 }
 
 model Comment {
-  id                 Int       @id @default(autoincrement())
-  comment_section_id String    @db.Text
-  commentSection     CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)  // Reverse relation
-  parent_comment_id  Int?
-  parentComment      Comment?  @relation("CommentParent", fields: [parent_comment_id], references: [id], onDelete: SetNull)
-  childComments      Comment[] @relation("CommentParent") // Reverse side of the self-relation
-  nested_level_2_comment_id String @db.Text @default("")
-  nested_level       Int       @default(0)
-  upvotes            Int       @default(0)
-  downvotes          Int       @default(0)
-  upvoters           Users[]   @relation("Upvotes")
-  downvoters         Users[]   @relation("Downvotes")
-  relevance          Int       @default(0)
-  commented_time     DateTime  @default(now())
-  commenter          Users?    @relation(fields: [commenter_id], references: [user_id], onDelete: SetNull)
-  commenter_id       String?   @db.Text
-  attachment         String?   @db.Text
-  content            String?   @db.Text
-  reports            Reports[]
-  auto_flags         AutoFlag[]
-  reply_count        Int       @default(0)
-  replying_to        String?   @db.Text // The ID of the user whom its being replied to
+  id                       Int       @id @default(autoincrement())
+  comment_section_id       String    @db.Text
+  commentSection           CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
+
+  parent_comment_id        Int?
+  parentComment            Comment?  @relation("CommentParent", fields: [parent_comment_id], references: [id], onDelete: SetNull)
+  childComments            Comment[] @relation("CommentParent")
+
+  nested_level_2_comment_id String    @db.Text @default("")
+  nested_level             Int       @default(0)
+
+  upvotes                  Int       @default(0)
+  downvotes                Int       @default(0)
+  upvoters                 Users[]   @relation("Upvotes")
+  downvoters               Users[]   @relation("Downvotes")
+
+  relevance                Int       @default(0)
+  commented_time           DateTime  @default(now())
+
+  commenter_id             String?   @db.Text
+  commenter                Users?    @relation("CommenterUser", fields: [commenter_id], references: [user_id], onDelete: SetNull)
+
+  replying_to_id           String?   @db.Text
+  replying_to              Users?    @relation("ReplyingToUser", fields: [replying_to_id], references: [user_id], onDelete: SetNull)
+
+  attachment               String?   @db.Text
+  content                  String?   @db.Text
+
+  reports                  Reports[]
+  auto_flags               AutoFlag[]
+  reply_count              Int       @default(0)
 }
 
 model Reports {
@@ -107,7 +116,8 @@ model Users {
   oauth_id         String?  @unique
   registered_at    BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   websites         Website[]
-  comments         Comment[]
+  comments_made    Comment[] @relation("CommenterUser")
+  replies_received Comment[] @relation("ReplyingToUser")
   reports          Reports[]
   autoFlags        AutoFlag[]
   oauths          OAuth[]

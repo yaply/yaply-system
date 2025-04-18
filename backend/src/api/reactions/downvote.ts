@@ -1,5 +1,6 @@
 import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../middleware/authMiddleware';
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -7,12 +8,12 @@ const router = Router();
 // Define the shape of the request body (for type checking)
 interface VoteRequest {
     commentId: number;
-    userId: string;
 }
 
 // Downvote endpoint
-router.post('/', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
-    const { commentId, userId = "081ffb13-6c9a-4797-8499-00d3c90e08e9" } = req.body as VoteRequest;
+router.post('/', authMiddleware, async (req: Request<{}, {}, VoteRequest>, res: Response) => {
+    const { commentId } = req.body as VoteRequest;
+    const userId = req.user?.userId;
 
     if (!commentId) {
         res.status(400).json({ message: 'Comment ID is a required argument that is missing.' });
@@ -48,7 +49,9 @@ router.post('/', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
             data: {
                 upvotes: { decrement: 1 },
                 relevance: { decrement: 1 },
-                //upvoters: { disconnect: { user_id: userId } }, TEMPORARY COMMENTED OUT UNTIL AUTHENTICATION
+                upvoters: {
+                    disconnect: { user_id: userId }, // Make sure this matches your relationship setup
+                },
             },
         });
     }
@@ -67,7 +70,9 @@ router.post('/', async (req: Request<{}, {}, VoteRequest>, res: Response) => {
         data: {
             downvotes: { increment: 1 },
             relevance: { decrement: 1 },
-            //downvoters: { connect: { user_id: userId } }, TEMPORARY COMMENTED OUT UNTIL AUTHENTICATION
+            downvoters: {
+                connect: { user_id: userId }, // Make sure this matches your relationship setup
+            },
         },
     });
 

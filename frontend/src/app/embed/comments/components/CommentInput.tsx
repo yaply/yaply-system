@@ -1,16 +1,75 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
+import { UserData } from '../types';
 
 interface CommentInputProps {
     onSubmit: (text: string, parentId?: number | null) => void;
     insertFormat: (format: string, parentId?: number | null) => void;
+    userData: UserData | null;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData }: CommentInputProps) => {
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+  const popupRef = useRef<Window | null>(null);
+  const [popupClosed, setPopupClosed] = useState(false);
+
+  const openLoginPopup = () => {
+    const width = 400;
+    const height = 500;
+    const left = window.screenX + (window.innerWidth - width) / 2;
+    const top = window.screenY + (window.innerHeight - height) / 2;
+
+    const popup = window.open(
+      `${window.location.origin}/auth/login`,
+      "LoginPopup",
+      `width=${width},height=${height},left=${left},top=${top}`
+    );
+
+    popupRef.current = popup;
+
+    const interval = setInterval(() => {
+      if (!popup || popup.closed) {
+        clearInterval(interval);
+        setPopupClosed(true);
+      }
+    }, 500);
+  };
+
+  const handleLogout = () => {
+    const logout = async () => {
+      try {
+        const response = await fetch(`${backendUrl}/api/auth/logout`, {
+          method: "POST",
+          credentials: "include", // Include cookies in the request
+        });
+
+        if (response.ok) {
+          window.location.reload(); // Refresh the page on successful logout
+        } else {
+          const errorData = await response.json();
+          alert(`Logout failed: ${errorData.message || "Unknown error"}`);
+        }
+      } catch (error) {
+        console.error("Error during logout:", error);
+        alert("An error occurred while logging out. Please try again.");
+      }
+    };
+
+    logout();
+  };
+
+  useEffect(() => {
+    if (popupClosed) {
+      window.location.reload(); // Refresh page when popup is closed
+    }
+  }, [popupClosed]);
+
     
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -24,6 +83,7 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Shift+Enter
         if (e.key === 'Enter' && e.shiftKey) {
+            console.log("Triggered shortcut to post comment.");
             handleSubmit(e);
         }
         // Cancel on Escape
@@ -44,7 +104,15 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
         <form onSubmit={handleSubmit} className="mb-8 bg-gray-50 p-2 sm:p-4 rounded-lg shadow-sm w-full">
             <div className="flex items-start gap-2 sm:gap-3 w-full">
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                    <span className="text-blue-600 font-semibold text-sm sm:text-base">CU</span>
+                    {userData && userData.userPfp ? (
+                        <img 
+                            src={userData.userPfp} 
+                            alt="User Profile" 
+                            className="w-full h-full rounded-full object-cover" 
+                        />
+                    ) : (
+                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                    )}
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="relative">
@@ -85,6 +153,33 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
     transition={{ duration: 0.2 }}
     className="overflow-visible"
 >
+
+{!userData ? (
+    <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 rounded-lg flex items-center gap-4">
+        <span className="text-yellow-500 font-bold text-xl">!</span>
+        <p className="text-sm sm:text-base text-gray-800 flex-1">
+            <strong>You must be logged in</strong> to post comments.
+        </p>
+        <button
+            type="button"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm sm:text-base"
+            onClick={openLoginPopup}
+        >
+            Login
+        </button>
+    </div>
+) : (
+    <div className="flex justify-end">
+        <button
+            type="button"
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm sm:text-base"
+            onClick={handleLogout}
+        >
+            Logout
+        </button>
+    </div>
+)}
+
     <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2">
         {/* Add keyboard shortcut hint - only visible on sm screens and up */}
         <div className="hidden sm:flex text-xs text-gray-500 items-center">
@@ -109,7 +204,7 @@ export const CommentInput = ({ onSubmit, insertFormat }: CommentInputProps) => {
             <button 
                 type="submit"
                 className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={!newComment.trim()}
+                disabled={!newComment.trim() || !userData}
             >
                 Post Comment
             </button>

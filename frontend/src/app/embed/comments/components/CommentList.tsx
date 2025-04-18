@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'; 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Comment as CommentType } from '../types';
+import { Comment as CommentType, UserData } from '../types';
 import { Comment } from '../components/Comment';
 import { CommentFooter } from './CommentFooter';
 
@@ -14,6 +14,7 @@ interface CommentListProps {
     isSortTransitioning?: boolean; // Add this prop for sort transition state
     sortKey?: string; // Add this prop to identify the current sort method
     commentSectionId: string;
+    userData: UserData | null;
 }
 
 function CommentList({ 
@@ -26,6 +27,7 @@ function CommentList({
     isSortTransitioning = false,
     sortKey = 'default',
     commentSectionId,
+    userData
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -48,10 +50,6 @@ function CommentList({
             ...prev,
             [commentId]: voteType
         }));
-        
-        // Here you would typically make an API call to update the vote
-        // Example:
-        // updateVoteInDatabase(commentId, voteType);
     };
 
     // Helper function to format timestamp based on time difference
@@ -166,35 +164,40 @@ function CommentList({
                 key={sortKey}
             >
                 <AnimatePresence mode="popLayout">
-                    {comments.map((comment, idx) => (
-                        <motion.div
-                            key={`comment-motion-${comment.id}`}
-                            custom={idx}
-                            variants={itemVariants}
-                            exit="exit"
-                            className={isSortTransitioning ? "comment-sort-transition" : ""}
-                        >
-                            <Comment
-                                key={comment.id}
-                                id={`comment-${idx}`}
-                                comment={comment}
-                                replyingTo={replyingTo}
-                                setReplyingTo={setReplyingTo}
-                                onReplySubmit={handleSubmit}
-                                insertFormat={insertFormat}
-                                timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
-                                onVote={handleVote}
-                                currentVote={votes[comment.id]}
-                                votes={votes}
-                                index={idx}
-                                totalComments={comments.length}
-                                onNavigateComment={handleNavigateComment}
-                                isActive={idx === activeCommentIndex}
-                                commentSectionId={commentSectionId}
-                                sortKey={sortKey}
-                            />
-                        </motion.div>
-                    ))}
+                    {comments.length > 0 ? (
+                        comments.map((comment, idx) => (
+                            <motion.div
+                                key={`comment-motion-${comment.id}`}
+                                custom={idx}
+                                variants={itemVariants}
+                                exit="exit"
+                                className={isSortTransitioning ? "comment-sort-transition" : ""}
+                            >
+                                <Comment
+                                    key={comment.id}
+                                    id={`comment-${idx}`}
+                                    comment={comment}
+                                    replyingTo={replyingTo}
+                                    setReplyingTo={setReplyingTo}
+                                    onReplySubmit={handleSubmit}
+                                    insertFormat={insertFormat}
+                                    timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
+                                    onVote={handleVote}
+                                    currentVote={votes[comment.id]}
+                                    votes={votes}
+                                    index={idx}
+                                    totalComments={comments.length}
+                                    onNavigateComment={handleNavigateComment}
+                                    isActive={idx === activeCommentIndex}
+                                    commentSectionId={commentSectionId}
+                                    sortKey={sortKey}
+                                    userData={userData}
+                                />
+                            </motion.div>
+                        ))
+                    ) : (
+                        <p className="text-black text-center">No comments yet, start the conversation now!</p>
+                    )}
                 </AnimatePresence>
             </motion.div>
 

@@ -1,5 +1,5 @@
 import React from "react";
-import { Comment } from "../types"; // Ensure path is correct
+import { Comment, UserData } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
 import { motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
@@ -21,6 +21,7 @@ interface ReplyProps {
   id?: string; // HTML ID for the element
   isActive?: boolean; // For keyboard navigation highlighting
   isNavigating?: boolean;
+  userData: UserData | null;
 }
 
 export const Reply = ({
@@ -39,6 +40,7 @@ export const Reply = ({
   id,
   isActive = false,
   isNavigating = false,
+  userData,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -56,6 +58,7 @@ export const Reply = ({
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
           commentId: commentId,
           userId: userId,
@@ -79,10 +82,18 @@ export const Reply = ({
       onVote(reply.id, voteType);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
 
-      if (voteType === "up") {
-        reply.relevance += 1;
+      if (!currentVote) {
+        if (voteType === "up") {
+          reply.relevance += 1;
+        } else {
+          reply.relevance -= 1;
+        }
       } else {
-        reply.relevance -= 1;
+        if (voteType === "up") {
+          reply.relevance += 2;
+        } else {
+          reply.relevance -= 2;
+        }
       }
     }
   };
@@ -147,19 +158,22 @@ export const Reply = ({
           <div className="relative flex items-center gap-1 sm:gap-2 mb-1">
             {/* Avatar */}
             <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-              <span className="text-gray-600 font-semibold text-xs sm:text-sm">
-                {reply.author
-                  ?.split(" ")
-                  .map((n) => n[0])
-                  .join("") || "?"}
-              </span>
+              {reply.commenter && reply.commenter.user_pfp ? (
+                          <img 
+                              src={reply.commenter.user_pfp} 
+                              alt="User Profile" 
+                              className="w-full h-full rounded-full object-cover" 
+                          />
+                      ) : (
+                          <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                      )}
             </div>
             {/* Name/Timestamp Column */}
             <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
               {/* First line: Name and Replying To */}
               <div className="flex flex-wrap items-center gap-1">
                 <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {reply.author || "User"}
+                  {reply.commenter.user_display_name}
                 </span>
 
                 {reply.replying_to && (
@@ -169,7 +183,7 @@ export const Reply = ({
                       replying to
                     </span>
                     <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
-                      @{reply.replying_to}
+                      @{reply.replying_to.user_display_name}
                     </span>
                   </>
                 )}
@@ -238,7 +252,7 @@ export const Reply = ({
                 <button
                   onClick={() => handleVote("up")}
                   className={`p-1 hover:bg-gray-100 rounded ${
-                    currentVote === "up"
+                    currentVote === "up" || reply.upvoted
                       ? "text-orange-500"
                       : "text-gray-400 hover:text-gray-600"
                   }`}
@@ -256,7 +270,7 @@ export const Reply = ({
                   className={`font-medium text-sm w-5 text-center ${
                     currentVote === "up"
                       ? "text-orange-500"
-                      : currentVote === "down"
+                      : currentVote === "down" || reply.downvoted
                       ? "text-blue-500"
                       : "text-gray-600"
                   }`}
@@ -298,6 +312,7 @@ export const Reply = ({
                   onSubmit={(text) => onReplySubmit(text, reply.id)}
                   onCancel={() => setReplyingTo(null)}
                   insertFormat={insertFormat}
+                  userData={userData}
                 />
               </div>
             )}
