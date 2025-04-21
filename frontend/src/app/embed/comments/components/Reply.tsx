@@ -244,14 +244,38 @@ export const Reply = ({
             {/* Reply Text */}
             <MarkdownRenderer content={reply.content || ""} />
             {/* Render the image if it exists */}
-              {reply.attachment && (
-              <div className="mt-4 pb-2">
-              <img
-                src={reply.attachment}
-                alt="Attachment"
-                className="max-w-full max-h-64 rounded-lg shadow-md"
-                style={{ objectFit: "contain" }}
-              />
+            {reply.attachment && (
+              <div className="mt-4 pb-2 relative">
+                {reply.attachment_is_spoiler ? (
+                  <div
+                    className="relative w-full max-w-full max-h-64 rounded-lg shadow-md bg-black flex items-center justify-center cursor-pointer"
+                    style={{ height: "auto", aspectRatio: "16/9" }}
+                    onClick={(e) => {
+                      const target = e.currentTarget;
+                      target.style.display = "none";
+                      const img = target.nextElementSibling as HTMLImageElement;
+                      if (img) img.style.display = "block";
+                    }}
+                  >
+                    <div className="text-center">
+                      <span className="text-white font-semibold text-lg sm:text-xl block">
+                      Spoiler
+                      </span>
+                      <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                      Click to reveal
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
+                <img
+                  src={reply.attachment}
+                  alt="Attachment"
+                  className="max-w-full max-h-64 rounded-lg shadow-md"
+                  style={{
+                    objectFit: "contain",
+                    display: reply.attachment_is_spoiler ? "none" : "block",
+                  }}
+                />
               </div>
             )}
             </div>

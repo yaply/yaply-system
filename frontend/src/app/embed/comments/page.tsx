@@ -297,6 +297,7 @@ export default function CommentsEmbed() {
   const handleSubmit = (text: string, parentId: number | null = null) => {
     console.log("We're handling submit...")
     let selectedImage: File | null = null;
+    let imageIsSpoiler: boolean = false;
     // Check if parentId is null
     if (parentId === null) {
       // Attempt to extract an optional image from the main comment input
@@ -305,6 +306,10 @@ export default function CommentsEmbed() {
 
       if (fileInput && fileInput.files && fileInput.files.length > 0) {
         selectedImage = fileInput.files[0];
+
+        // Check if the image is marked as a spoiler
+        const isSpoiler = fileInput?.dataset.spoiler === "true";
+        imageIsSpoiler = isSpoiler || false;
 
         // Clear the attachment from the input field after selecting the image
         fileInput.value = "";
@@ -321,6 +326,10 @@ export default function CommentsEmbed() {
 
       if (fileInput && fileInput.files && fileInput.files.length > 0) {
         selectedImage = fileInput.files[0];
+
+        // Check if the image is marked as a spoiler
+        const isSpoiler = fileInput?.dataset.spoiler === "true";
+        imageIsSpoiler = isSpoiler || false;
 
         // Clear the attachment from the input field after selecting the image
         fileInput.value = "";
@@ -357,6 +366,7 @@ export default function CommentsEmbed() {
       reply_count: 0,
       relevance: 0,
       attachment: null,
+      attachment_is_spoiler: imageIsSpoiler,
     };
 
     if (parentId) {
@@ -417,6 +427,7 @@ export default function CommentsEmbed() {
         formData.append("parent_comment_id", parentId ? String(parentId) : "");
         formData.append("commenter_id", userData?.userId || "");
         formData.append("replying_to", parentAuthor || "");
+        formData.append("attachment_is_spoiler", String(imageIsSpoiler));
         if (selectedImage) {
           formData.append("attachment", selectedImage);
         }

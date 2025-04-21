@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { RiEyeCloseLine } from 'react-icons/ri';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
@@ -26,6 +27,14 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
           fileInputRef.current.value = ''; // Clear input
         }
       };
+
+    const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
+        if (fileInputRef.current) {
+            const isSpoiler = fileInputRef.current.dataset.spoiler === 'true';
+            fileInputRef.current.dataset.spoiler = (!isSpoiler).toString();
+            e.currentTarget.style.backgroundColor = !isSpoiler ? '#000000' : '#FFFFFF';
+        }
+    };
 
       const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -184,9 +193,19 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 />
                                 <button
                                 onClick={removeImage}
-                                className="absolute top-1 right-1 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-red-500 hover:bg-opacity-100"
+                                type="button"
+                                className="absolute top-1 right-1 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-red-500 hover:bg-opacity-100 hover:cursor-pointer"
+                                title="Click to remove attachment"
                                 >
                                 ✕
+                                </button>
+                                <button
+                                onClick={(e) => toggleSpoilerImage(e)}
+                                type="button"
+                                className="absolute top-1 right-8 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-blue-500 hover:bg-opacity-100 hover:cursor-pointer"
+                                title="Click to spoiler tag attachment"
+                                >
+                                👁 
                                 </button>
                             </div>
                             )}

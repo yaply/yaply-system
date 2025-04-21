@@ -17,12 +17,13 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return
     }
 
-    const { comment_section_id, parent_comment_id, commenter_id, comment_content, replying_to } = req.body as {
+    const { comment_section_id, parent_comment_id, commenter_id, comment_content, replying_to, attachment_is_spoiler } = req.body as {
         comment_section_id: string;
         parent_comment_id?: number;
         commenter_id: string;
         comment_content?: string;
         replying_to?: string;
+        attachment_is_spoiler?: string;
     };
 
     const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
@@ -46,6 +47,14 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     // Validata user
     if (!commenter_id) {
         res.status(404).json({ message: 'User ID is required', status: 'error' });
+        return;
+    }
+
+    // Validata attachment_is_spoiler
+    try {
+        Boolean(attachment_is_spoiler);
+    } catch {
+        res.status(400).json({ message: 'Attachment_is_spoiler field must be a string that represents a bool.', status: 'error' });
         return;
     }
 
@@ -159,6 +168,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
             comment_section_id,
             parent_comment_id: Number(parent_comment_id) || null,
             attachment: uploaded_attachment,
+            attachment_is_spoiler: Boolean(attachment_is_spoiler),
             nested_level,
             nested_level_2_comment_id: nested_level_2_comment_id?.toString() ?? "",
 

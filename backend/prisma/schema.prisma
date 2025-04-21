@@ -65,6 +65,7 @@ model Comment {
 
   attachment               String?   @db.Text
   content                  String?   @db.Text
+  attachment_is_spoiler    Boolean?  @default(false)
 
   reports                  Reports[]
   auto_flags               AutoFlag[]
