@@ -1,0 +1,95 @@
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { Comment as CommentType } from "../types";
+import { CommentActions } from "./CommentActions";
+import { MarkdownRenderer } from "./MarkdownRenderer";
+
+interface CommentProps {
+  comment: CommentType;
+}
+
+export const CommentPreview = ({
+  comment,
+}: CommentProps) => {
+  // Helper function to format timestamp based on time difference
+  function formatTimestamp(date: string) {
+    console.log("Format Timestamp was ran.");
+    const now: Date = new Date(); // Ensure 'now' is a Date object
+    const commentDate: Date = new Date(date); // Parse ISO 8601 datetime string
+    console.log(commentDate);
+    const diffInSeconds: number = Math.floor(
+      (now.getTime() - commentDate.getTime()) / 1000
+    ); // Use getTime() to ensure numeric operations
+
+    if (diffInSeconds < 60) {
+      return "Just now";
+    } else if (diffInSeconds < 3600) {
+      const minutes = Math.floor(diffInSeconds / 60);
+      return `${minutes} minute${minutes > 1 ? "s" : ""} ago`;
+    } else if (diffInSeconds < 86400) {
+      const hours = Math.floor(diffInSeconds / 3600);
+      return `${hours} hour${hours > 1 ? "s" : ""} ago`;
+    } else if (diffInSeconds < 604800) {
+      const days = Math.floor(diffInSeconds / 86400);
+      return `${days} day${days > 1 ? "s" : ""} ago`;
+    } else if (diffInSeconds < 2592000) {
+      const weeks = Math.floor(diffInSeconds / 604800);
+      return `${weeks} week${weeks > 1 ? "s" : ""} ago`;
+    } else {
+      const months = Math.floor(diffInSeconds / 2592000);
+      return `${months} month${months > 1 ? "s" : ""} ago`;
+    }
+  }
+
+  return (
+    <AnimatePresence mode="wait">
+        <motion.div
+          id={String(comment.id)}
+          key="normal-comment"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className={`group border-b border-gray-100 last:border-0`}
+        >
+          <div className="flex gap-2 sm:gap-3">
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+              {comment.commenter && comment.commenter.user_pfp ? (
+                        <img 
+                            src={comment.commenter.user_pfp} 
+                            alt="User Profile" 
+                            className="w-full h-full rounded-full object-cover" 
+                        />
+                    ) : (
+                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                    )}
+            </div>
+                <span className="font-semibold text-gray-900 text-sm sm:text-base">
+                  {comment.commenter.user_display_name}
+                </span>
+                <span className="text-gray-400 text-xs sm:text-sm">•</span>
+                <span className="text-gray-500 text-xs sm:text-sm">
+                  {formatTimestamp(comment.commented_time)}
+                </span>
+              </div>
+
+              <motion.div
+                initial={false}
+                className="overflow-hidden w-full max-w-full"
+              >
+                  <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                  <MarkdownRenderer content={comment.content} />
+                </div>
+              </motion.div>
+            </div>
+            
+          </div>
+        </motion.div>
+    </AnimatePresence>
+  );
+};
+
+export default CommentPreview;

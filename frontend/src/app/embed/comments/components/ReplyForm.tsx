@@ -15,9 +15,75 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [hasAttachmentReply, setHasAttachmentReply] = useState<boolean>(false);
+
+    const removeImage = () => {
+        setSelectedImage(null);
+        setHasAttachmentReply(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''; // Clear input
+        }
+      };
+
+      const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
     
+        if (!file.type.startsWith('image/')) {
+          alert('Only image files are allowed.');
+          return;
+        }
+    
+        if (file.size > 5 * 1024 * 1024) {
+          alert('Image must be under 5MB.');
+          return;
+        }
+    
+        setHasAttachmentReply(true);
+        setSelectedImage(file);
+    };
+    
+    const popupRef = useRef<Window | null>(null);
+    const [popupClosed, setPopupClosed] = useState(false);
+  
+    const openLoginPopup = () => {
+      const width = 400;
+      const height = 500;
+      const left = window.screenX + (window.innerWidth - width) / 2;
+      const top = window.screenY + (window.innerHeight - height) / 2;
+  
+      const popup = window.open(
+        `${window.location.origin}/auth/login`,
+        "LoginPopup",
+        `width=${width},height=${height},left=${left},top=${top}`
+      );
+  
+      popupRef.current = popup;
+  
+      const interval = setInterval(() => {
+        if (!popup || popup.closed) {
+          clearInterval(interval);
+          setPopupClosed(true);
+        }
+      }, 500);
+    };
+  
+    useEffect(() => {
+      if (popupClosed) {
+        window.location.reload(); // Refresh page when popup is closed
+      }
+    }, [popupClosed]);
+
     // Add a custom format handler that updates the React state
     const handleFormat = (format: string) => {
+        if (format === "image" && fileInputRef) {
+            fileInputRef.current?.click()
+          }
+
         if (!textareaRef.current) return;
         
         const textarea = textareaRef.current;
@@ -85,9 +151,15 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
     }, []);
     
     const handleSubmit = () => {
-        if (!replyText.trim()) return;
+        if (!replyText.trim() && !hasAttachmentReply) return;
         onSubmit(replyText);
         setReplyText('');
+
+        setSelectedImage(null);
+        setHasAttachmentReply(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''; // Clear input
+        }
     };
     
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -147,6 +219,31 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                                 {replyText.length}/1000
                             </div>
                         )}
+                        {/* Image Attachment Preview Box */}
+                        <div id="attachment_reply" className="mt-2">
+                            {selectedImage && (
+                            <div className="relative w-32 h-32 border rounded overflow-hidden">
+                                <img
+                                src={URL.createObjectURL(selectedImage)}
+                                alt="Preview"
+                                className="object-cover w-full h-full"
+                                />
+                                <button
+                                onClick={removeImage}
+                                className="absolute top-1 right-1 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-red-500 hover:bg-opacity-100"
+                                >
+                                ✕
+                                </button>
+                            </div>
+                            )}
+                            <input
+                                type="file"
+                                accept="image/*"
+                                ref={fileInputRef}
+                                style={{ display: 'none' }}
+                                onChange={handleImageChange}
+                            />
+                        </div>  
                     </div>
 
                     <FormattingToolbar 
@@ -154,6 +251,22 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                         insertFormat={handleFormat} // Use our local handler instead
                         parentId={commentId}
                     />
+
+{!userData ? (
+    <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 rounded-lg flex items-center gap-4">
+        <span className="text-yellow-500 font-bold text-xl">!</span>
+        <p className="text-sm sm:text-base text-gray-800 flex-1">
+            <strong>You must be logged in</strong> to post comments.
+        </p>
+        <button
+            type="button"
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm sm:text-base"
+            onClick={openLoginPopup}
+        >
+            Login
+        </button>
+    </div>
+) : null}                 
 
                     <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
                         {/* Add keyboard shortcut hint - only visible on sm screens and up */}
@@ -177,7 +290,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                                 onClick={handleSubmit}
                                 className="px-2 sm:px-4 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
                                 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                disabled={!replyText.trim()}
+                                disabled={(!replyText.trim() && !hasAttachmentReply) || !userData}
                             >
                                 Reply
                             </button>

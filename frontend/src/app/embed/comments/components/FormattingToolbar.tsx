@@ -7,8 +7,9 @@ import {
 
 interface FormattingToolbarProps {
     isVisible: boolean;
-    insertFormat: (format: string, parentId?: number | null) => void;
+    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null>) => void;
     parentId?: number | null;
+    fileInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 interface FormatButtonProps {
@@ -36,7 +37,8 @@ const Divider = () => (
 export const FormattingToolbar = ({ 
     isVisible, 
     insertFormat, 
-    parentId = null 
+    parentId = null,
+    fileInputRef,
 }: FormattingToolbarProps) => {
     const formatButtons = [
         {
@@ -118,7 +120,7 @@ export const FormattingToolbar = ({
                                 icon={button.icon}
                                 title={button.title}
                                 format={button.format}
-                                onClick={() => insertFormat(button.format, parentId)}
+                                onClick={() => insertFormat(button.format, parentId, fileInputRef)}
                             />
                         )
                     )}

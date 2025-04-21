@@ -243,6 +243,17 @@ export const Reply = ({
             <div className="pl-11.5">
             {/* Reply Text */}
             <MarkdownRenderer content={reply.content || ""} />
+            {/* Render the image if it exists */}
+              {reply.attachment && (
+              <div className="mt-4 pb-2">
+              <img
+                src={reply.attachment}
+                alt="Attachment"
+                className="max-w-full max-h-64 rounded-lg shadow-md"
+                style={{ objectFit: "contain" }}
+              />
+              </div>
+            )}
             </div>
             <div className="pl-9">
             {/* Actions */}

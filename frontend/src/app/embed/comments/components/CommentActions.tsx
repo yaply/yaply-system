@@ -37,6 +37,23 @@ export const CommentActions = ({ commentId }: CommentActionsProps) => {
         };
     }, []);
 
+    // this function is temporary
+    // todo in the future when the script to embed comments is done
+    // instead of copying the yaply link, copy the page link itself and add
+    // &yaplyHighlightComment= + commentId
+    // then pass that onto the script that loads it 
+    const copyLink = () => {
+        const currentUrl = new URL(window.location.href);
+        currentUrl.searchParams.delete('highlight');
+        currentUrl.searchParams.append('highlight', commentId.toString());
+        const url = currentUrl.toString();
+        navigator.clipboard.writeText(url).then(() => {
+            alert('Link copied to clipboard!');
+        }).catch(err => {
+            console.error('Failed to copy link: ', err);
+        });
+    };
+
     return (
         <div className="comment-actions">
             <button 
@@ -62,10 +79,7 @@ export const CommentActions = ({ commentId }: CommentActionsProps) => {
                     <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
                         Report
                     </button>
-                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                        Copy Link
-                    </button>
-                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" onClick={copyLink}>
                         Share
                     </button>
                 </motion.div>,

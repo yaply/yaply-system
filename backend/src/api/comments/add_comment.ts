@@ -1,25 +1,31 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
-import { Prisma } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
+import multer from 'multer';
+import { uploadToImgBB } from '../helper';
+
+// Set up multer storage (storing files in memory here)
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
 
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
     if (!req.user) {
         res.status(400).json({ message: 'You must be logged in to post comments.', status: 'error' });
         return
     }
 
-    const { comment_section_id, parent_comment_id, commenter_id, attachment, comment_content, replying_to } = req.body as {
+    const { comment_section_id, parent_comment_id, commenter_id, comment_content, replying_to } = req.body as {
         comment_section_id: string;
         parent_comment_id?: number;
         commenter_id: string;
-        attachment?: string;
         comment_content?: string;
         replying_to?: string;
     };
+
+    const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
 
     // Validate the input
     if (!comment_section_id) {
@@ -43,10 +49,27 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    // Validate attachment (if it's provided, ensure it's just 1 file in a string format)
-    if (attachment && typeof attachment !== 'string') {
-        res.status(400).json({ message: 'Attachment must be a string representing a file', status: 'error' });
-        return;
+    // Validate attachment (if provided)
+    if (attachment) {
+        // Check if the file is of type 'Express.Multer.File'
+        if (!attachment || !attachment.mimetype || !attachment.size) {
+            res.status(400).json({ message: 'Invalid file', status: 'error' });
+            return;
+        }
+
+        // Check file type (make sure it's an image)
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']; // Adjust according to your needs
+        if (!allowedTypes.includes(attachment.mimetype)) {
+            res.status(400).json({ message: 'Only image files are allowed (JPEG, PNG, GIF, WebP)', status: 'error' });
+            return;
+        }
+
+        // Check file size
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        if (attachment.size > maxSize) {
+            res.status(400).json({ message: 'File size exceeds the maximum limit of 5MB', status: 'error' });
+            return;
+        }
     }
 
     // Ensure that either content or attachment is provided
@@ -66,7 +89,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     let nested_level_2_comment_id: string | undefined = "";
     if (parent_comment_id) {
         let parent = await prisma.comment.findUnique({
-            where: { id: parent_comment_id },
+            where: { id: Number(parent_comment_id) },
             include: { parentComment: true },  // Include the parentComment relation
         });
 
@@ -119,13 +142,23 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         }
     }
 
+    let uploaded_attachment: string | null = null;
+    if (attachment) {
+        // Convert Express.Multer.File to a File object
+        const file = new File([attachment.buffer], attachment.originalname, {
+            type: attachment.mimetype,
+        });
+
+        uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+    }
+
     // Create the comment
     const comment = await prisma.comment.create({
         data: {
             content: comment_content || null,
             comment_section_id,
-            parent_comment_id: parent_comment_id || null,
-            attachment: attachment || null,
+            parent_comment_id: Number(parent_comment_id) || null,
+            attachment: uploaded_attachment,
             nested_level,
             nested_level_2_comment_id: nested_level_2_comment_id?.toString() ?? "",
 
@@ -137,7 +170,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     // Add child relation if it's a reply
     if (parent_comment_id) {
         await prisma.comment.update({
-            where: { id: parent_comment_id },
+            where: { id: Number(parent_comment_id) },
             data: {
                 childComments: {
                     connect: { id: comment.id },

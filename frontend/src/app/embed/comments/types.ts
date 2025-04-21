@@ -30,6 +30,8 @@ export interface Comment {
     }[];
     upvoted?: boolean;
     downvoted?: boolean;
+    isHighlighted?: boolean;
+    attachment?: string | null;
 }
 
 export interface UserData {

@@ -44,12 +44,15 @@ function isValidSortType(value: string): value is SORT_TYPE {
 }
 
 router.get('/', async (req: Request, res: Response) => {
-    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best" } = req.query as unknown as {
+    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best", highlightComment = "null" } = req.query as unknown as {
         comment_section_id: string;
         parent_comment_id?: number | undefined;
         offset?: number;
         sort?: string;
+        highlightComment?: string;
     };
+
+    console.log(highlightComment);
 
     const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : undefined;
 
@@ -90,8 +93,18 @@ router.get('/', async (req: Request, res: Response) => {
         // Fetch comments by matching the nested_level_2_comment_id field
         comments = await prisma.comment.findMany({
             where: {
-                comment_section_id: decoded_comment_section_id,
-                nested_level_2_comment_id: parent_comment_id.toString(),
+                OR: [
+                    {
+                        comment_section_id: decoded_comment_section_id,
+                        nested_level_2_comment_id: parent_comment_id.toString(),
+                    },
+                    ...(highlightComment && !isNaN(Number(highlightComment))
+                        ? [{
+                            id: Number(highlightComment),
+                            comment_section_id: decoded_comment_section_id,
+                        }]
+                        : []),
+                ],
             },
             skip: Number(offset),
             take: Number(limit),
@@ -134,8 +147,18 @@ router.get('/', async (req: Request, res: Response) => {
         // Fetch top-level comments (nested level <= 2)
         comments = await prisma.comment.findMany({
             where: {
-                comment_section_id: decoded_comment_section_id,
-                nested_level: { lte: nested_level },
+                OR: [
+                    {
+                        comment_section_id: decoded_comment_section_id,
+                        nested_level: { lte: nested_level },
+                    },
+                    ...(highlightComment && !isNaN(Number(highlightComment))
+                        ? [{
+                            id: Number(highlightComment),
+                            comment_section_id: decoded_comment_section_id,
+                        }]
+                        : []),
+                ],
             },
             skip: Number(offset),
             take: Number(limit),
@@ -180,6 +203,17 @@ router.get('/', async (req: Request, res: Response) => {
             },
         });
     }
+
+    const highlightedId = highlightComment && !isNaN(Number(highlightComment))
+        ? Number(highlightComment)
+        : null;
+
+    console.log(highlightedId);
+
+    comments = comments.map(comment => ({
+        ...comment,
+        isHighlighted: comment.id === highlightedId,
+    }));
 
     // Get the total comment count for the comment section
     const comments_count = await prisma.comment.count({

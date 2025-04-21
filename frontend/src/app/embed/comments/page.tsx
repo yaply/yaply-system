@@ -7,6 +7,7 @@ import { UserData as UserDataType } from "./types";
 import { CommentHeader } from "./components/CommentHeader";
 import { CommentInput } from "./components/CommentInput";
 import CommentList from "./components/CommentList";
+import CommentPreview from "./components/CommentPreview";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -20,6 +21,9 @@ export default function CommentsEmbed() {
   const [commentsCounter, setCommentsCounter] = useState(0);
   const [isSortTransitioning, setIsSortTransitioning] = useState(false);
   const [userData, setUserData] = useState<UserDataType | null>(null);
+  const [haveHighlightedComment, setHaveHighlightedComment] = useState(false);
+  const [highlightedCommentObj, setHighlightedCommentObj] = useState<CommentType | null>(null);
+  const [hasAttachmentMainComment, setHasAttachmentMainComment] = useState<boolean>(false);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -87,6 +91,7 @@ export default function CommentsEmbed() {
     ? decodeURIComponent(comment_section_id)
     : undefined;
   const sort = searchParams.get("sort") || undefined;
+  const highlightedComment = searchParams.get("highlight") || undefined; // TEMPORARY
 
   // If required fields are not provided, raise an error.
   if (!decoded_comment_section_id || !sort) {
@@ -164,6 +169,12 @@ export default function CommentsEmbed() {
         console.log("Adding top-level comment:", comment); // Debugging line
         result.push(map.get(comment.id) as CommentType);
       }
+
+      // this is for comment sharing
+      if (comment.isHighlighted) {
+        setHighlightedCommentObj(comment);
+        setHaveHighlightedComment(true);
+      }
     });
 
     console.log("Final comment tree:", result); // Debugging line
@@ -188,6 +199,7 @@ export default function CommentsEmbed() {
         const params = new URLSearchParams({
           comment_section_id: encodeURIComponent(decoded_comment_section_id),
           sort: sort.toLowerCase(),
+          highlightComment: highlightedComment || "null"
         }).toString();
 
         console.log(encodeURIComponent(decoded_comment_section_id));
@@ -283,7 +295,44 @@ export default function CommentsEmbed() {
   };
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
-    if (!text.trim()) return;
+    console.log("We're handling submit...")
+    let selectedImage: File | null = null;
+    // Check if parentId is null
+    if (parentId === null) {
+      // Attempt to extract an optional image from the main comment input
+      const attachmentMainDiv = document.getElementById("attachment_main");
+      const fileInput = attachmentMainDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
+
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        selectedImage = fileInput.files[0];
+
+        // Clear the attachment from the input field after selecting the image
+        fileInput.value = "";
+
+        // Optionally, you can handle the image preview or reset the input field here
+        console.log("Image attached to the comment:", selectedImage);
+      } else {
+        console.log("No image found in the main comment input.");
+      }
+    } else {
+      // Attempt to extract an optional image from the reply comment input
+      const attachmentReplyDiv = document.getElementById("attachment_reply");
+      const fileInput = attachmentReplyDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
+
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        selectedImage = fileInput.files[0];
+
+        // Clear the attachment from the input field after selecting the image
+        fileInput.value = "";
+
+        // Optionally, you can handle the image preview or reset the input field here
+        console.log("Image attached to the comment:", selectedImage);
+      } else {
+        console.log("No image found in the main comment input.");
+      }
+    }
+
+    if (!text.trim() && !selectedImage) return;
 
     // Find parent comment to get author information
     let parentAuthor: string | undefined;
@@ -307,6 +356,7 @@ export default function CommentsEmbed() {
       parent_comment_id: parentId,
       reply_count: 0,
       relevance: 0,
+      attachment: null,
     };
 
     if (parentId) {
@@ -361,21 +411,22 @@ export default function CommentsEmbed() {
     // Submit the comment to the backend
     const submitComment = async () => {
       try {
+        const formData = new FormData();
+        formData.append("comment_section_id", decoded_comment_section_id);
+        formData.append("comment_content", text);
+        formData.append("parent_comment_id", parentId ? String(parentId) : "");
+        formData.append("commenter_id", userData?.userId || "");
+        formData.append("replying_to", parentAuthor || "");
+        if (selectedImage) {
+          formData.append("attachment", selectedImage);
+        }
+
         const response = await fetch(`${backendUrl}/api/comments/add_comment`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
           credentials: "include", // Include cookies in the request
-          body: JSON.stringify({
-            comment_section_id: decoded_comment_section_id,
-            comment_content: text,
-            parent_comment_id: parentId, // Use the provided parentId
-            commenter_id: userData?.userId,
-            attachment: null,
-            replying_to: parentAuthor,
-          }),
+          body: formData,
         });
+
 
         if (!response.ok) {
           throw new Error("Failed to submit comment");
@@ -393,6 +444,7 @@ export default function CommentsEmbed() {
                 return {
                   ...c,
                   id: data.data.id, // Replace with the actual ID from the response
+                  attachment: data.data.attachment,
                 };
               }
 
@@ -417,7 +469,11 @@ export default function CommentsEmbed() {
     submitComment();
   };
 
-  const insertFormat = (format: string, parentId: number | null = null) => {
+  const insertFormat = (format: string, parentId: number | null = null, fileInputRef?: React.RefObject<HTMLInputElement | null>) => {
+    if (format === "image" && fileInputRef) {
+      fileInputRef.current?.click()
+    }
+
     // Find the correct state and setter based on parentId
     let textValue = parentId !== null ? replyText : "";
     let setTextValue = parentId !== null ? setReplyText : null;
@@ -516,7 +572,7 @@ export default function CommentsEmbed() {
         setSortBy={handleSortChange}
       />
 
-      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} />
+      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} />
 
       {/* Conditional Rendering */}
       {isLoading ? (
@@ -538,6 +594,12 @@ export default function CommentsEmbed() {
               mass: 0.5,
             }}
           >
+            {haveHighlightedComment && highlightedCommentObj !== null && (
+              <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 mb-4 rounded">
+                <div className="text-sm font-semibold text-yellow-700 mb-2">Shared with You</div>
+                <CommentPreview comment={highlightedCommentObj} />
+              </div>
+            )}
             <CommentList
               comments={comments}
               replyingTo={replyingTo}
@@ -549,6 +611,8 @@ export default function CommentsEmbed() {
               sortKey={sortBy}
               commentSectionId={decoded_comment_section_id}
               userData={userData}
+              setHasAttachmentMainComment={setHasAttachmentMainComment}
+              hasAttachmentMainComment={hasAttachmentMainComment}
             />
           </motion.div>
         </AnimatePresence>

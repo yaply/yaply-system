@@ -5,14 +5,45 @@ import { UserData } from '../types';
 
 interface CommentInputProps {
     onSubmit: (text: string, parentId?: number | null) => void;
-    insertFormat: (format: string, parentId?: number | null) => void;
+    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined) => void;
     userData: UserData | null;
+    setHasAttachmentMainComment: (value: boolean) => void;
+    hasAttachmentMainComment: boolean;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment }: CommentInputProps) => {
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const removeImage = () => {
+        setSelectedImage(null);
+        setHasAttachmentMainComment(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''; // Clear input
+        }
+      };
+
+      const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+    
+        if (!file.type.startsWith('image/')) {
+          alert('Only image files are allowed.');
+          return;
+        }
+    
+        if (file.size > 5 * 1024 * 1024) {
+          alert('Image must be under 5MB.');
+          return;
+        }
+        
+        setHasAttachmentMainComment(true);
+        setSelectedImage(file);
+    };
 
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -73,11 +104,17 @@ export const CommentInput = ({ onSubmit, insertFormat, userData }: CommentInputP
     
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newComment.trim()) return;
+        if (!newComment.trim() && !hasAttachmentMainComment) return;
         
         onSubmit(newComment, null);
         setNewComment('');
         setIsTextareaFocused(false);
+
+        setSelectedImage(null);
+        setHasAttachmentMainComment(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''; // Clear input
+        }
     };
     
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -136,12 +173,39 @@ export const CommentInput = ({ onSubmit, insertFormat, userData }: CommentInputP
                                 {newComment.length}/1000
                             </div>
                         )}
+                        {/* Image Attachment Preview Box */}
+                        <div id="attachment_main" className="mt-2">
+                            {selectedImage && (
+                            <div className="relative w-32 h-32 border rounded overflow-hidden">
+                                <img
+                                src={URL.createObjectURL(selectedImage)}
+                                alt="Preview"
+                                className="object-cover w-full h-full"
+                                />
+                                <button
+                                onClick={removeImage}
+                                className="absolute top-1 right-1 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-red-500 hover:bg-opacity-100"
+                                >
+                                ✕
+                                </button>
+                            </div>
+                            )}
+                            {/* Hidden File Input */}
+                            <input
+                                type="file"
+                                accept="image/*"
+                                ref={fileInputRef}
+                                style={{ display: 'none' }}
+                                onChange={handleImageChange}
+                            />
+                        </div>
                     </div>
                     
                     <FormattingToolbar 
                         isVisible={isTextareaFocused} 
                         insertFormat={insertFormat}
                         parentId={null} // This is a top-level comment, so parentId is null
+                        fileInputRef={fileInputRef ? fileInputRef : undefined}
                     />
                     
                     <motion.div 
@@ -204,7 +268,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData }: CommentInputP
             <button 
                 type="submit"
                 className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={!newComment.trim() || !userData}
+                disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}
             >
                 Post Comment
             </button>
@@ -215,4 +279,4 @@ export const CommentInput = ({ onSubmit, insertFormat, userData }: CommentInputP
             </div>
         </form>
     );
-};
+      };

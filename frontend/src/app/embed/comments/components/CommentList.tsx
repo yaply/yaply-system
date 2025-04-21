@@ -15,6 +15,8 @@ interface CommentListProps {
     sortKey?: string; // Add this prop to identify the current sort method
     commentSectionId: string;
     userData: UserData | null;
+    setHasAttachmentMainComment: (value: boolean) => void;
+    hasAttachmentMainComment: boolean;
 }
 
 function CommentList({ 
@@ -27,7 +29,9 @@ function CommentList({
     isSortTransitioning = false,
     sortKey = 'default',
     commentSectionId,
-    userData
+    userData,
+    setHasAttachmentMainComment,
+    hasAttachmentMainComment,
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -192,6 +196,8 @@ function CommentList({
                                     commentSectionId={commentSectionId}
                                     sortKey={sortKey}
                                     userData={userData}
+                                    setHasAttachmentMainComment={setHasAttachmentMainComment}
+                                    hasAttachmentMainComment={hasAttachmentMainComment}
                                 />
                             </motion.div>
                         ))

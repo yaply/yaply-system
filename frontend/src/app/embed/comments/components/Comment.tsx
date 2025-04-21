@@ -26,6 +26,8 @@ interface CommentProps {
   commentSectionId: string;
   sortKey?: string; // Add this prop to identify the current sort method
   userData: UserData | null;
+  setHasAttachmentMainComment: (value: boolean) => void;
+  hasAttachmentMainComment: boolean;
 }
 
 export const Comment = ({
@@ -47,6 +49,8 @@ export const Comment = ({
   commentSectionId,
   sortKey,
   userData,
+  setHasAttachmentMainComment,
+  hasAttachmentMainComment,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -853,9 +857,20 @@ export const Comment = ({
                 }}
                 className="overflow-hidden w-full max-w-full"
               >
-                  <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
-                  <MarkdownRenderer content={comment.content} />
-                </div>
+                    <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                    <MarkdownRenderer content={comment.content} />
+                    {/* Render the image if it exists */}
+                    {comment.attachment && (
+                      <div className="mt-4 pb-2">
+                      <img
+                        src={comment.attachment}
+                        alt="Attachment"
+                        className="max-w-full max-h-64 rounded-lg shadow-md"
+                        style={{ objectFit: "contain" }}
+                      />
+                      </div>
+                    )}
+                    </div>
                 <div className="pl-10">
                 <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
                 <div className="flex items-center gap-0"> {/* Use gap-0 */}
