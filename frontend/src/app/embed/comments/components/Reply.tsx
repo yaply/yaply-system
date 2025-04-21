@@ -68,31 +68,40 @@ export const Reply = ({
   };
 
   const handleVote = (voteType: "up" | "down") => {
+    const currentVoteText = reply.upvoted ? "up" : reply.downvoted ? "down" : null;
     // If clicking the same vote type, treat as removing the vote
-    if (currentVote === voteType) {
+    if (currentVoteText === voteType) {
       onVote(reply.id, null);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
 
       if (voteType === "up") {
         reply.relevance -= 1;
+        reply.upvoted = false;
       } else {
         reply.relevance += 1;
+        reply.downvoted = false;
       }
     } else {
       onVote(reply.id, voteType);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
 
-      if (!currentVote) {
+      if (!currentVoteText) {
         if (voteType === "up") {
           reply.relevance += 1;
+          reply.upvoted = true;
         } else {
           reply.relevance -= 1;
+          reply.downvoted = true;
         }
       } else {
         if (voteType === "up") {
           reply.relevance += 2;
+          reply.upvoted = true;
+          reply.downvoted = false;
         } else {
           reply.relevance -= 2;
+          reply.downvoted = true;
+          reply.upvoted = false;
         }
       }
     }
@@ -287,7 +296,7 @@ export const Reply = ({
                 <button
                   onClick={() => handleVote("up")}
                   className={`p-1 hover:bg-gray-100 rounded ${
-                    currentVote === "up" || reply.upvoted
+                    reply.upvoted
                       ? "text-orange-500"
                       : "text-gray-400 hover:text-gray-600"
                   }`}
@@ -303,9 +312,9 @@ export const Reply = ({
                 </button>
                 <span
                   className={`font-medium text-sm w-5 text-center ${
-                    currentVote === "up"
+                    reply.upvoted
                       ? "text-orange-500"
-                      : currentVote === "down" || reply.downvoted
+                      : reply.downvoted
                       ? "text-blue-500"
                       : "text-gray-600"
                   }`}
@@ -315,7 +324,7 @@ export const Reply = ({
                 <button
                   onClick={() => handleVote("down")}
                   className={`p-1 hover:bg-gray-100 rounded ${
-                    currentVote === "down"
+                    reply.downvoted
                       ? "text-blue-500"
                       : "text-gray-400 hover:text-gray-600"
                   }`}

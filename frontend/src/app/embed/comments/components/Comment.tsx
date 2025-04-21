@@ -312,31 +312,44 @@ export const Comment = ({
   };
 
   const handleVote = (voteType: "up" | "down") => {
+    console.log("Vote type: " + voteType)
+    const currentVoteText = comment.upvoted ? "up" : comment.downvoted ? "down" : null;
     // If clicking the same vote type, treat as removing the vote
-    if (currentVote === voteType) {
+    if (currentVoteText === voteType) {
       onVote(comment.id, null);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
 
       if (voteType === "up") {
+        console.log(
+          "Vote type is UP and user wants to remove their vote."
+        );
         comment.relevance -= 1;
+        comment.upvoted = false;
       } else {
         comment.relevance += 1;
+        comment.downvoted = false;
       }
     } else {
       onVote(comment.id, voteType);
       react(voteType, comment.id, comment.commenter_id || "1234567890");
 
-      if (!currentVote) {
+      if (!currentVoteText) {
         if (voteType === "up") {
           comment.relevance += 1;
+          comment.upvoted = true;
         } else {
           comment.relevance -= 1;
+          comment.downvoted = true;
         }
       } else {
         if (voteType === "up") {
           comment.relevance += 2;
+          comment.upvoted = true;
+          comment.downvoted = false;
         } else {
           comment.relevance -= 2;
+          comment.downvoted = true;
+          comment.upvoted = false;
         }
       }
     }
@@ -901,7 +914,7 @@ export const Comment = ({
                     <button
                       onClick={() => handleVote("up")}
                       className={`p-1 hover:bg-gray-100 rounded ${
-                      currentVote === "up" || comment.upvoted
+                      comment.upvoted
                         ? "text-orange-500"
                         : "text-gray-400 hover:text-gray-600"
                       }`}
@@ -919,9 +932,9 @@ export const Comment = ({
                     <span
                       // Use the exact classes from Reply.tsx for the score
                       className={`font-medium text-sm w-5 text-center ${
-                        currentVote === "up"
+                        comment.upvoted
                           ? "text-orange-500"
-                          : currentVote === "down"
+                          : comment.downvoted
                           ? "text-blue-500"
                           : "text-gray-600"
                       }`}
@@ -931,7 +944,7 @@ export const Comment = ({
                     <button
                       onClick={() => handleVote("down")}
                       className={`p-1 hover:bg-gray-100 rounded ${
-                        currentVote === "down" || comment.downvoted
+                        comment.downvoted
                           ? "text-blue-500"
                           : "text-gray-400 hover:text-gray-600"
                       }`}
