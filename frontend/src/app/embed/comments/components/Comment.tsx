@@ -910,15 +910,21 @@ export const Comment = ({
                       <img
                         src={comment.attachment}
                         alt="Attachment"
-                        // Apply blur/scale if spoiler is active, add transition
                         className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
                           comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
-                        } ${isSpoilerRevealed ? 'cursor-pointer' : ''}`} // Add cursor pointer only after reveal
+                        } ${
+                          // Add cursor pointer if not spoiler OR if spoiler is revealed
+                          !comment.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
+                        }`}
                         style={{
                           objectFit: "contain",
                         }}
-                        // Only allow opening modal *after* spoiler is revealed
-                        onClick={() => comment.attachment && isSpoilerRevealed && openImageModal(comment.attachment)}
+                        // Allow opening if not spoiler OR if spoiler is revealed
+                        onClick={() => {
+                          if (comment.attachment && (!comment.attachment_is_spoiler || isSpoilerRevealed)) {
+                            openImageModal(comment.attachment);
+                          }
+                        }}
                       />
                     </div>
                     )}

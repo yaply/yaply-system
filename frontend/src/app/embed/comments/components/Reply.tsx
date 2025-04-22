@@ -285,17 +285,24 @@ export const Reply = ({
             )}
             {/* Image */}
             <img
-              src={reply.attachment}
-              alt="Attachment"
-              className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
-                reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
-              } ${isSpoilerRevealed ? 'cursor-pointer' : ''}`}
-              style={{
-                objectFit: "contain",
-              }}
-              // Only allow opening modal *after* spoiler is revealed
-              onClick={() => reply.attachment && isSpoilerRevealed && openImageModal(reply.attachment)}
-            />
+                  src={reply.attachment}
+                  alt="Attachment"
+                  className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                    reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+                  } ${
+                    // Add cursor pointer if not spoiler OR if spoiler is revealed
+                    !reply.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
+                  }`}
+                  style={{
+                    objectFit: "contain",
+                  }}
+                  // Allow opening if not spoiler OR if spoiler is revealed
+                  onClick={() => {
+                    if (reply.attachment && (!reply.attachment_is_spoiler || isSpoilerRevealed)) {
+                      openImageModal(reply.attachment);
+                    }
+                  }}
+                />
           </div>
         )}
       </div>
