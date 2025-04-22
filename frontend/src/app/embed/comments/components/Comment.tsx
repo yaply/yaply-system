@@ -6,6 +6,7 @@ import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { RiEyeCloseLine } from 'react-icons/ri';
 
 interface CommentProps {
   comment: CommentType;
@@ -28,6 +29,7 @@ interface CommentProps {
   userData: UserData | null;
   setHasAttachmentMainComment: (value: boolean) => void;
   hasAttachmentMainComment: boolean;
+  openImageModal: (imageUrl: string) => void;
 }
 
 export const Comment = ({
@@ -51,10 +53,12 @@ export const Comment = ({
   userData,
   setHasAttachmentMainComment,
   hasAttachmentMainComment,
+  openImageModal,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
   );
+  const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
   const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
   const [navigatingReplies, setNavigatingReplies] = useState<boolean>(false);
@@ -589,7 +593,7 @@ export const Comment = ({
   const renderReplies = (
     replies: CommentType[],
     parentLevel: number = 0,
-    maxDisplayDepth: number = 2
+    maxDisplayDepth: number = 2,
   ) => {
     return (
       <div
@@ -621,6 +625,7 @@ export const Comment = ({
             >
               <Reply
                 id={`reply-${reply.id}`}
+                openImageModal={openImageModal}
                 reply={reply}
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
@@ -659,6 +664,7 @@ export const Comment = ({
                 isActive={isReplyActive}
                 isNavigating={navigatingReplies}
                 userData={userData}
+                
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -809,19 +815,19 @@ export const Comment = ({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-              {comment.commenter && comment.commenter.user_pfp ? (
-                        <img 
-                            src={comment.commenter.user_pfp} 
-                            alt="User Profile" 
-                            className="w-full h-full rounded-full object-cover" 
-                        />
-                    ) : (
-                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-                    )}
-            </div>
-                <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {comment.commenter.user_display_name}
-                </span>
+  {comment.commenter?.user_pfp ? (
+    <img 
+      src={comment.commenter.user_pfp} 
+      alt="User Profile" 
+      className="w-full h-full rounded-full object-cover" 
+    />
+  ) : (
+    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+  )}
+</div>
+            <span className="font-semibold text-gray-900 text-sm sm:text-base">
+  {comment.commenter?.user_display_name || 'Anonymous'}
+</span>
                 <span className="text-gray-400 text-xs sm:text-sm">•</span>
                 <span className="text-gray-500 text-xs sm:text-sm">
                   {timestamp}
@@ -874,38 +880,47 @@ export const Comment = ({
                     <MarkdownRenderer content={comment.content} />
                     {/* Render the image if it exists */}
                     {comment.attachment && (
-                      <div className="mt-4 pb-2 relative">
-                        {comment.attachment_is_spoiler ? (
-                          <div
-                            className="relative w-full max-w-full max-h-64 rounded-lg shadow-md bg-black flex items-center justify-center cursor-pointer"
-                            style={{ height: "auto", aspectRatio: "16/9" }}
-                            onClick={(e) => {
-                              const target = e.currentTarget;
-                              target.style.display = "none";
-                              const img = target.nextElementSibling as HTMLImageElement;
-                              if (img) img.style.display = "block";
-                            }}
-                          >
-                            <div className="text-center">
-                              <span className="text-white font-semibold text-lg sm:text-xl block">
-                              Spoiler
-                              </span>
-                              <span className="text-gray-300 text-sm sm:text-base mt-1 block">
-                              Click to reveal
-                              </span>
-                            </div>
-                          </div>
-                        ) : null}
-                        <img
-                          src={comment.attachment}
-                          alt="Attachment"
-                          className="max-w-full max-h-64 rounded-lg shadow-md"
-                          style={{
-                            objectFit: "contain",
-                            display: comment.attachment_is_spoiler ? "none" : "block",
+                    // Container for image and spoiler overlay
+                    <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
+                      {/* Spoiler Overlay */}
+                      {comment.attachment_is_spoiler && !isSpoilerRevealed && (
+                        <motion.div
+                          initial={{ opacity: 1 }}
+                          animate={{ opacity: isSpoilerRevealed ? 0 : 1 }}
+                          transition={{ duration: 0.3 }}
+                          className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent image modal click
+                            setIsSpoilerRevealed(true);
                           }}
-                        />
-                      </div>
+                          style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }} // Disable pointer events when revealed
+                        >
+                          <div className="text-center p-4 flex flex-col items-center">
+                            <RiEyeCloseLine className="text-white w-8 h-8 mb-2" /> {/* Icon */}
+                            <span className="text-white font-semibold text-lg sm:text-xl block">
+                              Spoiler
+                            </span>
+                            <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                              Click to reveal
+                            </span>
+                          </div>
+                        </motion.div>
+                      )}
+                      {/* Image */}
+                      <img
+                        src={comment.attachment}
+                        alt="Attachment"
+                        // Apply blur/scale if spoiler is active, add transition
+                        className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                          comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+                        } ${isSpoilerRevealed ? 'cursor-pointer' : ''}`} // Add cursor pointer only after reveal
+                        style={{
+                          objectFit: "contain",
+                        }}
+                        // Only allow opening modal *after* spoiler is revealed
+                        onClick={() => comment.attachment && isSpoilerRevealed && openImageModal(comment.attachment)}
+                      />
+                    </div>
                     )}
                     </div>
                 <div className="pl-10">

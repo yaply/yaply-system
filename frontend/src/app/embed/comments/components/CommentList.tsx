@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Comment as CommentType, UserData } from '../types';
 import { Comment } from '../components/Comment';
 import { CommentFooter } from './CommentFooter';
+import { ImageModal } from './ImageModal';
 
 interface CommentListProps {
     comments: CommentType[];
@@ -36,6 +37,17 @@ function CommentList({
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
     const [activeCommentIndex, setActiveCommentIndex] = useState(0);
+    const [modalImage, setModalImage] = useState<string | null>(null);
+
+        // Function to open the modal (Add these functions)
+    const openImageModal = (imageUrl: string) => {
+        setModalImage(imageUrl);
+    };
+    
+        // Function to close the modal (Add these functions)
+    const closeImageModal = () => {
+        setModalImage(null);
+    };
 
     const handleNavigateComment = useCallback((index: number) => {
         console.log(`[CommentList] handleNavigateComment called with index: ${index}`);
@@ -56,6 +68,7 @@ function CommentList({
         }));
     };
 
+    
     // Helper function to format timestamp based on time difference
     function formatTimestamp(unixTimestamp: number) {
         console.log("Format Timestamp was ran.");
@@ -198,6 +211,7 @@ function CommentList({
                                     userData={userData}
                                     setHasAttachmentMainComment={setHasAttachmentMainComment}
                                     hasAttachmentMainComment={hasAttachmentMainComment}
+                                    openImageModal={openImageModal}
                                 />
                             </motion.div>
                         ))
@@ -206,6 +220,8 @@ function CommentList({
                     )}
                 </AnimatePresence>
             </motion.div>
+
+            <ImageModal imageUrl={modalImage} onClose={closeImageModal} />
 
             <style jsx global>{`
                 .comment-sort-transition {

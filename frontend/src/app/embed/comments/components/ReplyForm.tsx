@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
+import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
 
 interface ReplyFormProps {
     commentId: number;
@@ -12,6 +13,7 @@ interface ReplyFormProps {
 }
 
 export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userData }: ReplyFormProps) => {
+    const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -24,6 +26,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
     const removeImage = () => {
         setSelectedImage(null);
         setHasAttachmentReply(false);
+        setIsSpoilerActive(false); // Reset spoiler state when removing image
         if (fileInputRef.current) {
           fileInputRef.current.value = ''; // Clear input
         }
@@ -31,11 +34,8 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
 
 
       const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
-        if (fileInputRef.current) {
-            const isSpoiler = fileInputRef.current.dataset.spoiler === 'true';
-            fileInputRef.current.dataset.spoiler = (!isSpoiler).toString();
-            e.currentTarget.style.backgroundColor = !isSpoiler ? '#000000' : '#FFFFFF';
-        }
+        e.stopPropagation(); // Prevent potential parent clicks
+        setIsSpoilerActive(prev => !prev);
     };
 
       const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,37 +231,41 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                         {/* Image Attachment Preview Box */}
                         <div id="attachment_reply" className="mt-2">
                             {selectedImage && (
-                            <div className="relative w-32 h-32 border rounded overflow-hidden">
+                            <div className="group relative w-32 h-32 border rounded overflow-hidden">
                                 <img
-                                src={URL.createObjectURL(selectedImage)}
-                                alt="Preview"
-                                className="object-cover w-full h-full"
+                                    src={URL.createObjectURL(selectedImage)}
+                                    alt="Preview"
+                                    className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
                                 />
-                                <button
-                                onClick={removeImage}
-                                className="absolute top-1 right-1 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-red-500 hover:bg-opacity-100 hover:cursor-pointer"
-                                title="Click to remove attachment"
-                                                                >
-                                ✕
-                                </button>
-                                <button
-                                onClick={(e) => toggleSpoilerImage(e)}
-                                type="button"
-                                className="absolute top-1 right-8 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-blue-500 hover:bg-opacity-100 hover:cursor-pointer"
-                                title="Click to spoiler tag attachment"
-                                >
-                                👁 
-                                </button>
+                                <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
+                                    {/* Spoiler Toggle Button */}
+                                    <button
+                                        onClick={toggleSpoilerImage}
+                                        type="button"
+                                        className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                        title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
+                                    >
+                                        {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
+                                    </button>
+                                    {/* Remove Button */}
+                                    <button
+                                        onClick={removeImage}
+                                        className="p-1 text-white hover:bg-white/20 rounded transition-colors" // Keep red color
+                                        title="Remove attachment"
+                                    >
+                                        <RiDeleteBinLine size={16} />
+                                    </button>
+                                </div>
                             </div>
-                            )}
-                            <input
-                                type="file"
-                                accept="image/*"
-                                ref={fileInputRef}
-                                style={{ display: 'none' }}
-                                onChange={handleImageChange}
-                            />
-                        </div>  
+                        )}
+                        <input
+                            type="file"
+                            accept="image/*"
+                            ref={fileInputRef}
+                            style={{ display: 'none' }}
+                            onChange={handleImageChange}
+                        />
+                    </div>
                     </div>
 
                     <FormattingToolbar 

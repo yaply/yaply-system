@@ -1,11 +1,16 @@
 import { useState, useRef, useEffect } from 'react';
-import { RiEyeCloseLine } from 'react-icons/ri';
+import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
 
 interface CommentInputProps {
-    onSubmit: (text: string, parentId?: number | null) => void;
+    onSubmit: (
+        text: string,
+        parentId?: number | null,
+        attachment?: File | null, // Add attachment file
+        attachmentIsSpoiler?: boolean // Add spoiler status
+    ) => void;
     insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined) => void;
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
@@ -13,6 +18,7 @@ interface CommentInputProps {
 }
 
 export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment }: CommentInputProps) => {
+    const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -23,16 +29,18 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const removeImage = () => {
         setSelectedImage(null);
         setHasAttachmentMainComment(false);
+        setIsSpoilerActive(false);
         if (fileInputRef.current) {
-          fileInputRef.current.value = ''; // Clear input
+          fileInputRef.current.value = '';
+          delete fileInputRef.current.dataset.spoiler;
         }
       };
 
-    const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
+      const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
+        e.stopPropagation();
+        setIsSpoilerActive(prev => !prev);
         if (fileInputRef.current) {
-            const isSpoiler = fileInputRef.current.dataset.spoiler === 'true';
-            fileInputRef.current.dataset.spoiler = (!isSpoiler).toString();
-            e.currentTarget.style.backgroundColor = !isSpoiler ? '#000000' : '#FFFFFF';
+            fileInputRef.current.dataset.spoiler = (!isSpoilerActive).toString();
         }
     };
 
@@ -111,20 +119,36 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
   }, [popupClosed]);
 
     
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!newComment.trim() && !hasAttachmentMainComment) return;
-        
-        onSubmit(newComment, null);
-        setNewComment('');
-        setIsTextareaFocused(false);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Ensure user is logged in before submitting
+    if (!userData) {
+        alert("Please log in to post a comment.");
+        openLoginPopup(); // Optionally open login popup
+        return;
+    }
+    // Check if there's content (text or image)
+    if (!newComment.trim() && !selectedImage) return; // Check selectedImage directly
 
-        setSelectedImage(null);
-        setHasAttachmentMainComment(false);
-        if (fileInputRef.current) {
-          fileInputRef.current.value = ''; // Clear input
-        }
-    };
+    // Pass attachment data to onSubmit
+    onSubmit(
+        newComment,
+        null, // parentId is null for top-level comments
+        selectedImage,
+        isSpoilerActive
+    );
+
+    // Reset state after successful submission attempt
+    setNewComment('');
+    setIsTextareaFocused(false);
+    setSelectedImage(null);
+    setHasAttachmentMainComment(false);
+    setIsSpoilerActive(false); // Reset spoiler state
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''; // Clear input
+      delete fileInputRef.current.dataset.spoiler; // Clear spoiler dataset just in case
+    }
+};
     
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         // Submit on Shift+Enter
@@ -184,41 +208,48 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                         )}
                         {/* Image Attachment Preview Box */}
                         <div id="attachment_main" className="mt-2">
-                            {selectedImage && (
-                            <div className="relative w-32 h-32 border rounded overflow-hidden">
-                                <img
+                        {selectedImage && (
+                        // Add group class for hover effect (optional now, but good practice)
+                        <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                            <img
                                 src={URL.createObjectURL(selectedImage)}
                                 alt="Preview"
-                                className="object-cover w-full h-full"
-                                />
+                                // Apply blur based on state, add transition
+                                className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
+                            />
+                            {/* Controls Container - Always visible */}
+                            <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
+                                {/* Spoiler Toggle Button */}
                                 <button
-                                onClick={removeImage}
-                                type="button"
-                                className="absolute top-1 right-1 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-red-500 hover:bg-opacity-100 hover:cursor-pointer"
-                                title="Click to remove attachment"
+                                    onClick={toggleSpoilerImage}
+                                    type="button"
+                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
                                 >
-                                ✕
+                                    {/* Show different icon based on state */}
+                                    {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
                                 </button>
+                                {/* Remove Button */}
                                 <button
-                                onClick={(e) => toggleSpoilerImage(e)}
-                                type="button"
-                                className="absolute top-1 right-8 bg-white bg-opacity-70 rounded-full px-2 py-1 text-xs text-blue-500 hover:bg-opacity-100 hover:cursor-pointer"
-                                title="Click to spoiler tag attachment"
+                                    onClick={removeImage}
+                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    title="Remove attachment"
                                 >
-                                👁 
+                                    <RiDeleteBinLine size={16} />
                                 </button>
                             </div>
-                            )}
-                            {/* Hidden File Input */}
-                            <input
-                                type="file"
-                                accept="image/*"
-                                ref={fileInputRef}
-                                style={{ display: 'none' }}
-                                onChange={handleImageChange}
-                            />
                         </div>
+                        )}
+                        {/* Hidden File Input */}
+                        <input
+                            type="file"
+                            accept="image/*"
+                            ref={fileInputRef}
+                            style={{ display: 'none' }}
+                            onChange={handleImageChange}
+                        />
                     </div>
+                </div>
                     
                     <FormattingToolbar 
                         isVisible={isTextareaFocused} 

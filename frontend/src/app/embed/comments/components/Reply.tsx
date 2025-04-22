@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useState } from "react"; 
 import { Comment, UserData } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
 import { motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
+import { RiEyeCloseLine } from 'react-icons/ri';
 
 interface ReplyProps {
   reply: Comment;
@@ -22,6 +23,7 @@ interface ReplyProps {
   isActive?: boolean; // For keyboard navigation highlighting
   isNavigating?: boolean;
   userData: UserData | null;
+  openImageModal: (imageUrl: string) => void;
 }
 
 export const Reply = ({
@@ -41,8 +43,10 @@ export const Reply = ({
   isActive = false,
   isNavigating = false,
   userData,
+  openImageModal,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
 
   const react = (
     voteType: "up" | "down",
@@ -182,7 +186,7 @@ export const Reply = ({
               {/* First line: Name and Replying To */}
               <div className="flex flex-wrap items-center gap-1">
                 <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {reply.commenter.user_display_name}
+                  {reply.commenter?.user_display_name || 'Anonymous'}
                 </span>
 
                 {reply.replying_to && (
@@ -254,40 +258,47 @@ export const Reply = ({
             <MarkdownRenderer content={reply.content || ""} />
             {/* Render the image if it exists */}
             {reply.attachment && (
-              <div className="mt-4 pb-2 relative">
-                {reply.attachment_is_spoiler ? (
-                  <div
-                    className="relative w-full max-w-full max-h-64 rounded-lg shadow-md bg-black flex items-center justify-center cursor-pointer"
-                    style={{ height: "auto", aspectRatio: "16/9" }}
-                    onClick={(e) => {
-                      const target = e.currentTarget;
-                      target.style.display = "none";
-                      const img = target.nextElementSibling as HTMLImageElement;
-                      if (img) img.style.display = "block";
-                    }}
-                  >
-                    <div className="text-center">
-                      <span className="text-white font-semibold text-lg sm:text-xl block">
-                      Spoiler
-                      </span>
-                      <span className="text-gray-300 text-sm sm:text-base mt-1 block">
-                      Click to reveal
-                      </span>
-                    </div>
-                  </div>
-                ) : null}
-                <img
-                  src={reply.attachment}
-                  alt="Attachment"
-                  className="max-w-full max-h-64 rounded-lg shadow-md"
-                  style={{
-                    objectFit: "contain",
-                    display: reply.attachment_is_spoiler ? "none" : "block",
-                  }}
-                />
-              </div>
+          <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
+            {/* Spoiler Overlay */}
+            {reply.attachment_is_spoiler && !isSpoilerRevealed && ( // Conditionally render based on state
+              <motion.div
+                initial={{ opacity: 1 }}
+                animate={{ opacity: isSpoilerRevealed ? 0 : 1 }} 
+                transition={{ duration: 0.3 }}
+                className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsSpoilerRevealed(true);
+                }}
+                style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }}
+              >
+                <div className="text-center p-4 flex flex-col items-center">
+                  <RiEyeCloseLine className="text-white w-8 h-8 mb-2" />
+                  <span className="text-white font-semibold text-lg sm:text-xl block">
+                    Spoiler
+                  </span>
+                  <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                    Click to reveal
+                  </span>
+                </div>
+              </motion.div>
             )}
-            </div>
+            {/* Image */}
+            <img
+              src={reply.attachment}
+              alt="Attachment"
+              className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+              } ${isSpoilerRevealed ? 'cursor-pointer' : ''}`}
+              style={{
+                objectFit: "contain",
+              }}
+              // Only allow opening modal *after* spoiler is revealed
+              onClick={() => reply.attachment && isSpoilerRevealed && openImageModal(reply.attachment)}
+            />
+          </div>
+        )}
+      </div>
             <div className="pl-9">
             {/* Actions */}
             <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
