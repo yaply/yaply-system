@@ -316,6 +316,7 @@ export default function CommentsEmbed() {
     console.log("We're handling submit...")
     let selectedImage: File | string | null = null;
     let imageIsSpoiler: boolean = false;
+    let hasGifAttached: boolean = false;
     // Check if parentId is null
     if (parentId === null) {
       // Attempt to extract an optional image from the main comment input
@@ -344,6 +345,8 @@ export default function CommentsEmbed() {
 
         if (fileInput) fileInput.value = "";
         setSelectedGif(null);
+
+        hasGifAttached = true;
 
         console.log("Image attached to the comment:", selectedImage);
       } else {
@@ -376,6 +379,8 @@ export default function CommentsEmbed() {
 
         if (fileInput) fileInput.value = "";
         setSelectedGif(null);
+
+        hasGifAttached = true;
 
         console.log("Image attached to the comment:", selectedImage);
       } else {
@@ -470,7 +475,7 @@ export default function CommentsEmbed() {
         formData.append("commenter_id", userData?.userId || "");
         formData.append("replying_to", parentAuthor || "");
         formData.append("attachment_is_spoiler", String(imageIsSpoiler));
-        if (selectedGif) {
+        if (hasGifAttached) {
           if (selectedImage) {
             formData.append("attachment_tenor", selectedImage);
           }
@@ -493,11 +498,13 @@ export default function CommentsEmbed() {
             newComment.error = error_message;
             const unixTimestamp = Math.floor(Date.now() / 1000).toString();
             setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+            console.log(newComment.error);
           } catch {
             error_message += " Unknown error. Contact support."
             newComment.error = error_message;
             const unixTimestamp = Math.floor(Date.now() / 1000).toString();
             setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+            console.log(newComment.error);
           }
 
           throw new Error();
@@ -690,6 +697,7 @@ export default function CommentsEmbed() {
               userData={userData}
               setHasAttachmentMainComment={setHasAttachmentMainComment}
               hasAttachmentMainComment={hasAttachmentMainComment}
+              errorWhenSubmitting={errorWhenSubmitting}
             />
           </motion.div>
         </AnimatePresence>

@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
 import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
+import GifPicker from './GifPicker';
 
 interface ReplyFormProps {
     commentId: number;
@@ -23,6 +24,12 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
 
     const [hasAttachmentReply, setHasAttachmentReply] = useState<boolean>(false);
 
+    const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
+    const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
+    const [gifResults, setGifResults] = useState<any[]>([]);
+  
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
     const removeImage = () => {
         setSelectedImage(null);
         setHasAttachmentReply(false);
@@ -38,23 +45,40 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
         setIsSpoilerActive(prev => !prev);
     };
 
-      const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-    
+      
         if (!file.type.startsWith('image/')) {
           alert('Only image files are allowed.');
           return;
         }
-    
+      
         if (file.size > 5 * 1024 * 1024) {
           alert('Image must be under 5MB.');
           return;
         }
-    
+      
+        setSelectedGif(null); // Clear any selected GIF
         setHasAttachmentReply(true);
         setSelectedImage(file);
-    };
+      };
+
+      const removeGif = () => {
+        setSelectedGif(null);
+        setHasAttachmentReply(false);
+      };
+
+      const fetchGifs = async (query: string) => {
+        const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
+        const endpoint = query
+          ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=30`
+          : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=30`;
+    
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        setGifResults(data.results);
+      };
     
     const popupRef = useRef<Window | null>(null);
     const [popupClosed, setPopupClosed] = useState(false);
@@ -92,6 +116,13 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
         if (format === "image" && fileInputRef) {
             fileInputRef.current?.click()
           }
+
+          if (format === "gif") {
+            setSelectedImage(null);
+            setIsGifPickerOpen(true);
+            fetchGifs(""); // Load trending GIFs initially  
+          }
+      
 
         if (!textareaRef.current) return;
         
@@ -258,6 +289,35 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                                 </div>
                             </div>
                         )}
+                        {selectedGif && (
+                        <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                            <img
+                            src={selectedGif}
+                            alt="Selected GIF"
+                            className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
+                            />
+                            <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
+                                {/* Spoiler Toggle Button */}
+                                <button
+                                    onClick={toggleSpoilerImage}
+                                    type="button"
+                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
+                                >
+                                    {/* Show different icon based on state */}
+                                    {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
+                                </button>
+                                {/* Remove Button */}
+                                <button
+                                    onClick={removeGif}
+                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    title="Remove attachment"
+                                >
+                                    <RiDeleteBinLine size={16} />
+                                </button>
+                            </div>
+                        </div>
+                        )}
                         <input
                             type="file"
                             accept="image/*"
@@ -320,6 +380,14 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                     </div>
                 </div>
             </div>
+            {isGifPickerOpen && <GifPicker
+  setSelectedGif={setSelectedGif}
+  isGifPickerOpen={isGifPickerOpen}
+  setIsGifPickerOpen={setIsGifPickerOpen}
+  setSelectedImage={setSelectedImage}
+  setHasAttachmentReply={setHasAttachmentReply}
+  setIsSpoilerActive={setIsSpoilerActive}
+/>}
         </div>
     );
 };

@@ -7,7 +7,8 @@ interface GifPickerProps {
   isGifPickerOpen: boolean;
   setIsGifPickerOpen: (value: boolean) => void;
   setSelectedGif: (value: string | null) => void;
-  setHasAttachmentMainComment: (value: boolean) => void;
+  setHasAttachmentMainComment?: (value: boolean) => void;
+  setHasAttachmentReply?: (value: boolean) => void;
   setIsSpoilerActive: (value: boolean) => void;
   setSelectedImage: (value: File | null) => void;
 }
@@ -17,6 +18,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
   setIsGifPickerOpen,
   setSelectedGif,
   setHasAttachmentMainComment,
+  setHasAttachmentReply,
   setIsSpoilerActive,
   setSelectedImage,
 }) => {
@@ -41,7 +43,8 @@ const GifPicker: React.FC<GifPickerProps> = ({
   const selectGif = (gifUrl: string) => {
     setSelectedImage(null);
     setSelectedGif(gifUrl);
-    setHasAttachmentMainComment(true);
+    if (setHasAttachmentMainComment) setHasAttachmentMainComment(true);
+    if (setHasAttachmentReply) setHasAttachmentReply(true);
     setIsSpoilerActive(false);
     setIsGifPickerOpen(false);
   };

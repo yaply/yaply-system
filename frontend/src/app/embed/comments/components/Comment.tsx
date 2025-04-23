@@ -30,6 +30,7 @@ interface CommentProps {
   setHasAttachmentMainComment: (value: boolean) => void;
   hasAttachmentMainComment: boolean;
   openImageModal: (imageUrl: string) => void;
+  errorWhenSubmitting?: string | null;
 }
 
 export const Comment = ({
@@ -54,6 +55,7 @@ export const Comment = ({
   setHasAttachmentMainComment,
   hasAttachmentMainComment,
   openImageModal,
+  errorWhenSubmitting,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -664,7 +666,7 @@ export const Comment = ({
                 isActive={isReplyActive}
                 isNavigating={navigatingReplies}
                 userData={userData}
-                
+                errorWhenSubmitting={errorWhenSubmitting}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">

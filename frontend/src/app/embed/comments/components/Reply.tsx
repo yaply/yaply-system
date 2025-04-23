@@ -24,6 +24,7 @@ interface ReplyProps {
   isNavigating?: boolean;
   userData: UserData | null;
   openImageModal: (imageUrl: string) => void;
+  errorWhenSubmitting?: string | null;
 }
 
 export const Reply = ({
@@ -44,6 +45,7 @@ export const Reply = ({
   isNavigating = false,
   userData,
   openImageModal,
+  errorWhenSubmitting,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -166,6 +168,25 @@ export const Reply = ({
 
         {/* Main content area */}
         <div className="flex-1 min-w-0">
+        {errorWhenSubmitting ? (
+                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                      />
+                    </svg>
+                    <span>{errorWhenSubmitting}</span>
+                  </div>
+                ) : null}
           {/* Header */}
           {/* Add relative positioning context for the absolute button */}
           <div className="relative flex items-center gap-1 sm:gap-2 mb-1">

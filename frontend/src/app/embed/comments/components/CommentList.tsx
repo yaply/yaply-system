@@ -18,6 +18,7 @@ interface CommentListProps {
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
     hasAttachmentMainComment: boolean;
+    errorWhenSubmitting?: string | null;
 }
 
 function CommentList({ 
@@ -33,6 +34,7 @@ function CommentList({
     userData,
     setHasAttachmentMainComment,
     hasAttachmentMainComment,
+    errorWhenSubmitting,
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -212,6 +214,7 @@ function CommentList({
                                     setHasAttachmentMainComment={setHasAttachmentMainComment}
                                     hasAttachmentMainComment={hasAttachmentMainComment}
                                     openImageModal={openImageModal}
+                                    errorWhenSubmitting={errorWhenSubmitting}
                                 />
                             </motion.div>
                         ))
