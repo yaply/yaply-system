@@ -23,10 +23,26 @@ export const ImageModal: React.FC<ImageModalProps> = ({ imageUrl, onClose }) => 
 
   // --- Action Handlers ---
 
-  const handleDownload = (e: React.MouseEvent) => {
+  const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent modal close
     if (!imageUrl) return;
-    window.open(imageUrl, '_blank', 'noopener,noreferrer');
+  
+    try {
+      const response = await fetch(imageUrl, { mode: 'cors' }); // CORS required
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+  
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = imageUrl.split('/').pop() || 'download';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+  
+      URL.revokeObjectURL(blobUrl); // Clean up
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
   };
 
   const handleShare = (e: React.MouseEvent) => {
