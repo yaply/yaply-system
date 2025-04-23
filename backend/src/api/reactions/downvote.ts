@@ -20,6 +20,11 @@ router.post('/', authMiddleware, async (req: Request<{}, {}, VoteRequest>, res: 
         return;
     }
 
+    if (Number(commentId) > 2147483647) {
+        res.status(400).json({ message: 'Invalid comment ID' });
+        return;
+    }
+
     const comment = await prisma.comment.findUnique({
         where: { id: commentId },
         include: {

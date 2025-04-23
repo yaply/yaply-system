@@ -25,7 +25,7 @@ export async function uploadToImgBB(file: File): Promise<string> {
     }
 }
 
-export async function uploadToImgBB__oauth(file: string): Promise<string> {
+export async function uploadToImgBB__link(file: string): Promise<string> {
     const formData = new FormData();
     formData.append('key', API_KEY);
     formData.append('image', file);

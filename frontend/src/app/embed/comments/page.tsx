@@ -24,8 +24,26 @@ export default function CommentsEmbed() {
   const [haveHighlightedComment, setHaveHighlightedComment] = useState(false);
   const [highlightedCommentObj, setHighlightedCommentObj] = useState<CommentType | null>(null);
   const [hasAttachmentMainComment, setHasAttachmentMainComment] = useState<boolean>(false);
+  const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(null);
+
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
+  const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
+  const [gifResults, setGifResults] = useState<any[]>([]);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+  const fetchGifs = async (query: string) => {
+    const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
+    const endpoint = query
+      ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=12`
+      : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=12`;
+  
+    const res = await fetch(endpoint);
+    const data = await res.json();
+    setGifResults(data.results);
+  };
+
 
   const refreshAccessToken = async () => {
     try {
@@ -51,7 +69,7 @@ export default function CommentsEmbed() {
         credentials: "include", // Include cookies in the request
       });
 
-      if (!response.ok && response.status !== 401) {
+      if (!response.ok) {
         console.log("Token expired, attempting to refresh...");
         const tokenRefreshed = await refreshAccessToken();
         if (tokenRefreshed) {
@@ -296,13 +314,15 @@ export default function CommentsEmbed() {
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
     console.log("We're handling submit...")
-    let selectedImage: File | null = null;
+    let selectedImage: File | string | null = null;
     let imageIsSpoiler: boolean = false;
     // Check if parentId is null
     if (parentId === null) {
       // Attempt to extract an optional image from the main comment input
       const attachmentMainDiv = document.getElementById("attachment_main");
       const fileInput = attachmentMainDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
+      const gifElement = attachmentMainDiv?.querySelector("img");
+      const gif = gifElement ? gifElement.src : null;
 
       if (fileInput && fileInput.files && fileInput.files.length > 0) {
         selectedImage = fileInput.files[0];
@@ -316,6 +336,16 @@ export default function CommentsEmbed() {
 
         // Optionally, you can handle the image preview or reset the input field here
         console.log("Image attached to the comment:", selectedImage);
+      } else if (gif) {
+        selectedImage = gif;
+
+        const isSpoiler = gifElement?.dataset.spoiler === "true";
+        imageIsSpoiler = isSpoiler || false;
+
+        if (fileInput) fileInput.value = "";
+        setSelectedGif(null);
+
+        console.log("Image attached to the comment:", selectedImage);
       } else {
         console.log("No image found in the main comment input.");
       }
@@ -323,6 +353,8 @@ export default function CommentsEmbed() {
       // Attempt to extract an optional image from the reply comment input
       const attachmentReplyDiv = document.getElementById("attachment_reply");
       const fileInput = attachmentReplyDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
+      const gifElement = attachmentReplyDiv?.querySelector("img");
+      const gif = gifElement ? gifElement.src : null;
 
       if (fileInput && fileInput.files && fileInput.files.length > 0) {
         selectedImage = fileInput.files[0];
@@ -335,6 +367,16 @@ export default function CommentsEmbed() {
         fileInput.value = "";
 
         // Optionally, you can handle the image preview or reset the input field here
+        console.log("Image attached to the comment:", selectedImage);
+      } else if (gif) {
+        selectedImage = gif;
+
+        const isSpoiler = gifElement?.dataset.spoiler === "true";
+        imageIsSpoiler = isSpoiler || false;
+
+        if (fileInput) fileInput.value = "";
+        setSelectedGif(null);
+
         console.log("Image attached to the comment:", selectedImage);
       } else {
         console.log("No image found in the main comment input.");
@@ -351,7 +393,7 @@ export default function CommentsEmbed() {
       id: Date.now(),
       commenter: {
         user_id: userData?.userId || "",
-        user_name: userData?.userName|| "",
+        user_name: userData?.userName || "",
         user_display_name: userData?.userDisplayName || "",
         user_pfp: userData?.userPfp || ""
       },
@@ -365,7 +407,7 @@ export default function CommentsEmbed() {
       parent_comment_id: parentId,
       reply_count: 0,
       relevance: 0,
-      attachment: null,
+      attachment: selectedImage instanceof File ? URL.createObjectURL(selectedImage) : selectedImage,
       attachment_is_spoiler: imageIsSpoiler,
     };
 
@@ -428,7 +470,11 @@ export default function CommentsEmbed() {
         formData.append("commenter_id", userData?.userId || "");
         formData.append("replying_to", parentAuthor || "");
         formData.append("attachment_is_spoiler", String(imageIsSpoiler));
-        if (selectedImage) {
+        if (selectedGif) {
+          if (selectedImage) {
+            formData.append("attachment_tenor", selectedImage);
+          }
+        } else if (selectedImage) {
           formData.append("attachment", selectedImage);
         }
 
@@ -440,7 +486,21 @@ export default function CommentsEmbed() {
 
 
         if (!response.ok) {
-          throw new Error("Failed to submit comment");
+          let error_message: string = "Your comment was not submitted.";
+          try {
+            const data = await response.json();
+            error_message += " " + data.message;
+            newComment.error = error_message;
+            const unixTimestamp = Math.floor(Date.now() / 1000).toString();
+            setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+          } catch {
+            error_message += " Unknown error. Contact support."
+            newComment.error = error_message;
+            const unixTimestamp = Math.floor(Date.now() / 1000).toString();
+            setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+          }
+
+          throw new Error();
         }
 
         const data = await response.json();
@@ -483,6 +543,12 @@ export default function CommentsEmbed() {
   const insertFormat = (format: string, parentId: number | null = null, fileInputRef?: React.RefObject<HTMLInputElement | null>) => {
     if (format === "image" && fileInputRef) {
       fileInputRef.current?.click()
+    } // for images
+
+    if (format === "gif") {
+      setSelectedImage(null);
+      setIsGifPickerOpen(true);
+      fetchGifs(""); // Load trending GIFs initially  
     }
 
     // Find the correct state and setter based on parentId
@@ -583,7 +649,7 @@ export default function CommentsEmbed() {
         setSortBy={handleSortChange}
       />
 
-      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} />
+      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} selectedGif={selectedGif} setSelectedGif={setSelectedGif} isGifPickerOpen={isGifPickerOpen} setIsGifPickerOpen={setIsGifPickerOpen} gifResults={gifResults} setGifResults={setGifResults} selectedImage={selectedImage} setSelectedImage={setSelectedImage} />
 
       {/* Conditional Rendering */}
       {isLoading ? (

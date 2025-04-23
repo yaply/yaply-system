@@ -80,8 +80,8 @@ router.get('/callback', async (req, res) => {
 
     if (existingOAuth) {
       // User already registered, just issue JWT
-      const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user_name, (existingOAuth as any).user_display_name, (existingOAuth as any).user_pfp);
-      const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user_name, (existingOAuth as any).user_display_name, (existingOAuth as any).user_pfp);
+      const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
+      const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
 
       res.cookie('refresh_token', refreshToken, {
         httpOnly: true,
@@ -89,7 +89,7 @@ router.get('/callback', async (req, res) => {
         sameSite: 'strict',
         maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
       });
-  
+
       res.cookie('access_token', accessToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',

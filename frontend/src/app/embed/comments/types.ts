@@ -32,7 +32,8 @@ export interface Comment {
     downvoted?: boolean;
     isHighlighted?: boolean;
     attachment?: string | null;
-    attachmentIsSpoiler?: boolean;
+    attachment_is_spoiler?: boolean;
+    error?: string;
 }
 
 export interface UserData {

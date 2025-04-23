@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
 import { generateAccessToken, generateRefreshToken } from '../token';
-import { uploadToImgBB__oauth } from '../../helper';
+import { uploadToImgBB__link } from '../../helper';
 
 import dotenv from 'dotenv';
 dotenv.config();
@@ -62,7 +62,7 @@ router.post('/', async (req, res) => {
     // it returns a URL. Replace picture with the returned URL
     if (picture) {
       try {
-        const uploadedPictureUrl = await uploadToImgBB__oauth(picture);
+        const uploadedPictureUrl = await uploadToImgBB__link(picture);
         picture = uploadedPictureUrl;
       } catch (uploadError) {
         console.error('[IMAGE UPLOAD ERROR]', uploadError);

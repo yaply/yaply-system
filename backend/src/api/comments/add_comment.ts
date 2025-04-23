@@ -2,7 +2,7 @@ import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
 import multer from 'multer';
-import { uploadToImgBB } from '../helper';
+import { uploadToImgBB, uploadToImgBB__link } from '../helper';
 
 // Set up multer storage (storing files in memory here)
 const storage = multer.memoryStorage();
@@ -17,14 +17,17 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return
     }
 
-    const { comment_section_id, parent_comment_id, commenter_id, comment_content, replying_to, attachment_is_spoiler } = req.body as {
+    const { comment_section_id, parent_comment_id, commenter_id, comment_content, replying_to, attachment_is_spoiler, attachment_tenor } = req.body as {
         comment_section_id: string;
         parent_comment_id?: number;
         commenter_id: string;
         comment_content?: string;
         replying_to?: string;
         attachment_is_spoiler?: string;
+        attachment_tenor?: string;
     };
+
+    console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
 
     const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
 
@@ -51,12 +54,15 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     }
 
     // Validata attachment_is_spoiler
+    let isSpoiler = false;
     try {
-        Boolean(attachment_is_spoiler);
+        isSpoiler = attachment_is_spoiler === "true";
     } catch {
         res.status(400).json({ message: 'Attachment_is_spoiler field must be a string that represents a bool.', status: 'error' });
         return;
     }
+
+    console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
 
     // Validate attachment (if provided)
     if (attachment) {
@@ -80,9 +86,17 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
             return;
         }
     }
+    if (attachment_tenor) {
+        // verify its a tenor gif
+        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.gif$/;
+        if (!tenorRegex.test(attachment_tenor)) {
+            res.status(400).json({ message: 'Invalid Tenor GIF URL', status: 'error' });
+            return;
+        }
+    }
 
     // Ensure that either content or attachment is provided
-    if (!comment_content && !attachment) {
+    if (!comment_content && !attachment && !attachment_tenor) {
         res.status(400).json({ message: 'Comment content or attachment is required', status: 'error' });
         return;
     }
@@ -159,6 +173,8 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         });
 
         uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+    } else if (attachment_tenor) {
+        uploaded_attachment = await uploadToImgBB__link(attachment_tenor);
     }
 
     // Create the comment
@@ -168,7 +184,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
             comment_section_id,
             parent_comment_id: Number(parent_comment_id) || null,
             attachment: uploaded_attachment,
-            attachment_is_spoiler: Boolean(attachment_is_spoiler),
+            attachment_is_spoiler: isSpoiler,
             nested_level,
             nested_level_2_comment_id: nested_level_2_comment_id?.toString() ?? "",
 

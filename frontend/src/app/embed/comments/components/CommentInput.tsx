@@ -3,6 +3,7 @@ import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
 import { motion } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
+import GifPicker from "./GifPicker";
 
 interface CommentInputProps {
     onSubmit: (
@@ -15,15 +16,22 @@ interface CommentInputProps {
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
     hasAttachmentMainComment: boolean;
+    selectedGif: string | null;
+    setSelectedGif: (value: string | null) => void;
+    isGifPickerOpen: boolean;
+    setIsGifPickerOpen: (value: boolean) => void;
+    gifResults: any[];
+    setGifResults: (value: any[]) => void;
+    selectedImage: File | null;
+    setSelectedImage: (value: File | null) => void;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-    const [selectedImage, setSelectedImage] = useState<File | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const removeImage = () => {
@@ -36,31 +44,45 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         }
       };
 
-      const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
-        e.stopPropagation();
-        setIsSpoilerActive(prev => !prev);
-        if (fileInputRef.current) {
-            fileInputRef.current.dataset.spoiler = (!isSpoilerActive).toString();
+    const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.stopPropagation();
+      setIsSpoilerActive(prev => !prev);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.dataset.spoiler = (!isSpoilerActive).toString();
+      }
+
+      if (selectedGif) {
+        const gifElement = document.querySelector(`img[src="${selectedGif}"]`);
+        if (gifElement) {
+          (gifElement as HTMLImageElement).dataset.spoiler = (!isSpoilerActive).toString();
         }
+      }
     };
 
-      const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-    
+      
         if (!file.type.startsWith('image/')) {
           alert('Only image files are allowed.');
           return;
         }
-    
+      
         if (file.size > 5 * 1024 * 1024) {
           alert('Image must be under 5MB.');
           return;
         }
-        
+      
+        setSelectedGif(null); // Clear any selected GIF
         setHasAttachmentMainComment(true);
         setSelectedImage(file);
-    };
+      };
+
+      const removeGif = () => {
+        setSelectedGif(null);
+        setHasAttachmentMainComment(false);
+      };
 
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -128,7 +150,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         return;
     }
     // Check if there's content (text or image)
-    if (!newComment.trim() && !selectedImage) return; // Check selectedImage directly
+    if (!newComment.trim() && !selectedImage && !selectedGif) return; // Check selectedImage directly
 
     // Pass attachment data to onSubmit
     onSubmit(
@@ -240,6 +262,35 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                             </div>
                         </div>
                         )}
+                        {selectedGif && (
+                        <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                            <img
+                            src={selectedGif}
+                            alt="Selected GIF"
+                            className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
+                            />
+                            <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
+                                {/* Spoiler Toggle Button */}
+                                <button
+                                    onClick={toggleSpoilerImage}
+                                    type="button"
+                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
+                                >
+                                    {/* Show different icon based on state */}
+                                    {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
+                                </button>
+                                {/* Remove Button */}
+                                <button
+                                    onClick={removeGif}
+                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    title="Remove attachment"
+                                >
+                                    <RiDeleteBinLine size={16} />
+                                </button>
+                            </div>
+                        </div>
+                        )}
                         {/* Hidden File Input */}
                         <input
                             type="file"
@@ -327,6 +378,18 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 </motion.div>
                 </div>
             </div>
+            {isGifPickerOpen && <GifPicker
+  setSelectedGif={setSelectedGif}
+  isGifPickerOpen={isGifPickerOpen}
+  setIsGifPickerOpen={setIsGifPickerOpen}
+  setSelectedImage={setSelectedImage}
+  setHasAttachmentMainComment={setHasAttachmentMainComment}
+  setIsSpoilerActive={setIsSpoilerActive}
+/>}
         </form>
+
+
     );
+
+
       };

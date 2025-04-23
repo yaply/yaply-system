@@ -811,8 +811,26 @@ export const Comment = ({
           }`}
         >
           <div className="flex gap-2 sm:gap-3">
-
             <div className="flex-1 min-w-0">
+            {comment.error ? (
+                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                      />
+                    </svg>
+                    <span>{comment.error}</span>
+                  </div>
+                ) : null}
               <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
               <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
   {comment.commenter?.user_pfp ? (
