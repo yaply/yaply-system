@@ -7,6 +7,7 @@ import { ReplyForm } from "./ReplyForm";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { RiEyeCloseLine } from 'react-icons/ri';
+import Edit from "./Edit"
 
 interface CommentProps {
   comment: CommentType;
@@ -31,6 +32,8 @@ interface CommentProps {
   hasAttachmentMainComment: boolean;
   openImageModal: (imageUrl: string) => void;
   errorWhenSubmitting?: string | null;
+  editingId: number | null;
+  setEditingId: (value: number | null) => void;
 }
 
 export const Comment = ({
@@ -56,6 +59,8 @@ export const Comment = ({
   hasAttachmentMainComment,
   openImageModal,
   errorWhenSubmitting,
+  editingId,
+  setEditingId,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -87,7 +92,7 @@ export const Comment = ({
         }
         return [...acc, reply, ...flattenReplies(reply.replies)];
       }, []);
-    };
+    }
 
     return flattenReplies(comment.replies);
   }, [comment.replies, collapsedReplies]);
@@ -667,6 +672,8 @@ export const Comment = ({
                 isNavigating={navigatingReplies}
                 userData={userData}
                 errorWhenSubmitting={errorWhenSubmitting}
+                editingId={editingId}
+                setEditingId={setEditingId}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -716,6 +723,7 @@ export const Comment = ({
             ease: [0.4, 0.0, 0.2, 1], // Smooth easing function
           }}
         >
+          {/* Focused thread header */}
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -726,6 +734,7 @@ export const Comment = ({
             }}
             className="flex items-center gap-2 pb-3 mb-4 border-b border-gray-200"
           >
+            {/* Back button */}
             <button
               onClick={handleBackToComments}
               className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 transition-colors"
@@ -752,7 +761,7 @@ export const Comment = ({
               </span>
             </div>
           </motion.div>
-
+  
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -763,11 +772,10 @@ export const Comment = ({
             }}
             className="px-1"
           >
-            {/* Optional parent context info */}
-
+            {/* Render replies */}
             {renderReplies(focusedThread.replies, focusedThread.level, 10)}
-
-            {/* Add a special case for replying to the parent comment of the focused thread */}
+  
+            {/* Reply form logic */}
             {replyingTo === focusedThread.parentId ? (
               <ReplyForm
                 commentId={focusedThread.parentId}
@@ -812,229 +820,252 @@ export const Comment = ({
             isActive && isKeyboardNavigating ? "comment-active" : ""
           }`}
         >
-          <div className="flex gap-2 sm:gap-3">
-            <div className="flex-1 min-w-0">
-            {comment.error ? (
-                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
-                      />
-                    </svg>
-                    <span>{comment.error}</span>
-                  </div>
-                ) : null}
-              <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-  {comment.commenter?.user_pfp ? (
-    <img 
-      src={comment.commenter.user_pfp} 
-      alt="User Profile" 
-      className="w-full h-full rounded-full object-cover" 
-    />
-  ) : (
-    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-  )}
-</div>
-            <span className="font-semibold text-gray-900 text-sm sm:text-base">
-  {comment.commenter?.user_display_name || 'Anonymous'}
-</span>
-                <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                <span className="text-gray-500 text-xs sm:text-sm">
-                  {timestamp}
-                </span>
-                <button
-                  className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
-                  onClick={() => setIsCollapsed(!isCollapsed)}
-                >
-                  {isCollapsed ? (
-                    <svg
-                      className="w-4 h-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 6v12M6 12h12"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="w-4 h-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M6 12h12"
-                      />
-                    </svg>
-                  )}
-                </button>
-              </div>
-
-              <motion.div
-                initial={false}
-                animate={{
-                  height: isCollapsed ? 0 : "auto",
-                  opacity: isCollapsed ? 0 : 1,
-                }}
-                className="overflow-hidden w-full max-w-full"
-              >
-                    <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
-                    <MarkdownRenderer content={comment.content} />
-                    {/* Render the image if it exists */}
-                    {comment.attachment && (
-                    // Container for image and spoiler overlay
-                    <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
-                      {/* Spoiler Overlay */}
-                      {comment.attachment_is_spoiler && !isSpoilerRevealed && (
-                        <motion.div
-                          initial={{ opacity: 1 }}
-                          animate={{ opacity: isSpoilerRevealed ? 0 : 1 }}
-                          transition={{ duration: 0.3 }}
-                          className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
-                          onClick={(e) => {
-                            e.stopPropagation(); // Prevent image modal click
-                            setIsSpoilerRevealed(true);
-                          }}
-                          style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }} // Disable pointer events when revealed
-                        >
-                          <div className="text-center p-4 flex flex-col items-center">
-                            <RiEyeCloseLine className="text-white w-8 h-8 mb-2" /> {/* Icon */}
-                            <span className="text-white font-semibold text-lg sm:text-xl block">
-                              Spoiler
-                            </span>
-                            <span className="text-gray-300 text-sm sm:text-base mt-1 block">
-                              Click to reveal
-                            </span>
-                          </div>
-                        </motion.div>
-                      )}
-                      {/* Image */}
-                      <img
-                        src={comment.attachment}
-                        alt="Attachment"
-                        className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
-                          comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
-                        } ${
-                          // Add cursor pointer if not spoiler OR if spoiler is revealed
-                          !comment.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
-                        }`}
-                        style={{
-                          objectFit: "contain",
-                        }}
-                        // Allow opening if not spoiler OR if spoiler is revealed
-                        onClick={() => {
-                          if (comment.attachment && (!comment.attachment_is_spoiler || isSpoilerRevealed)) {
-                            openImageModal(comment.attachment);
-                          }
-                        }}
-                      />
-                    </div>
-                    )}
-                    </div>
-                <div className="pl-10">
-                <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
-                <div className="flex items-center gap-0"> {/* Use gap-0 */}
-                    <button
-                      onClick={() => handleVote("up")}
-                      className={`p-1 hover:bg-gray-100 rounded ${
-                      comment.upvoted
-                        ? "text-orange-500"
-                        : "text-gray-400 hover:text-gray-600"
-                      }`}
-                      aria-label="Upvote"
-                    >
+          {/* Only render editing interface if the comment is being edited */}
+          {editingId === comment.id ? (
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)}/>
+          ) : (
+            <motion.div
+            id={id}
+            key="normal-comment"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className={`group border-b border-gray-100 pb-6 last:border-0 ${
+              isActive && isKeyboardNavigating ? "comment-active" : ""
+            }`}
+          >
+            <div className="flex gap-2 sm:gap-3">
+              <div className="flex-1 min-w-0">
+              {comment.error ? (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
                       <svg
-                        className="w-5 h-5"
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                        fill="none"
                         viewBox="0 0 24 24"
-                        fill="currentColor" // <<< Use fill="currentColor"
+                        stroke="currentColor"
                       >
-                        {/* Use the filled arrow path from Reply.tsx */}
-                        <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                        />
                       </svg>
-                    </button>
-                    <span
-                      // Use the exact classes from Reply.tsx for the score
-                      className={`font-medium text-sm w-5 text-center ${
+                      <span>{comment.error}</span>
+                    </div>
+                  ) : null}
+                <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+    {comment.commenter?.user_pfp ? (
+      <img 
+        src={comment.commenter.user_pfp} 
+        alt="User Profile" 
+        className="w-full h-full rounded-full object-cover" 
+      />
+    ) : (
+      <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+    )}
+  </div>
+              <span className="font-semibold text-gray-900 text-sm sm:text-base">
+    {comment.commenter?.user_display_name || 'Anonymous'}
+  </span>
+                  <span className="text-gray-400 text-xs sm:text-sm">•</span>
+                  <span className="text-gray-500 text-xs sm:text-sm">
+                    {timestamp}
+                  </span>
+                  <button
+                    className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
+                    onClick={() => setIsCollapsed(!isCollapsed)}
+                  >
+                    {isCollapsed ? (
+                      <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 6v12M6 12h12"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 12h12"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                </div>
+  
+                <motion.div
+                  initial={false}
+                  animate={{
+                    height: isCollapsed ? 0 : "auto",
+                    opacity: isCollapsed ? 0 : 1,
+                  }}
+                  className="overflow-hidden w-full max-w-full"
+                >
+                      <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                      <MarkdownRenderer content={comment.content} />
+                      {/* Render the image if it exists */}
+                      {comment.attachment && (
+                      // Container for image and spoiler overlay
+                      <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
+                        {/* Spoiler Overlay */}
+                        {comment.attachment_is_spoiler && !isSpoilerRevealed && (
+                          <motion.div
+                            initial={{ opacity: 1 }}
+                            animate={{ opacity: isSpoilerRevealed ? 0 : 1 }}
+                            transition={{ duration: 0.3 }}
+                            className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent image modal click
+                              setIsSpoilerRevealed(true);
+                            }}
+                            style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }} // Disable pointer events when revealed
+                          >
+                            <div className="text-center p-4 flex flex-col items-center">
+                              <RiEyeCloseLine className="text-white w-8 h-8 mb-2" /> {/* Icon */}
+                              <span className="text-white font-semibold text-lg sm:text-xl block">
+                                Spoiler
+                              </span>
+                              <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                                Click to reveal
+                              </span>
+                            </div>
+                          </motion.div>
+                        )}
+                        {/* Image */}
+                        <img
+                          src={comment.attachment}
+                          alt="Attachment"
+                          className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                            comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+                          } ${
+                            // Add cursor pointer if not spoiler OR if spoiler is revealed
+                            !comment.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
+                          }`}
+                          style={{
+                            objectFit: "contain",
+                          }}
+                          // Allow opening if not spoiler OR if spoiler is revealed
+                          onClick={() => {
+                            if (comment.attachment && (!comment.attachment_is_spoiler || isSpoilerRevealed)) {
+                              openImageModal(comment.attachment);
+                            }
+                          }}
+                        />
+                      </div>
+                      )}
+                      </div>
+                  <div className="pl-10">
+                  <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
+                  <div className="flex items-center gap-0"> {/* Use gap-0 */}
+                      <button
+                        onClick={() => handleVote("up")}
+                        className={`p-1 hover:bg-gray-100 rounded ${
                         comment.upvoted
                           ? "text-orange-500"
-                          : comment.downvoted
-                          ? "text-blue-500"
-                          : "text-gray-600"
-                      }`}
-                    >
-                      {comment.relevance} {/* Still use comment.relevance */}
-                    </span>
-                    <button
-                      onClick={() => handleVote("down")}
-                      className={`p-1 hover:bg-gray-100 rounded ${
-                        comment.downvoted
-                          ? "text-blue-500"
                           : "text-gray-400 hover:text-gray-600"
-                      }`}
-                      aria-label="Downvote"
-                    >
-                      <svg
-                        className="w-5 h-5"
-                        viewBox="0 0 24 24"
-                        fill="currentColor" // <<< Use fill="currentColor"
+                        }`}
+                        aria-label="Upvote"
                       >
-                         {/* Use the filled arrow path from Reply.tsx */}
-                        <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
-                      </svg>
+                        <svg
+                          className="w-5 h-5"
+                          viewBox="0 0 24 24"
+                          fill="currentColor" // <<< Use fill="currentColor"
+                        >
+                          {/* Use the filled arrow path from Reply.tsx */}
+                          <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                        </svg>
+                      </button>
+                      <span
+                        // Use the exact classes from Reply.tsx for the score
+                        className={`font-medium text-sm w-5 text-center ${
+                          comment.upvoted
+                            ? "text-orange-500"
+                            : comment.downvoted
+                            ? "text-blue-500"
+                            : "text-gray-600"
+                        }`}
+                      >
+                        {comment.relevance} {/* Still use comment.relevance */}
+                      </span>
+                      <button
+                        onClick={() => handleVote("down")}
+                        className={`p-1 hover:bg-gray-100 rounded ${
+                          comment.downvoted
+                            ? "text-blue-500"
+                            : "text-gray-400 hover:text-gray-600"
+                        }`}
+                        aria-label="Downvote"
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          viewBox="0 0 24 24"
+                          fill="currentColor" // <<< Use fill="currentColor"
+                        >
+                           {/* Use the filled arrow path from Reply.tsx */}
+                          <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
+                        </svg>
+                      </button>
+                    </div>
+                    <button
+                      className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
+                      onClick={() => setReplyingTo(comment.id)}
+                    >
+                      Reply
                     </button>
+                    <CommentActions
+                      commentId={comment.id}
+                      commentObj={comment}
+                      editingId={editingId}
+                      setEditingId={setEditingId}
+                      userData={userData}
+                    />
+                    </div>
                   </div>
-                  <button
-                    className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
-                    onClick={() => setReplyingTo(comment.id)}
-                  >
-                    Reply
-                  </button>
-                  <CommentActions commentId={comment.id} />
-                  </div>
-                </div>
-
-                {/* Replies section */}
-                {comment.replies.length > 0 && (
-                  <div className="mt-4 space-y-4 pl-1 sm:pl-2 pb-4">
-                    {renderReplies(comment.replies, 0)}
-                  </div>
-                )}
-
-                {/* Reply form */}
-                {replyingTo === comment.id && (
-                  <ReplyForm
-                    commentId={comment.id}
-                    onSubmit={(text) => onReplySubmit(text, comment.id)}
-                    onCancel={() => setReplyingTo(null)}
-                    // Wrap insertFormat to ensure parentId is always passed correctly
-                    insertFormat={(format) => insertFormat(format, comment.id)}
-                    userData={userData}
-                  />
-                )}
-              </motion.div>
+  
+                  {/* Replies section */}
+                  {comment.replies.length > 0 && (
+                    <div className="mt-4 space-y-4 pl-1 sm:pl-2 pb-4">
+                      {renderReplies(comment.replies, 0)}
+                    </div>
+                  )}
+  
+                  {/* Reply form */}
+                  {replyingTo === comment.id && (
+                    <ReplyForm
+                      commentId={comment.id}
+                      onSubmit={(text) => onReplySubmit(text, comment.id)}
+                      onCancel={() => setReplyingTo(null)}
+                      // Wrap insertFormat to ensure parentId is always passed correctly
+                      insertFormat={(format) => insertFormat(format, comment.id)}
+                      userData={userData}
+                    />
+                  )}
+                </motion.div>
+              </div>
+              
             </div>
-            
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
+      </motion.div>
       )}
     </AnimatePresence>
-  );
-};
+    );
+  };

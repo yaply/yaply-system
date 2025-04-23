@@ -23,7 +23,9 @@ model Website {
   ownerRelation     Users    @relation(fields: [owner], references: [user_id], onDelete: Cascade)
   cachedActivities  CachedCommentActivity[]
   commentSections   CommentSection[]
+  moderators        Users[]  @relation("WebsiteModerators")
 }
+
 
 model CommentSection {
   id               String   @id @db.Text
@@ -66,6 +68,8 @@ model Comment {
   attachment               String?   @db.Text
   content                  String?   @db.Text
   attachment_is_spoiler    Boolean?  @default(false)
+
+  is_edited                Boolean?  @default(false)
 
   reports                  Reports[]
   auto_flags               AutoFlag[]
@@ -124,6 +128,7 @@ model Users {
   oauths          OAuth[]
   upvoted    Comment[]  @relation("Upvotes")
   downvoted  Comment[]  @relation("Downvotes")
+  moderatedWebsites Website[] @relation("WebsiteModerators") // This line completes the many-to-many
 }
 
 enum Provider {

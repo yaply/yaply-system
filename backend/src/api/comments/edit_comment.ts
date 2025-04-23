@@ -1,0 +1,162 @@
+import { Request, Response, Router } from 'express';
+import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../middleware/authMiddleware';
+import multer from 'multer';
+import { uploadToImgBB, uploadToImgBB__link } from '../helper';
+
+// Set up multer storage (storing files in memory here)
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
+const prisma = new PrismaClient();
+const router = Router();
+
+router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
+    if (!req.user) {
+        res.status(400).json({ message: 'You must be logged in to edit comments.', status: 'error' });
+        return
+    }
+
+    const { comment_section_id, commenter_id, comment_content, attachment_is_spoiler, attachment_tenor, comment_id } = req.body as {
+        comment_section_id: string;
+        commenter_id: string;
+        comment_content?: string;
+        attachment_is_spoiler?: string;
+        attachment_tenor?: string;
+        comment_id?: number;
+    };
+
+    console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
+
+    const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
+
+    // this temporary makes sure the commenter is the author of the post
+    // in the future, mods might also be able to edit comments, so this will need to be changed
+    if (req.user.userId !== commenter_id) {
+        res.status(400).json({ message: 'You may only edit your own messages.', status: 'error' });
+        return;
+    }
+
+    // Validate the input
+    if (!comment_section_id) {
+        res.status(400).json({ message: 'Comment section ID is required', status: 'error' });
+        return;
+    }
+
+    // Check if the comment section exists
+    const commentSection = await prisma.commentSection.findUnique({
+        where: { id: comment_section_id },
+    });
+
+    if (!commentSection) {
+        res.status(404).json({ message: 'Comment section not found', status: 'error' });
+        return;
+    }
+
+    // Validata user
+    if (!commenter_id) {
+        res.status(404).json({ message: 'User ID is required', status: 'error' });
+        return;
+    }
+
+    // Validata attachment_is_spoiler
+    let isSpoiler = false;
+    try {
+        isSpoiler = attachment_is_spoiler === "true";
+    } catch {
+        res.status(400).json({ message: 'Attachment_is_spoiler field must be a string that represents a bool.', status: 'error' });
+        return;
+    }
+
+    // Validate attachment (if provided)
+    if (attachment) {
+        // Check if the file is of type 'Express.Multer.File'
+        if (!attachment || !attachment.mimetype || !attachment.size) {
+            res.status(400).json({ message: 'Invalid file', status: 'error' });
+            return;
+        }
+
+        // Check file type (make sure it's an image)
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']; // Adjust according to your needs
+        if (!allowedTypes.includes(attachment.mimetype)) {
+            res.status(400).json({ message: 'Only image files are allowed (JPEG, PNG, GIF, WebP)', status: 'error' });
+            return;
+        }
+
+        // Check file size
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        if (attachment.size > maxSize) {
+            res.status(400).json({ message: 'File size exceeds the maximum limit of 5MB', status: 'error' });
+            return;
+        }
+    }
+    if (attachment_tenor) {
+        // verify its a tenor gif
+        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.gif$/;
+        if (!tenorRegex.test(attachment_tenor)) {
+            res.status(400).json({ message: 'Invalid Tenor GIF URL', status: 'error' });
+            return;
+        }
+    }
+
+    // Ensure that either content or attachment is provided
+    if (!comment_content && !attachment && !attachment_tenor) {
+        res.status(400).json({ message: 'Comment content or attachment is required', status: 'error' });
+        return;
+    }
+
+    // max comment content length is 1000 chars
+    if (comment_content && comment_content.length > 1000) {
+        res.status(400).json({ message: 'Max comment length is 1000 characters', status: 'error' });
+        return;
+    }
+
+    let uploaded_attachment: string | null = null;
+    if (attachment) {
+        // Convert Express.Multer.File to a File object
+        const file = new File([attachment.buffer], attachment.originalname, {
+            type: attachment.mimetype,
+        });
+
+        uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+    } else if (attachment_tenor) {
+        uploaded_attachment = await uploadToImgBB__link(attachment_tenor);
+    }
+
+    // Ensure comment_id is provided
+    if (comment_id) {
+        res.status(400).json({ message: 'Comment ID is required', status: 'error' });
+        return;
+    }
+
+    const number_comment_id = Number(comment_id);
+
+    // Find the comment by ID
+    const existingComment = await prisma.comment.findUnique({
+        where: { id: number_comment_id },
+    });
+
+    if (!existingComment) {
+        res.status(404).json({ message: 'Comment not found', status: 'error' });
+        return;
+    }
+
+    // Update the comment
+    const updatedComment = await prisma.comment.update({
+        where: { id: number_comment_id },
+        data: {
+            content: comment_content || existingComment.content,
+            attachment: uploaded_attachment || existingComment.attachment,
+            attachment_is_spoiler: isSpoiler !== undefined ? isSpoiler : existingComment.attachment_is_spoiler,
+            is_edited: true,
+        },
+    });
+
+    res.json({
+        message: 'Comment updated successfully',
+        status: 'success',
+        data: updatedComment,
+    });
+});
+
+export default router;

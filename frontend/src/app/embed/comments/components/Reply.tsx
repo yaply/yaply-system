@@ -25,6 +25,8 @@ interface ReplyProps {
   userData: UserData | null;
   openImageModal: (imageUrl: string) => void;
   errorWhenSubmitting?: string | null;
+  editingId: number | null;
+  setEditingId: (value: number | null) => void;
 }
 
 export const Reply = ({
@@ -46,6 +48,8 @@ export const Reply = ({
   userData,
   openImageModal,
   errorWhenSubmitting,
+  editingId,
+  setEditingId,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -385,7 +389,7 @@ export const Reply = ({
               >
                 Reply
               </button>
-              <CommentActions commentId={reply.id} />
+              <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} />
               </div>
             </div>
             {replyingTo === reply.id && (

@@ -1,17 +1,26 @@
 import { motion } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Comment, UserData } from '../types';
 
 interface CommentActionsProps {
     commentId: number;
+    commentObj: Comment;
+    editingId: number | null;
+    setEditingId: (value: number | null) => void;
+    userData: UserData | null;
 }
 
-export const CommentActions = ({ commentId }: CommentActionsProps) => {
+export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData }: CommentActionsProps) => {
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
-    
+
+    const handleEdit = () => {
+        setEditingId(commentId); // Set the commentId as the editingId
+    };
+
     // Calculate position when dropdown opens
     useEffect(() => {
         if (activeDropdown && buttonRef.current) {
@@ -37,11 +46,6 @@ export const CommentActions = ({ commentId }: CommentActionsProps) => {
         };
     }, []);
 
-    // this function is temporary
-    // todo in the future when the script to embed comments is done
-    // instead of copying the yaply link, copy the page link itself and add
-    // &yaplyHighlightComment= + commentId
-    // then pass that onto the script that loads it 
     const copyLink = () => {
         const currentUrl = new URL(window.location.href);
         currentUrl.searchParams.delete('highlight');
@@ -82,6 +86,15 @@ export const CommentActions = ({ commentId }: CommentActionsProps) => {
                     <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" onClick={copyLink}>
                         Share
                     </button>
+                    {/* Only show "Edit" button if the commenter is the logged-in user */}
+                    {userData && commentObj.commenter_id === userData.userId && (
+                        <button 
+                            className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" 
+                            onClick={handleEdit}
+                        >
+                            Edit
+                        </button>
+                    )}
                 </motion.div>,
                 document.body // Render to document.body to avoid clipping
             )}

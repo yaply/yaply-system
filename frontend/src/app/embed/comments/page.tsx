@@ -31,6 +31,8 @@ export default function CommentsEmbed() {
   const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
   const [gifResults, setGifResults] = useState<any[]>([]);
 
+  const [editingId, setEditingId] = useState<number | null>(null);
+
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   const fetchGifs = async (query: string) => {
@@ -698,6 +700,8 @@ export default function CommentsEmbed() {
               setHasAttachmentMainComment={setHasAttachmentMainComment}
               hasAttachmentMainComment={hasAttachmentMainComment}
               errorWhenSubmitting={errorWhenSubmitting}
+              editingId={editingId}
+              setEditingId={setEditingId}
             />
           </motion.div>
         </AnimatePresence>
