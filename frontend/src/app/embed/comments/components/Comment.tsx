@@ -34,6 +34,9 @@ interface CommentProps {
   errorWhenSubmitting?: string | null;
   editingId: number | null;
   setEditingId: (value: number | null) => void;
+  comments: CommentType[];
+  setComments: (value: CommentType[]) => void;
+  setErrorWhenSubmitting: (value: string | null) => void;
 }
 
 export const Comment = ({
@@ -61,6 +64,9 @@ export const Comment = ({
   errorWhenSubmitting,
   editingId,
   setEditingId,
+  comments,
+  setComments,
+  setErrorWhenSubmitting,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -83,6 +89,8 @@ export const Comment = ({
   } | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+  console.log("This is section ID from Comment: " + commentSectionId);
 
   const allVisibleReplies = useMemo(() => {
     const flattenReplies = (replies: CommentType[]): CommentType[] => {
@@ -674,6 +682,10 @@ export const Comment = ({
                 errorWhenSubmitting={errorWhenSubmitting}
                 editingId={editingId}
                 setEditingId={setEditingId}
+                sectionId={commentSectionId}
+                comments={comments}
+                setComments={setComments}
+                setErrorWhenSubmitting={setErrorWhenSubmitting}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -762,6 +774,9 @@ export const Comment = ({
             </div>
           </motion.div>
   
+          {editingId === comment.id ? (
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} />
+          ) : (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -807,6 +822,7 @@ export const Comment = ({
               </div>
             )}
           </motion.div>
+          )}
         </motion.div>
       ) : (
         <motion.div
@@ -822,7 +838,7 @@ export const Comment = ({
         >
           {/* Only render editing interface if the comment is being edited */}
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)}/>
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} />
           ) : (
             <motion.div
             id={id}
@@ -875,6 +891,14 @@ export const Comment = ({
                   <span className="text-gray-500 text-xs sm:text-sm">
                     {timestamp}
                   </span>
+                  {comment.is_edited ? (
+                    <div>
+                      <span className="text-gray-400 text-xs sm:text-sm">•</span>
+                      <span className="text-gray-500 text-xs sm:text-sm pl-2">
+                        Edited
+                      </span>
+                    </div>
+                  ) : null}
                   <button
                     className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
                     onClick={() => setIsCollapsed(!isCollapsed)}

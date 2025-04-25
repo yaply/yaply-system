@@ -142,7 +142,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
 
         while (__temp_nested_level >= 2) {
             __nested_level_2_comment = await prisma.comment.findUnique({
-                where: { id: __parent_comment_id },
+                where: { id: Number(__parent_comment_id) },
                 include: { parentComment: true },  // Include the parentComment relation
             });
             if (__nested_level_2_comment && __nested_level_2_comment.parentComment) {
@@ -156,7 +156,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
                 nested_level_2_comment_id = __nested_level_2_comment?.id.toString(); // Store the ID of the comment at level 2
                 __nested_level_2_comment.reply_count = __nested_level_2_comment.reply_count + 1; // Increment the reply count
                 await prisma.comment.update({
-                    where: { id: __nested_level_2_comment.id },
+                    where: { id: Number(__nested_level_2_comment.id) },
                     data: { reply_count: __nested_level_2_comment.reply_count },
                 });
                 break;

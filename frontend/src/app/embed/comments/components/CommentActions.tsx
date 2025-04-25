@@ -58,6 +58,12 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         });
     };
 
+    console.log("=============================");
+    console.log(userData?.userId);
+    console.log(commentObj.commenter_id);
+    console.log(commentObj.content);
+    console.log(userData?.userId === commentObj.commenter_id);
+
     return (
         <div className="comment-actions">
             <button 

@@ -34,6 +34,7 @@ export interface Comment {
     attachment?: string | null;
     attachment_is_spoiler?: boolean;
     error?: string;
+    is_edited: boolean;
 }
 
 export interface UserData {

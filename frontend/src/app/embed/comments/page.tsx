@@ -416,6 +416,7 @@ export default function CommentsEmbed() {
       relevance: 0,
       attachment: selectedImage instanceof File ? URL.createObjectURL(selectedImage) : selectedImage,
       attachment_is_spoiler: imageIsSpoiler,
+      is_edited: false,
     };
 
     if (parentId) {
@@ -525,6 +526,7 @@ export default function CommentsEmbed() {
                   ...c,
                   id: data.data.id, // Replace with the actual ID from the response
                   attachment: data.data.attachment,
+                  commenter_id: data.data.commenter_id,
                 };
               }
 
@@ -702,6 +704,8 @@ export default function CommentsEmbed() {
               errorWhenSubmitting={errorWhenSubmitting}
               editingId={editingId}
               setEditingId={setEditingId}
+              setComments={setComments}
+              setErrorWhenSubmitting={setErrorWhenSubmitting}
             />
           </motion.div>
         </AnimatePresence>

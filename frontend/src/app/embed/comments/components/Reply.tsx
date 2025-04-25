@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
 import { RiEyeCloseLine } from 'react-icons/ri';
+import Edit from "./Edit";
 
 interface ReplyProps {
   reply: Comment;
@@ -27,6 +28,10 @@ interface ReplyProps {
   errorWhenSubmitting?: string | null;
   editingId: number | null;
   setEditingId: (value: number | null) => void;
+  sectionId: string;
+  comments: Comment[];
+  setComments: (value: Comment[]) => void;
+  setErrorWhenSubmitting: (value: string | null) => void;
 }
 
 export const Reply = ({
@@ -50,9 +55,15 @@ export const Reply = ({
   errorWhenSubmitting,
   editingId,
   setEditingId,
+  sectionId,
+  comments,
+  setComments,
+  setErrorWhenSubmitting,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
+
+  console.log("This is section ID from Reply: " + sectionId)
 
   const react = (
     voteType: "up" | "down",
@@ -152,272 +163,286 @@ export const Reply = ({
   // No more conditional padding logic needed
 
   return (
+
+    
     // Outermost div: No padding/margin. Has border.
     <div id={id} className={containerClassName}>
-      {/* Clickable area to toggle collapse */}
-      <div
-        className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-gray-200 rounded transition-colors"
-        onClick={toggleCollapse}
-        title={isCollapsed ? "Expand thread" : "Collapse thread"}
-      />
+      {editingId === reply.id ? (
+        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} />
+      ) : (
+      <>
+        {/* Clickable area to toggle collapse */}
+        <div
+          className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-gray-200 rounded transition-colors"
+          onClick={toggleCollapse}
+          title={isCollapsed ? "Expand thread" : "Collapse thread"}
+        />
 
-      {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
-      {/* Content starts immediately after the border line (respecting gap) */}
-      <div
-        className={`flex items-start gap-2 sm:gap-3 ${
-          parentLevel <= 3 ? "pl-8" : ""
-        }`}
-      >
-        {/* --- END CHANGE --- */}
+        {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
+        {/* Content starts immediately after the border line (respecting gap) */}
+        <div
+          className={`flex items-start gap-2 sm:gap-3 ${
+            parentLevel <= 3 ? "pl-8" : ""
+          }`}
+        >
+          {/* --- END CHANGE --- */}
 
-        {/* Main content area */}
-        <div className="flex-1 min-w-0">
-        {errorWhenSubmitting ? (
-                  <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
-                      />
-                    </svg>
-                    <span>{errorWhenSubmitting}</span>
-                  </div>
-                ) : null}
-          {/* Header */}
-          {/* Add relative positioning context for the absolute button */}
-          <div className="relative flex items-center gap-1 sm:gap-2 mb-1">
-            {/* Avatar */}
-            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-              {reply.commenter && reply.commenter.user_pfp ? (
-                          <img 
-                              src={reply.commenter.user_pfp} 
-                              alt="User Profile" 
-                              className="w-full h-full rounded-full object-cover" 
-                          />
-                      ) : (
-                          <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-                      )}
-            </div>
-            {/* Name/Timestamp Column */}
-            <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
-              {/* First line: Name and Replying To */}
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {reply.commenter?.user_display_name || 'Anonymous'}
-                </span>
-
-                {reply.replying_to && (
-                  <>
-                    {/* Removed the dot span that was here */}
-                    <span className="text-gray-400 text-xs sm:text-sm">
-                      replying to
-                    </span>
-                    <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
-                      @{reply.replying_to.user_display_name}
-                    </span>
-                  </>
-                )}
+          {/* Main content area */}
+          <div className="flex-1 min-w-0">
+          {errorWhenSubmitting ? (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                        />
+                      </svg>
+                      <span>{errorWhenSubmitting}</span>
+                    </div>
+                  ) : null}
+            {/* Header */}
+            {/* Add relative positioning context for the absolute button */}
+            <div className="relative flex items-center gap-1 sm:gap-2 mb-1">
+              {/* Avatar */}
+              <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                {reply.commenter && reply.commenter.user_pfp ? (
+                            <img 
+                                src={reply.commenter.user_pfp} 
+                                alt="User Profile" 
+                                className="w-full h-full rounded-full object-cover" 
+                            />
+                        ) : (
+                            <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                        )}
               </div>
-
-              {/* Second line: Timestamp */}
-              <span className="text-gray-500 text-xs sm:text-sm mt-0.5">
-                {reply.timestamp || "timestamp"}
-              </span>
-            </div> {/* End of Name/Timestamp Column */}
-
-            {/* Collapse Button - Moved here and positioned absolutely */}
-            <button
-              className="absolute top-1 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Use absolute positioning
-              onClick={toggleCollapse}
-              title={isCollapsed ? "Expand" : "Collapse"}
-            >
-              {isCollapsed ? (
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              )}
-            </button>
-          </div> {/* End of Header */}
-
-          {/* Collapsable area */}
-          <motion.div
-            initial={false}
-            animate={{
-              height: isCollapsed ? 0 : "auto",
-              opacity: isCollapsed ? 0 : 1,
-              marginTop: isCollapsed ? "0px" : "4px",
-            }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="overflow-hidden"
-          >
-            <div className="pl-11.5">
-            {/* Reply Text */}
-            <MarkdownRenderer content={reply.content || ""} />
-            {/* Render the image if it exists */}
-            {reply.attachment && (
-          <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
-            {/* Spoiler Overlay */}
-            {reply.attachment_is_spoiler && !isSpoilerRevealed && ( // Conditionally render based on state
-              <motion.div
-                initial={{ opacity: 1 }}
-                animate={{ opacity: isSpoilerRevealed ? 0 : 1 }} 
-                transition={{ duration: 0.3 }}
-                className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsSpoilerRevealed(true);
-                }}
-                style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }}
-              >
-                <div className="text-center p-4 flex flex-col items-center">
-                  <RiEyeCloseLine className="text-white w-8 h-8 mb-2" />
-                  <span className="text-white font-semibold text-lg sm:text-xl block">
-                    Spoiler
+              {/* Name/Timestamp Column */}
+              <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
+                {/* First line: Name and Replying To */}
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="font-semibold text-gray-900 text-sm sm:text-base">
+                    {reply.commenter?.user_display_name || 'Anonymous'}
                   </span>
-                  <span className="text-gray-300 text-sm sm:text-base mt-1 block">
-                    Click to reveal
-                  </span>
+
+                  {reply.replying_to && (
+                    <>
+                      {/* Removed the dot span that was here */}
+                      <span className="text-gray-400 text-xs sm:text-sm">
+                        replying to
+                      </span>
+                      <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                        @{reply.replying_to.user_display_name}
+                      </span>
+                    </>
+                  )}
                 </div>
-              </motion.div>
-            )}
-            {/* Image */}
-            <img
-                  src={reply.attachment}
-                  alt="Attachment"
-                  className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
-                    reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
-                  } ${
-                    // Add cursor pointer if not spoiler OR if spoiler is revealed
-                    !reply.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
-                  }`}
-                  style={{
-                    objectFit: "contain",
-                  }}
-                  // Allow opening if not spoiler OR if spoiler is revealed
-                  onClick={() => {
-                    if (reply.attachment && (!reply.attachment_is_spoiler || isSpoilerRevealed)) {
-                      openImageModal(reply.attachment);
-                    }
-                  }}
-                />
-          </div>
-        )}
-      </div>
-            <div className="pl-9">
-            {/* Actions */}
-            <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
-              {/* Voting */}
-              <div className="flex items-center gap-0">
-                <button
-                  onClick={() => handleVote("up")}
-                  className={`p-1 hover:bg-gray-100 rounded ${
-                    reply.upvoted
-                      ? "text-orange-500"
-                      : "text-gray-400 hover:text-gray-600"
-                  }`}
-                  aria-label="Upvote"
-                >
-                  <svg
-                    className="w-5 h-5"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
-                  </svg>
-                </button>
-                <span
-                  className={`font-medium text-sm w-5 text-center ${
-                    reply.upvoted
-                      ? "text-orange-500"
-                      : reply.downvoted
-                      ? "text-blue-500"
-                      : "text-gray-600"
-                  }`}
-                >
-                  {reply.relevance}
+
+                {/* Second line: Timestamp */}
+                <span className="text-gray-500 text-xs sm:text-sm mt-0.5">
+                  {reply.timestamp || "timestamp"}
                 </span>
-                <button
-                  onClick={() => handleVote("down")}
-                  className={`p-1 hover:bg-gray-100 rounded ${
-                    reply.downvoted
-                      ? "text-blue-500"
-                      : "text-gray-400 hover:text-gray-600"
-                  }`}
-                  aria-label="Downvote"
-                >
-                  <svg
-                    className="w-5 h-5"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
-                  </svg>
-                </button>
-              </div>
-              {/* Reply/Share */}
+                {reply.is_edited ? (
+                    <div>
+                      <span className="text-gray-500 text-xs sm:text-sm">
+                        Edited
+                      </span>
+                    </div>
+                  ) : null}
+              </div> {/* End of Name/Timestamp Column */}
+
+              {/* Collapse Button - Moved here and positioned absolutely */}
               <button
-                className="text-gray-500 hover:text-blue-600 transition-colors font-medium"
-                onClick={() => setReplyingTo(reply.id)}
+                className="absolute top-1 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Use absolute positioning
+                onClick={toggleCollapse}
+                title={isCollapsed ? "Expand" : "Collapse"}
               >
-                Reply
+                {isCollapsed ? (
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                )}
               </button>
-              <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} />
-              </div>
-            </div>
-            {replyingTo === reply.id && (
-              <div className={`mt-4`}>
-                <ReplyForm
-                  commentId={reply.id}
-                  onSubmit={(text) => onReplySubmit(text, reply.id)}
-                  onCancel={() => setReplyingTo(null)}
-                  insertFormat={insertFormat}
-                  userData={userData}
-                />
-              </div>
-            )}
+            </div> {/* End of Header */}
 
-            {/* Nested Replies */}
-            {!isCollapsed &&
-              reply.replies &&
-              reply.replies.length > 0 &&
-              renderReplies && (
-                <div className="mt-4">
-                  {/* Still need to pass level + 1 for recursive logic */}
-                  {renderReplies(reply.replies, parentLevel + 1)}
+            {/* Collapsable area */}
+            <motion.div
+              initial={false}
+              animate={{
+                height: isCollapsed ? 0 : "auto",
+                opacity: isCollapsed ? 0 : 1,
+                marginTop: isCollapsed ? "0px" : "4px",
+              }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="overflow-hidden"
+            >
+              <div className="pl-11.5">
+              {/* Reply Text */}
+              <MarkdownRenderer content={reply.content || ""} />
+              {/* Render the image if it exists */}
+              {reply.attachment && (
+            <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
+              {/* Spoiler Overlay */}
+              {reply.attachment_is_spoiler && !isSpoilerRevealed && ( // Conditionally render based on state
+                <motion.div
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: isSpoilerRevealed ? 0 : 1 }} 
+                  transition={{ duration: 0.3 }}
+                  className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsSpoilerRevealed(true);
+                  }}
+                  style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }}
+                >
+                  <div className="text-center p-4 flex flex-col items-center">
+                    <RiEyeCloseLine className="text-white w-8 h-8 mb-2" />
+                    <span className="text-white font-semibold text-lg sm:text-xl block">
+                      Spoiler
+                    </span>
+                    <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                      Click to reveal
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+              {/* Image */}
+              <img
+                    src={reply.attachment}
+                    alt="Attachment"
+                    className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                      reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+                    } ${
+                      // Add cursor pointer if not spoiler OR if spoiler is revealed
+                      !reply.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
+                    }`}
+                    style={{
+                      objectFit: "contain",
+                    }}
+                    // Allow opening if not spoiler OR if spoiler is revealed
+                    onClick={() => {
+                      if (reply.attachment && (!reply.attachment_is_spoiler || isSpoilerRevealed)) {
+                        openImageModal(reply.attachment);
+                      }
+                    }}
+                  />
+            </div>
+          )}
+        </div>
+              <div className="pl-9">
+              {/* Actions */}
+              <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
+                {/* Voting */}
+                <div className="flex items-center gap-0">
+                  <button
+                    onClick={() => handleVote("up")}
+                    className={`p-1 hover:bg-gray-100 rounded ${
+                      reply.upvoted
+                        ? "text-orange-500"
+                        : "text-gray-400 hover:text-gray-600"
+                    }`}
+                    aria-label="Upvote"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                    </svg>
+                  </button>
+                  <span
+                    className={`font-medium text-sm w-5 text-center ${
+                      reply.upvoted
+                        ? "text-orange-500"
+                        : reply.downvoted
+                        ? "text-blue-500"
+                        : "text-gray-600"
+                    }`}
+                  >
+                    {reply.relevance}
+                  </span>
+                  <button
+                    onClick={() => handleVote("down")}
+                    className={`p-1 hover:bg-gray-100 rounded ${
+                      reply.downvoted
+                        ? "text-blue-500"
+                        : "text-gray-400 hover:text-gray-600"
+                    }`}
+                    aria-label="Downvote"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
+                    </svg>
+                  </button>
+                </div>
+                {/* Reply/Share */}
+                <button
+                  className="text-gray-500 hover:text-blue-600 transition-colors font-medium"
+                  onClick={() => setReplyingTo(reply.id)}
+                >
+                  Reply
+                </button>
+                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} />
+                </div>
+              </div>
+              {replyingTo === reply.id && (
+                <div className={`mt-4`}>
+                  <ReplyForm
+                    commentId={reply.id}
+                    onSubmit={(text) => onReplySubmit(text, reply.id)}
+                    onCancel={() => setReplyingTo(null)}
+                    insertFormat={insertFormat}
+                    userData={userData}
+                  />
                 </div>
               )}
-          </motion.div>
-        </div>
-      </div>
 
+              {/* Nested Replies */}
+              {!isCollapsed &&
+                reply.replies &&
+                reply.replies.length > 0 &&
+                renderReplies && (
+                  <div className="mt-4">
+                    {/* Still need to pass level + 1 for recursive logic */}
+                    {renderReplies(reply.replies, parentLevel + 1)}
+                  </div>
+                )}
+            </motion.div>
+          </div>
+        </div>
+      </>
+      )}
       {/* Reply Form */}
       {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
 

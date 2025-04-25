@@ -26,6 +26,13 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         comment_id?: number;
     };
 
+    console.log(comment_section_id);
+    console.log(commenter_id);
+    console.log(comment_content);
+    console.log(attachment_is_spoiler);
+    console.log(attachment_tenor);
+    console.log(comment_id);
+
     console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
 
     const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
@@ -91,10 +98,12 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         }
     }
     if (attachment_tenor) {
-        // verify its a tenor gif
+        // verify it's either a Tenor GIF or an i.ibb.co GIF
         const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.gif$/;
-        if (!tenorRegex.test(attachment_tenor)) {
-            res.status(400).json({ message: 'Invalid Tenor GIF URL', status: 'error' });
+        const ibbRegex = /^https:\/\/i\.ibb\.co\/.+$/;
+
+        if (!tenorRegex.test(attachment_tenor) && !ibbRegex.test(attachment_tenor)) {
+            res.status(400).json({ message: 'Invalid GIF URL. Only Tenor or i.ibb.co GIFs are allowed.', status: 'error' });
             return;
         }
     }
@@ -124,12 +133,14 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     }
 
     // Ensure comment_id is provided
-    if (comment_id) {
+    console.log("This is comment_id: " + comment_id)
+    if (!comment_id) {
         res.status(400).json({ message: 'Comment ID is required', status: 'error' });
         return;
     }
 
     const number_comment_id = Number(comment_id);
+    console.log(number_comment_id);
 
     // Find the comment by ID
     const existingComment = await prisma.comment.findUnique({
@@ -145,9 +156,9 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     const updatedComment = await prisma.comment.update({
         where: { id: number_comment_id },
         data: {
-            content: comment_content || existingComment.content,
-            attachment: uploaded_attachment || existingComment.attachment,
-            attachment_is_spoiler: isSpoiler !== undefined ? isSpoiler : existingComment.attachment_is_spoiler,
+            content: comment_content || null,
+            attachment: uploaded_attachment || null,
+            attachment_is_spoiler: isSpoiler !== undefined ? isSpoiler : false,
             is_edited: true,
         },
     });

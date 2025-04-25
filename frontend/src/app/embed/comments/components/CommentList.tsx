@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'; 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Comment as CommentType, UserData } from '../types';
-import { Comment } from '../components/Comment';
+import type { Comment as CommentType, UserData } from '../types';
+import { Comment as CommentComponent } from '../components/Comment';
 import { CommentFooter } from './CommentFooter';
 import { ImageModal } from './ImageModal';
 
@@ -21,6 +21,8 @@ interface CommentListProps {
     errorWhenSubmitting?: string | null;
     editingId: number | null;
     setEditingId: (value: number | null) => void;
+    setComments: (value: CommentType[]) => void;
+    setErrorWhenSubmitting: (value: string | null) => void;
 }
 
 function CommentList({ 
@@ -39,6 +41,8 @@ function CommentList({
     errorWhenSubmitting,
     editingId,
     setEditingId,
+    setComments,
+    setErrorWhenSubmitting
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -196,7 +200,7 @@ function CommentList({
                                 exit="exit"
                                 className={isSortTransitioning ? "comment-sort-transition" : ""}
                             >
-                                <Comment
+                                <CommentComponent
                                     key={comment.id}
                                     id={`comment-${idx}`}
                                     comment={comment}
@@ -221,6 +225,9 @@ function CommentList({
                                     errorWhenSubmitting={errorWhenSubmitting}
                                     editingId={editingId}
                                     setEditingId={setEditingId}
+                                    comments={comments}
+                                    setComments={setComments}
+                                    setErrorWhenSubmitting={setErrorWhenSubmitting}
                                 />
                             </motion.div>
                         ))
