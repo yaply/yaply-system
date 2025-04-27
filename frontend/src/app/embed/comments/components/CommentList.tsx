@@ -23,6 +23,8 @@ interface CommentListProps {
     setEditingId: (value: number | null) => void;
     setComments: (value: CommentType[]) => void;
     setErrorWhenSubmitting: (value: string | null) => void;
+    whichErrorComment: number | null;
+    setWhichErrorComment: (value: number | null) => void;
 }
 
 function CommentList({ 
@@ -42,7 +44,9 @@ function CommentList({
     editingId,
     setEditingId,
     setComments,
-    setErrorWhenSubmitting
+    setErrorWhenSubmitting,
+    whichErrorComment,
+    setWhichErrorComment
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -228,6 +232,8 @@ function CommentList({
                                     comments={comments}
                                     setComments={setComments}
                                     setErrorWhenSubmitting={setErrorWhenSubmitting}
+                                    whichCommentError={whichErrorComment}
+                                    setWhichCommentError={setWhichErrorComment}
                                 />
                             </motion.div>
                         ))

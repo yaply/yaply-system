@@ -1,12 +1,13 @@
 export interface Comment {
     id: number;
     commenter: {
-        user_id: string,
-        user_name: string,
-        user_display_name: string,
-        user_pfp: string
+        user_id: string | null,
+        user_name: string | null,
+        user_display_name: string | null,
+        user_pfp: string | null
     }
-    content: string;
+    comment_section_id: string;
+    content: string | null;
     timestamp: string;
     upvotes: number;
     downvotes: number;
@@ -17,10 +18,10 @@ export interface Comment {
     reply_count: number;
     mentions?: string[];
     replying_to?: {
-        user_id: string,
-        user_display_name: string
+        user_id: string | null,
+        user_display_name: string | null
     }
-    commenter_id?: string;
+    commenter_id?: string | null;
     relevance: number;
     upvoters?: {
         user_id: string;
@@ -35,6 +36,7 @@ export interface Comment {
     attachment_is_spoiler?: boolean;
     error?: string;
     is_edited: boolean;
+    is_deleted: boolean;
 }
 
 export interface UserData {

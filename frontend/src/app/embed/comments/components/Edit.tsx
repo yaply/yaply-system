@@ -13,6 +13,8 @@ interface EditProps {
     comments: CommentType[];
     setComments: (value: CommentType[]) => void;
     setErrorWhenSubmitting: (value: string | null) => void;
+    whichCommentError: number | null;
+    setWhichCommentError: (value: number | null) => void;
 }
 
 const Edit: React.FC<EditProps> = ({
@@ -24,6 +26,8 @@ const Edit: React.FC<EditProps> = ({
     comments,
     setComments,
     setErrorWhenSubmitting,
+    whichCommentError,
+    setWhichCommentError,
 }) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [editText, setEditText] = useState('');
@@ -273,6 +277,7 @@ const Edit: React.FC<EditProps> = ({
                 }
                 const unixTimestamp = Math.floor(Date.now() / 1000).toString();
                 setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+                setWhichCommentError(commentObj?.id || null);
               } catch {
                 error_message += " Unknown error. Contact support."
                 if (commentObj) {
@@ -280,6 +285,7 @@ const Edit: React.FC<EditProps> = ({
                 }
                 const unixTimestamp = Math.floor(Date.now() / 1000).toString();
                 setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+                setWhichCommentError(commentObj?.id || null);
               }
     
               throw new Error();

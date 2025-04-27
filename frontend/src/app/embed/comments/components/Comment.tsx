@@ -8,6 +8,7 @@ import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { RiEyeCloseLine } from 'react-icons/ri';
 import Edit from "./Edit"
+import { ToastContainer, toast, Bounce } from 'react-toastify';
 
 interface CommentProps {
   comment: CommentType;
@@ -37,6 +38,8 @@ interface CommentProps {
   comments: CommentType[];
   setComments: (value: CommentType[]) => void;
   setErrorWhenSubmitting: (value: string | null) => void;
+  whichCommentError: number | null;
+  setWhichCommentError: (value: number | null) => void;
 }
 
 export const Comment = ({
@@ -67,6 +70,8 @@ export const Comment = ({
   comments,
   setComments,
   setErrorWhenSubmitting,
+  whichCommentError,
+  setWhichCommentError,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -91,6 +96,20 @@ export const Comment = ({
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   console.log("This is section ID from Comment: " + commentSectionId);
+
+  if (comment.error) {
+    toast.error('Error with comment: ' + comment.error, {
+      position: "bottom-right",
+      autoClose: 5000,
+      hideProgressBar: false,
+      closeOnClick: false,
+      pauseOnHover: true,
+      draggable: true,
+      progress: undefined,
+      theme: "light",
+      transition: Bounce,
+      });
+  }
 
   const allVisibleReplies = useMemo(() => {
     const flattenReplies = (replies: CommentType[]): CommentType[] => {
@@ -686,6 +705,8 @@ export const Comment = ({
                 comments={comments}
                 setComments={setComments}
                 setErrorWhenSubmitting={setErrorWhenSubmitting}
+                setWhichCommentError={setWhichCommentError}
+                whichCommentError={whichCommentError}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -775,7 +796,7 @@ export const Comment = ({
           </motion.div>
   
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} />
           ) : (
           <motion.div
             initial={{ opacity: 0 }}
@@ -838,7 +859,7 @@ export const Comment = ({
         >
           {/* Only render editing interface if the comment is being edited */}
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} />
           ) : (
             <motion.div
             id={id}
@@ -854,23 +875,19 @@ export const Comment = ({
             <div className="flex gap-2 sm:gap-3">
               <div className="flex-1 min-w-0">
               {comment.error ? (
-                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
-                        />
-                      </svg>
-                      <span>{comment.error}</span>
-                    </div>
+                  <ToastContainer
+                    position="bottom-right"
+                    autoClose={5000}
+                    hideProgressBar={false}
+                    newestOnTop={false}
+                    closeOnClick={false}
+                    rtl={false}
+                    pauseOnFocusLoss
+                    draggable
+                    pauseOnHover
+                    theme="light"
+                    transition={Bounce}
+                  />
                   ) : null}
                 <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
@@ -944,7 +961,13 @@ export const Comment = ({
                   className="overflow-hidden w-full max-w-full"
                 >
                       <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
-                      <MarkdownRenderer content={comment.content} />
+                      {comment.content ? (
+                        <MarkdownRenderer content={comment.content} />
+                        ) : (
+                        <div className="text-red-400 italic pb-2">
+                          This comment has been deleted.
+                        </div>
+                        )}
                       {/* Render the image if it exists */}
                       {comment.attachment && (
                       // Container for image and spoiler overlay
@@ -1060,6 +1083,8 @@ export const Comment = ({
                       editingId={editingId}
                       setEditingId={setEditingId}
                       userData={userData}
+                      setComments={setComments}
+                      comments={comments}
                     />
                     </div>
                   </div>

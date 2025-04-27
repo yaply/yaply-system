@@ -32,6 +32,8 @@ interface ReplyProps {
   comments: Comment[];
   setComments: (value: Comment[]) => void;
   setErrorWhenSubmitting: (value: string | null) => void;
+  whichCommentError: number | null;
+  setWhichCommentError: (value: number | null) => void;
 }
 
 export const Reply = ({
@@ -59,6 +61,8 @@ export const Reply = ({
   comments,
   setComments,
   setErrorWhenSubmitting,
+  whichCommentError,
+  setWhichCommentError,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -168,7 +172,7 @@ export const Reply = ({
     // Outermost div: No padding/margin. Has border.
     <div id={id} className={containerClassName}>
       {editingId === reply.id ? (
-        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} />
+        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError}/>
       ) : (
       <>
         {/* Clickable area to toggle collapse */}
@@ -189,7 +193,7 @@ export const Reply = ({
 
           {/* Main content area */}
           <div className="flex-1 min-w-0">
-          {errorWhenSubmitting ? (
+          {errorWhenSubmitting && Number(reply.id) === whichCommentError ? (
                     <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -231,17 +235,26 @@ export const Reply = ({
                     {reply.commenter?.user_display_name || 'Anonymous'}
                   </span>
 
-                  {reply.replying_to && (
+                    {reply.replying_to ? (
                     <>
                       {/* Removed the dot span that was here */}
                       <span className="text-gray-400 text-xs sm:text-sm">
-                        replying to
+                      replying to
                       </span>
                       <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
-                        @{reply.replying_to.user_display_name}
+                      @{reply.replying_to.user_display_name}
                       </span>
                     </>
-                  )}
+                    ) : (
+                    <>
+                      <span className="text-gray-400 text-xs sm:text-sm">
+                      replying to
+                      </span>
+                      <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                      @Anonymous
+                      </span>
+                    </>
+                    )}
                 </div>
 
                 {/* Second line: Timestamp */}
@@ -304,7 +317,13 @@ export const Reply = ({
             >
               <div className="pl-11.5">
               {/* Reply Text */}
-              <MarkdownRenderer content={reply.content || ""} />
+              {reply.content ? (
+                        <MarkdownRenderer content={reply.content} />
+                        ) : (
+                        <div className="text-red-400 italic pb-2">
+                          This comment has been deleted.
+                        </div>
+                        )}
               {/* Render the image if it exists */}
               {reply.attachment && (
             <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
@@ -413,7 +432,7 @@ export const Reply = ({
                 >
                   Reply
                 </button>
-                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} />
+                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} />
                 </div>
               </div>
               {replyingTo === reply.id && (

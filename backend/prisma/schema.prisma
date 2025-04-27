@@ -70,6 +70,7 @@ model Comment {
   attachment_is_spoiler    Boolean?  @default(false)
 
   is_edited                Boolean?  @default(false)
+  is_deleted               Boolean?  @default(false)
 
   reports                  Reports[]
   auto_flags               AutoFlag[]

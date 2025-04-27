@@ -152,6 +152,11 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return;
     }
 
+    if (existingComment.is_deleted) {
+        res.status(400).json({ message: 'Comment is deleted and cannot be edited', status: 'error' });
+        return;
+    }
+
     // Update the comment
     const updatedComment = await prisma.comment.update({
         where: { id: number_comment_id },

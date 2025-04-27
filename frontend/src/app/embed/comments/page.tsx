@@ -25,6 +25,7 @@ export default function CommentsEmbed() {
   const [highlightedCommentObj, setHighlightedCommentObj] = useState<CommentType | null>(null);
   const [hasAttachmentMainComment, setHasAttachmentMainComment] = useState<boolean>(false);
   const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(null);
+  const [whichCommentError, setWhichCommentError] = useState<number | null>(null);
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -417,6 +418,8 @@ export default function CommentsEmbed() {
       attachment: selectedImage instanceof File ? URL.createObjectURL(selectedImage) : selectedImage,
       attachment_is_spoiler: imageIsSpoiler,
       is_edited: false,
+      comment_section_id: decoded_comment_section_id,
+      is_deleted: false,
     };
 
     if (parentId) {
@@ -430,12 +433,12 @@ export default function CommentsEmbed() {
                 parent_comment_id: c.id,
                 level: (c.level || 0) + 1,
                 replying_to: {
-                  user_id: c.commenter.user_id,
-                  user_display_name: c.commenter.user_display_name
+                  user_id: c.commenter?.user_id || null,
+                  user_display_name: c.commenter?.user_display_name || null,
                 }
               };
 
-              parentAuthor = newReply.replying_to?.user_id;
+              parentAuthor = newReply.replying_to?.user_id || undefined;
 
               return {
                 ...c,
@@ -501,12 +504,14 @@ export default function CommentsEmbed() {
             newComment.error = error_message;
             const unixTimestamp = Math.floor(Date.now() / 1000).toString();
             setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+            setWhichCommentError(newComment.id);
             console.log(newComment.error);
           } catch {
             error_message += " Unknown error. Contact support."
             newComment.error = error_message;
             const unixTimestamp = Math.floor(Date.now() / 1000).toString();
             setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+            setWhichCommentError(newComment.id);
             console.log(newComment.error);
           }
 
@@ -706,6 +711,8 @@ export default function CommentsEmbed() {
               setEditingId={setEditingId}
               setComments={setComments}
               setErrorWhenSubmitting={setErrorWhenSubmitting}
+              whichErrorComment={whichCommentError}
+              setWhichErrorComment={setWhichCommentError}
             />
           </motion.div>
         </AnimatePresence>

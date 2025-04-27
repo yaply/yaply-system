@@ -81,7 +81,7 @@ export const CommentPreview = ({
                 className="overflow-hidden w-full max-w-full"
               >
                   <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
-                  <MarkdownRenderer content={comment.content} />
+                  <MarkdownRenderer content={comment.content || ""} />
                     {/* Render the image if it exists */}
                     {comment.attachment && (
                       <div className="mt-4 pb-2 relative">

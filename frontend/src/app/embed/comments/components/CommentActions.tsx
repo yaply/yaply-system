@@ -3,23 +3,117 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Comment, UserData } from '../types';
 
+import { ToastContainer, toast, Bounce } from 'react-toastify';
+
 interface CommentActionsProps {
     commentId: number;
     commentObj: Comment;
     editingId: number | null;
     setEditingId: (value: number | null) => void;
     userData: UserData | null;
+    setComments: (value: Comment[]) => void;
+    comments: Comment[];
 }
 
-export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData }: CommentActionsProps) => {
+export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments }: CommentActionsProps) => {
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
 
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
     const handleEdit = () => {
         setEditingId(commentId); // Set the commentId as the editingId
     };
+
+    const handleDelete = async () => {
+        // Modify the commentObj to reflect deletion
+        commentObj = {
+            ...commentObj,
+            is_deleted: true,
+            content: null,
+            attachment: null,
+            is_edited: false,
+            commenter_id: null,
+            commenter: {
+                user_id: null,
+                user_name: null,
+                user_display_name: null,
+                user_pfp: null,
+            },
+        };
+
+        if (commentObj.level <= 2) {
+            setComments(comments.map((comment: Comment) => {
+                console.log(comment.id, commentObj.id);
+                if (comment.id === commentObj.id) {
+                return commentObj; // Update the specific comment
+                }
+                if (comment.replies.length > 0) {
+                // Perform a recursive check for replies
+                const updatedReplies = comment.replies.map((reply: Comment) => {
+                    if (reply.id === commentObj.id) {
+                    return commentObj; // Update the specific reply
+                    }
+                    if (reply.replies.length > 0) {
+                    // Recursive call for nested replies
+                    return {
+                        ...reply,
+                        replies: reply.replies.map((nestedReply: Comment) => {
+                        if (nestedReply.id === commentObj.id) {
+                            return commentObj; // Update the nested reply
+                        }
+                        return nestedReply; // Return other nested replies unchanged
+                        }),
+                    };
+                    }
+                    return reply; // Return other replies unchanged
+                });
+                return {
+                    ...comment,
+                    replies: updatedReplies, // Update the replies array
+                };
+                }
+                return comment; // Return other comments unchanged
+            }));
+        };
+
+        toast.success('Comment deleted succesfully! You may need to refresh to see changes.', {
+            position: "bottom-right",
+            autoClose: 5000,
+            hideProgressBar: false,
+            closeOnClick: false,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: "light",
+            transition: Bounce,
+            });
+
+        // Send a request to delete the comment
+        try {
+            const response = await fetch(`${backendUrl}/api/comments/delete_comment`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+                comment_id: commentObj.id,
+                comment_section_id: commentObj.comment_section_id,
+                commenter_id: userData?.userId,
+            }),
+            });
+
+            if (!response.ok) {
+            throw new Error('Failed to delete the comment');
+            }
+        } catch (error) {
+            console.error('Error deleting comment:', error);
+        }
+    }
+
 
     // Calculate position when dropdown opens
     useEffect(() => {
@@ -86,24 +180,46 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                         left: `${dropdownPosition.left}px`,
                     }}
                 >
-                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full">
                         Report
                     </button>
-                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" onClick={copyLink}>
+                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full" onClick={copyLink}>
                         Share
                     </button>
                     {/* Only show "Edit" button if the commenter is the logged-in user */}
                     {userData && commentObj.commenter_id === userData.userId && (
                         <button 
-                            className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50" 
+                            className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full" 
                             onClick={handleEdit}
                         >
                             Edit
                         </button>
                     )}
+                    {userData && commentObj.commenter_id === userData.userId && (
+                        <button 
+                            className="block text-left px-4 py-2 text-sm text-red-700 hover:bg-gray-50 w-full" 
+                            onClick={handleDelete}
+                        >
+                            Delete
+                        </button>
+                    )}
                 </motion.div>,
                 document.body // Render to document.body to avoid clipping
             )}
+
+            <ToastContainer
+                position="bottom-right"
+                autoClose={5000}
+                hideProgressBar={false}
+                newestOnTop={false}
+                closeOnClick={false}
+                rtl={false}
+                pauseOnFocusLoss
+                draggable
+                pauseOnHover
+                theme="light"
+                transition={Bounce}
+            />
         </div>
     );
 };
