@@ -19,7 +19,7 @@ router.post('/', async (req: Request, res: Response) => {
   if (!email || !password) {
     res.status(400).json({ message: 'Email and password are required.' });
     return;
-}
+  }
 
   try {
     const user = await prisma.users.findUnique({ where: { user_email: email } });
@@ -49,7 +49,7 @@ router.post('/', async (req: Request, res: Response) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 60 * 60 * 1000 // 1 hour
+      maxAge: 6 * 60 * 60 * 1000 // 6 hours
     });
 
     res.status(200).json({

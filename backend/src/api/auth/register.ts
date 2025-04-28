@@ -6,7 +6,7 @@ import { generateAccessToken, generateRefreshToken } from './token';
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', async (req: Request, res: Response) =>{
+router.post('/', async (req: Request, res: Response) => {
   const { email, password, username, displayName } = req.body;
 
   // Basic validation
@@ -89,7 +89,7 @@ router.post('/', async (req: Request, res: Response) =>{
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 60 * 60 * 1000 // 1 hour
+      maxAge: 6 * 60 * 60 * 1000 // 6 hours
     });
 
     res.status(201).json({ message: 'User registered successfully.' });
