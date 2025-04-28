@@ -34,6 +34,7 @@ interface ReplyProps {
   setErrorWhenSubmitting: (value: string | null) => void;
   whichCommentError: number | null;
   setWhichCommentError: (value: number | null) => void;
+  setPinnedComment: (value: Comment | null) => void;
 }
 
 export const Reply = ({
@@ -63,6 +64,7 @@ export const Reply = ({
   setErrorWhenSubmitting,
   whichCommentError,
   setWhichCommentError,
+  setPinnedComment
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -432,7 +434,7 @@ export const Reply = ({
                 >
                   Reply
                 </button>
-                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} />
+                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} />
                 </div>
               </div>
               {replyingTo === reply.id && (

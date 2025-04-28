@@ -40,6 +40,7 @@ interface CommentProps {
   setErrorWhenSubmitting: (value: string | null) => void;
   whichCommentError: number | null;
   setWhichCommentError: (value: number | null) => void;
+  setPinnedComment: (value: CommentType | null) => void;
 }
 
 export const Comment = ({
@@ -72,6 +73,7 @@ export const Comment = ({
   setErrorWhenSubmitting,
   whichCommentError,
   setWhichCommentError,
+  setPinnedComment,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -707,6 +709,7 @@ export const Comment = ({
                 setErrorWhenSubmitting={setErrorWhenSubmitting}
                 setWhichCommentError={setWhichCommentError}
                 whichCommentError={whichCommentError}
+                setPinnedComment={setPinnedComment}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -1085,6 +1088,7 @@ export const Comment = ({
                       userData={userData}
                       setComments={setComments}
                       comments={comments}
+                      setPinnedComment={setPinnedComment}
                     />
                     </div>
                   </div>

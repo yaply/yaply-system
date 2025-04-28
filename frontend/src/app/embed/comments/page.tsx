@@ -22,6 +22,7 @@ export default function CommentsEmbed() {
   const [isSortTransitioning, setIsSortTransitioning] = useState(false);
   const [userData, setUserData] = useState<UserDataType | null>(null);
   const [haveHighlightedComment, setHaveHighlightedComment] = useState(false);
+  const [pinnedComment, setPinnedComment] = useState<CommentType | null>(null);
   const [highlightedCommentObj, setHighlightedCommentObj] = useState<CommentType | null>(null);
   const [hasAttachmentMainComment, setHasAttachmentMainComment] = useState<boolean>(false);
   const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(null);
@@ -35,6 +36,12 @@ export default function CommentsEmbed() {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+  const searchParams = useSearchParams();
+  const comment_section_id = searchParams.get("comment_section_id");
+  const decoded_comment_section_id = comment_section_id
+    ? decodeURIComponent(comment_section_id)
+    : undefined;
 
   const fetchGifs = async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
@@ -68,8 +75,14 @@ export default function CommentsEmbed() {
   const loadUserData = async () => {
     try {
       const response = await fetch(`${backendUrl}/api/user/me`, {
-        method: "GET",
+        method: "POST",
         credentials: "include", // Include cookies in the request
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          comment_section_id: comment_section_id,
+        }),
       });
 
       if (!response.ok) {
@@ -106,11 +119,6 @@ export default function CommentsEmbed() {
     console.log(userData);
   }, []);
 
-  const searchParams = useSearchParams();
-  const comment_section_id = searchParams.get("comment_section_id");
-  const decoded_comment_section_id = comment_section_id
-    ? decodeURIComponent(comment_section_id)
-    : undefined;
   const sort = searchParams.get("sort") || undefined;
   const highlightedComment = searchParams.get("highlight") || undefined; // TEMPORARY
 
@@ -245,6 +253,10 @@ export default function CommentsEmbed() {
         const commentsWithReplies = buildCommentTree(data.data.comments);
         setComments(commentsWithReplies);
         setCommentsCounter(data.data.comments_count || 0);
+
+        if (data.data.pinned_comment) {
+          setPinnedComment(data.data.pinned_comment);
+        }
       } catch (error) {
         console.error("Error fetching comments:", error);
       } finally {
@@ -693,6 +705,12 @@ export default function CommentsEmbed() {
                 <CommentPreview comment={highlightedCommentObj} />
               </div>
             )}
+            {pinnedComment && pinnedComment !== null && (
+              <div className="border-l-4 border-cyan-500 bg-cyan-50 p-4 mb-4 rounded">
+                <div className="text-sm font-semibold text-cyan-800 mb-2">📌 Pinned by Website Moderators</div>
+                <CommentPreview comment={pinnedComment} />
+              </div>
+            )}
             <CommentList
               comments={comments}
               replyingTo={replyingTo}
@@ -713,6 +731,7 @@ export default function CommentsEmbed() {
               setErrorWhenSubmitting={setErrorWhenSubmitting}
               whichErrorComment={whichCommentError}
               setWhichErrorComment={setWhichCommentError}
+              setPinnedComment={setPinnedComment}
             />
           </motion.div>
         </AnimatePresence>

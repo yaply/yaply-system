@@ -41,6 +41,35 @@ export const CommentPreview = ({
     }
   }
 
+  function formatTimestamp__unix(timestamp: number) {
+    console.log("Format Timestamp was ran.");
+    const now: Date = new Date(); // Ensure 'now' is a Date object
+    const commentDate: Date = new Date(timestamp * 1000); // Convert Unix timestamp to milliseconds
+    console.log(commentDate);
+    const diffInSeconds: number = Math.floor(
+      (now.getTime() - commentDate.getTime()) / 1000
+    ); // Use getTime() to ensure numeric operations
+
+    if (diffInSeconds < 60) {
+      return "Just now";
+    } else if (diffInSeconds < 3600) {
+      const minutes = Math.floor(diffInSeconds / 60);
+      return `${minutes} minute${minutes > 1 ? "s" : ""} ago`;
+    } else if (diffInSeconds < 86400) {
+      const hours = Math.floor(diffInSeconds / 3600);
+      return `${hours} hour${hours > 1 ? "s" : ""} ago`;
+    } else if (diffInSeconds < 604800) {
+      const days = Math.floor(diffInSeconds / 86400);
+      return `${days} day${days > 1 ? "s" : ""} ago`;
+    } else if (diffInSeconds < 2592000) {
+      const weeks = Math.floor(diffInSeconds / 604800);
+      return `${weeks} week${weeks > 1 ? "s" : ""} ago`;
+    } else {
+      const months = Math.floor(diffInSeconds / 2592000);
+      return `${months} month${months > 1 ? "s" : ""} ago`;
+    }
+  }
+
   return (
     <AnimatePresence mode="wait">
         <motion.div
@@ -72,7 +101,7 @@ export const CommentPreview = ({
                 </span>
                 <span className="text-gray-400 text-xs sm:text-sm">•</span>
                 <span className="text-gray-500 text-xs sm:text-sm">
-                  {formatTimestamp(comment.commented_time)}
+                  {isNaN(Number(comment.commented_time)) ? formatTimestamp(comment.commented_time) : formatTimestamp__unix(Number(comment.commented_time))}
                 </span>
               </div>
 

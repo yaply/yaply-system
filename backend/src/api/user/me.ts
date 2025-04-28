@@ -6,31 +6,33 @@ const prisma = new PrismaClient();
 const router = express.Router();
 
 // Protect this route with the authMiddleware
-router.get('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const { userId, userName, userDisplayName, userPfp } = req.user as { 
-      userId: string; 
-      userName: string; 
-      userDisplayName: string | null; 
-      userPfp: string | null; 
+    const { userId, userName, userDisplayName, userPfp, isModerator = false } = req.user as {
+      userId: string;
+      userName: string;
+      userDisplayName: string | null;
+      userPfp: string | null;
+      isModerator?: boolean;
     } || {};
 
     if (!userId) {
-        res.status(400).json({ error: 'Tokens not found' });
-        return
+      res.status(400).json({ error: 'Tokens not found' });
+      return
     }
 
     res.status(200).json({
-        userId: userId,
-        userName: userName,
-        userDisplayName: userDisplayName,
-        userPfp: userPfp
+      userId: userId,
+      userName: userName,
+      userDisplayName: userDisplayName,
+      userPfp: userPfp,
+      isModerator: isModerator,
     });
   } catch (err) {
     console.error('[ERROR]', err);
     res.status(500).json({ message: 'Internal server error.' })
     return;
-}
+  }
 });
 
 export default router;

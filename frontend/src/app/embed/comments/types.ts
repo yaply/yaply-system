@@ -44,4 +44,5 @@ export interface UserData {
     userName: string;
     userDisplayName: string | null;
     userPfp: string | null;
+    isModerator?: boolean;
 }

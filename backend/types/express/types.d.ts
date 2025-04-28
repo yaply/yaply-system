@@ -8,9 +8,10 @@ declare global {
         userName: string;
         userDisplayName: string | null;
         userPfp: string | null;
+        isModerator?: boolean;
       } | JwtPayload;
     }
   }
 }
 
-export {};
+export { };

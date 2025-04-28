@@ -27,6 +27,10 @@ function getUserFromToken(req: Request) {
     }
 }
 
+function replacer(key: string, value: any) {
+    return typeof value === 'bigint' ? value.toString() : value;
+}
+
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -220,14 +224,46 @@ router.get('/', async (req: Request, res: Response) => {
         where: { comment_section_id: decoded_comment_section_id },
     });
 
-    res.json({
+    // Step 1: Fetch the comment section just to get pinned_comment_id
+    const commentSection = await prisma.commentSection.findUnique({
+        where: {
+            id: decoded_comment_section_id,
+        },
+        select: {
+            pinned_comment_id: true,
+        },
+    });
+
+    // Step 2: If there is a pinned_comment_id, fetch the Comment
+    let pinnedComment = null;
+    if (commentSection?.pinned_comment_id != null) {
+        pinnedComment = await prisma.comment.findUnique({
+            where: {
+                id: commentSection.pinned_comment_id,
+            },
+            include: {
+                commenter: {
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_display_name: true,
+                        user_pfp: true,
+                    },
+                },
+            },
+        });
+    }
+
+    // Step 3: Send the result
+    res.json(JSON.parse(JSON.stringify({
         message: 'Comments fetched successfully',
         status: 'success',
         data: {
-            comments,          // List of comments with reply information
-            comments_count,    // Total number of comments
+            comments,
+            comments_count,
+            pinned_comment: pinnedComment, // Will be the actual comment or null
         },
-    });
+    }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });
 
 export default router;

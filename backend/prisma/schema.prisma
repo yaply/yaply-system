@@ -19,8 +19,8 @@ model Website {
   comment_sections  Int      @default(0)
   reports           Int      @default(0)
   pending_comments  Int      @default(0)
-  owner             String   @db.Text
-  ownerRelation     Users    @relation(fields: [owner], references: [user_id], onDelete: Cascade)
+  owner_id          String   @db.Text @default("")
+  owner     Users    @relation(fields: [owner_id], references: [user_id], onDelete: Cascade)
   cachedActivities  CachedCommentActivity[]
   commentSections   CommentSection[]
   moderators        Users[]  @relation("WebsiteModerators")
@@ -29,14 +29,17 @@ model Website {
 
 model CommentSection {
   id               String   @id @db.Text
-  website          Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
   website_id       String   @db.Text
+  website          Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
   comments_count   Int      @default(0)
   created_at       BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   comments         Comment[]
   reports          Reports[]
   autoFlags        AutoFlag[]
-  title            String   @db.Text()
+  title            String   @db.Text
+
+  pinned_comment_id Int?     @unique
+  pinned_comment    Comment? @relation("PinnedComment", fields: [pinned_comment_id], references: [id], onDelete: SetNull)
 }
 
 model Comment {
@@ -75,6 +78,8 @@ model Comment {
   reports                  Reports[]
   auto_flags               AutoFlag[]
   reply_count              Int       @default(0)
+
+  pinned_in_section CommentSection? @relation("PinnedComment")
 }
 
 model Reports {

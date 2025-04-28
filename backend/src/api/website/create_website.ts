@@ -83,7 +83,7 @@ router.post('/', async (req: Request, res: Response) => {
         const newWebsite = await prisma.website.create({
             data: {
                 id: website_id,
-                owner: owner,
+                owner_id: owner,
                 url: url,
             },
         });

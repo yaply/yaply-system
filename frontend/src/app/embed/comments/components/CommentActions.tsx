@@ -13,9 +13,10 @@ interface CommentActionsProps {
     userData: UserData | null;
     setComments: (value: Comment[]) => void;
     comments: Comment[];
+    setPinnedComment: (value: Comment | null) => void;
 }
 
-export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments }: CommentActionsProps) => {
+export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment }: CommentActionsProps) => {
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -26,6 +27,23 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     const handleEdit = () => {
         setEditingId(commentId); // Set the commentId as the editingId
     };
+
+    const handlePin = () => {
+        setPinnedComment(commentObj); // Set the commentObj as the pinned comment
+        fetch(`${backendUrl}/api/comments/pin_comment`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            credentials: 'include',
+            body: JSON.stringify({
+                comment_id: commentObj.id,
+                comment_section_id: commentObj.comment_section_id,
+                commenter_id: commentObj.commenter_id,
+            }),
+        })
+        setActiveDropdown(false);
+    }
 
     const handleDelete = async () => {
         // Modify the commentObj to reflect deletion
@@ -112,6 +130,8 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         } catch (error) {
             console.error('Error deleting comment:', error);
         }
+
+        setActiveDropdown(false);
     }
 
 
@@ -150,6 +170,8 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         }).catch(err => {
             console.error('Failed to copy link: ', err);
         });
+
+        setActiveDropdown(false);
     };
 
     console.log("=============================");
@@ -201,6 +223,14 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             onClick={handleDelete}
                         >
                             Delete
+                        </button>
+                    )}
+                    {userData?.isModerator && (
+                        <button 
+                            className="block text-left px-4 py-2 text-sm text-cyan-700 hover:bg-gray-50 w-full" 
+                            onClick={handlePin}
+                        >
+                            Pin
                         </button>
                     )}
                 </motion.div>,
