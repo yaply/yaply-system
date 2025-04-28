@@ -1,27 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Default Light Theme */
+  --color-primary: 37 99 235; /* Blue-600 */
+  --color-background: 255 255 255; /* White */
+  --color-foreground: 249 250 251; /* Gray-50 */
+  --color-text-primary: 17 24 39; /* Gray-900 */
+  --color-text-secondary: 107 114 128; /* Gray-500 */
+  --color-border: 229 231 235; /* Gray-200 */
+  --color-accent: 59 130 246; /* Blue-500 */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  /* Dark Theme Overrides */
+  --color-primary: 59 130 246; /* Blue-500 */
+  --color-background: 17 24 39; /* Gray-900 */
+  --color-foreground: 31 41 55; /* Gray-800 */
+  --color-text-primary: 243 244 246; /* Gray-100 */
+  --color-text-secondary: 156 163 175; /* Gray-400 */
+  --color-border: 55 65 81; /* Gray-700 */
+  --color-accent: 96 165 250; /* Blue-400 */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* Add more theme classes if needed (e.g., .theme-high-contrast) */
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: rgb(var(--color-background));
+  color: rgb(var(--color-text-primary));
   font-family: Arial, Helvetica, sans-serif;
 }
 

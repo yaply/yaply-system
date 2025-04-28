@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
+import { ThemeToggleButton } from './ThemeToggleButton';
 
 interface CommentHeaderProps {
     commentCount: number;
@@ -53,6 +54,7 @@ export const CommentHeader = ({
             <h2 className="text-lg sm:text-xl font-semibold text-gray-800">
                 {commentCount} {commentCount === 1 ? 'Comment' : 'Comments'}
             </h2>
+            <ThemeToggleButton />
             <div className="relative w-full sm:w-auto" ref={sortRef}>
                 <button
                     type="button"

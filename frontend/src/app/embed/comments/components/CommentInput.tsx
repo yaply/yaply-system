@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
-import { motion } from 'framer-motion';
+import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine } from 'react-icons/ri';
+import { motion, AnimatePresence } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
 import GifPicker from "./GifPicker";
@@ -32,7 +32,13 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const [newComment, setNewComment] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+    const [isDropdownOpen, setIsDropdownOpen] = useState(false); // State for logout dropdown
+    const dropdownRef = useRef<HTMLDivElement>(null); // Ref for the dropdown menu
+    const triggerRef = useRef<HTMLButtonElement>(null); // Ref for the dropdown trigger (user name)
+
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    
 
     const removeImage = () => {
         setSelectedImage(null);
@@ -140,6 +146,30 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     }
   }, [popupClosed]);
 
+  const toggleDropdown = () => {
+    setIsDropdownOpen(prev => !prev);
+};
+
+// --- Click Outside Dropdown ---
+useEffect(() => {
+    if (!isDropdownOpen) return;
+
+    const handleClickOutside = (event: MouseEvent) => {
+        if (
+            dropdownRef.current &&
+            !dropdownRef.current.contains(event.target as Node) &&
+            triggerRef.current &&
+            !triggerRef.current.contains(event.target as Node)
+        ) {
+            setIsDropdownOpen(false);
+        }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+    };
+}, [isDropdownOpen]);
     
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,191 +223,176 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     };
     
     return (
-        <form onSubmit={handleSubmit} className="mb-8 bg-gray-50 p-2 sm:p-4 rounded-lg shadow-sm w-full">
-            <div className="flex items-start gap-2 sm:gap-3 w-full">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                    {userData && userData.userPfp ? (
-                        <img 
-                            src={userData.userPfp} 
-                            alt="User Profile" 
-                            className="w-full h-full rounded-full object-cover" 
+        // --- Main Form Container ---
+        <form onSubmit={handleSubmit} className="mb-8 bg-white p-3 sm:p-4 rounded-lg shadow w-full border border-gray-100"> {/* Changed bg, added border */}
+
+            {/* --- Top Row: Avatar and Login/User Info --- */}
+            <div className="flex items-center gap-2 sm:gap-3 mb-3">
+                {/* Avatar */}
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                    {userData?.userPfp ? (
+                        <img
+                            src={userData.userPfp}
+                            alt="User Profile"
+                            className="w-full h-full rounded-full object-cover"
                         />
                     ) : (
-                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                        <span className="text-gray-400 font-semibold text-sm sm:text-base">??</span> // Adjusted color
                     )}
                 </div>
-                <div className="flex-1 min-w-0">
-                    <div className="relative">
-                        <textarea
-                            id="mainTextarea"
-                            ref={textareaRef}
-                            value={newComment}
-                            onChange={(e) => setNewComment(e.target.value)}
-                            onInput={handleInput} // Add this handler to catch synthetic events
-                            onFocus={() => setIsTextareaFocused(true)}
-                            onKeyDown={handleKeyDown}
-                            className={`w-full p-2 sm:p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 
-                            focus:border-transparent resize-none transition-all duration-200 text-sm sm:text-base
-                            text-gray-800 placeholder-gray-400
-                            ${isTextareaFocused ? 'min-h-[100px] sm:min-h-[120px]' : 'min-h-[40px] sm:min-h-[60px]'}`}
-                            placeholder="Write a comment..."
-                            maxLength={1000}
-                        />
-                        {isTextareaFocused && (
-                            <div className="absolute bottom-2 right-2 text-xs text-gray-400">
-                                {newComment.length}/1000
-                            </div>
-                        )}
-                        {/* Image Attachment Preview Box */}
-                        <div id="attachment_main" className="mt-2">
-                        {selectedImage && (
-                        // Add group class for hover effect (optional now, but good practice)
-                        <div className="group relative w-32 h-32 border rounded overflow-hidden">
-                            <img
-                                src={URL.createObjectURL(selectedImage)}
-                                alt="Preview"
-                                // Apply blur based on state, add transition
-                                className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
-                            />
-                            {/* Controls Container - Always visible */}
-                            <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
-                                {/* Spoiler Toggle Button */}
-                                <button
-                                    onClick={toggleSpoilerImage}
-                                    type="button"
-                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
-                                    title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
-                                >
-                                    {/* Show different icon based on state */}
-                                    {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
-                                </button>
-                                {/* Remove Button */}
-                                <button
-                                    onClick={removeImage}
-                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
-                                    title="Remove attachment"
-                                >
-                                    <RiDeleteBinLine size={16} />
-                                </button>
-                            </div>
+
+                {/* Conditional Login Button or User Dropdown */}
+                <div className="flex-1 min-w-0 relative"> {/* Added relative positioning */}
+                    {!userData ? (
+                        // Logged Out State
+                        <button
+                            type="button"
+                            onClick={openLoginPopup}
+                            className="px-4 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition text-sm font-medium"
+                        >
+                            Login to Comment
+                        </button>
+                    ) : (
+                        // Logged In State
+                        <div>
+                            <button
+                                ref={triggerRef}
+                                type="button"
+                                onClick={toggleDropdown}
+                                className="flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-gray-900 p-1 rounded"
+                            >
+                                <span>{userData.userDisplayName || 'Anonymous'}</span>
+                                <RiArrowDownSLine className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                            </button>
+
+                            {/* Dropdown Menu */}
+                            <AnimatePresence>
+                                {isDropdownOpen && (
+                                    <motion.div
+                                        ref={dropdownRef}
+                                        initial={{ opacity: 0, y: -5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -5 }}
+                                        transition={{ duration: 0.15 }}
+                                        className="absolute top-full left-0 mt-1 w-36 bg-white rounded-md shadow-lg border border-gray-200 z-10 overflow-hidden"
+                                    >
+                                        <button
+                                            onClick={() => {
+                                                handleLogout();
+                                                setIsDropdownOpen(false); // Close dropdown on click
+                                            }}
+                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                        >
+                                            <RiLogoutBoxRLine />
+                                            <span>Logout</span>
+                                        </button>
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
                         </div>
-                        )}
-                        {selectedGif && (
-                        <div className="group relative w-32 h-32 border rounded overflow-hidden">
-                            <img
-                            src={selectedGif}
-                            alt="Selected GIF"
-                            className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
-                            />
-                            <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
-                                {/* Spoiler Toggle Button */}
-                                <button
-                                    onClick={toggleSpoilerImage}
-                                    type="button"
-                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
-                                    title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
-                                >
-                                    {/* Show different icon based on state */}
-                                    {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
-                                </button>
-                                {/* Remove Button */}
-                                <button
-                                    onClick={removeGif}
-                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
-                                    title="Remove attachment"
-                                >
-                                    <RiDeleteBinLine size={16} />
-                                </button>
-                            </div>
-                        </div>
-                        )}
-                        {/* Hidden File Input */}
-                        <input
-                            type="file"
-                            accept="image/*"
-                            ref={fileInputRef}
-                            style={{ display: 'none' }}
-                            onChange={handleImageChange}
-                        />
-                    </div>
-                </div>
-                    
-                    <FormattingToolbar 
-                        isVisible={isTextareaFocused} 
-                        insertFormat={insertFormat}
-                        parentId={null} // This is a top-level comment, so parentId is null
-                        fileInputRef={fileInputRef ? fileInputRef : undefined}
-                    />
-                    
-                    <motion.div 
-    initial={false}
-    animate={{ 
-        height: isTextareaFocused ? 'auto' : 0,
-        opacity: isTextareaFocused ? 1 : 0
-    }}
-    transition={{ duration: 0.2 }}
-    className="overflow-visible"
->
-
-{!userData ? (
-    <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 rounded-lg flex items-center gap-4">
-        <span className="text-yellow-500 font-bold text-xl">!</span>
-        <p className="text-sm sm:text-base text-gray-800 flex-1">
-            <strong>You must be logged in</strong> to post comments.
-        </p>
-        <button
-            type="button"
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm sm:text-base"
-            onClick={openLoginPopup}
-        >
-            Login
-        </button>
-    </div>
-) : (
-    <div className="flex justify-end">
-        <button
-            type="button"
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm sm:text-base"
-            onClick={handleLogout}
-        >
-            Logout
-        </button>
-    </div>
-)}
-
-    <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2">
-        {/* Add keyboard shortcut hint - only visible on sm screens and up */}
-        <div className="hidden sm:flex text-xs text-gray-500 items-center">
-            <span>Press </span>
-            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
-            <span>+</span>
-            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
-            <span> to submit</span>
-        </div>
-
-        <div className="flex gap-2 justify-end">
-            <button 
-                type="button"
-                onClick={() => {
-                    setIsTextareaFocused(false);
-                    setNewComment('');
-                }}
-                className="px-2 sm:px-3 py-1 sm:py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
-            >
-                Cancel
-            </button>
-            <button 
-                type="submit"
-                className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}
-            >
-                Post Comment
-            </button>
-        </div>
-    </div>
-</motion.div>
+                    )}
                 </div>
             </div>
+
+            {/* --- Textarea and Controls (Only if logged in) --- */}
+            {userData && (
+                <div className="flex items-start gap-2 sm:gap-3 w-full">
+                    {/* Spacer to align with avatar */}
+                    <div className="w-8 sm:w-10 flex-shrink-0"></div>
+
+                    {/* Textarea container */}
+                    <div className="flex-1 min-w-0">
+                        <div className="relative">
+                            <textarea
+                                id="mainTextarea"
+                                ref={textareaRef}
+                                value={newComment}
+                                onChange={(e) => setNewComment(e.target.value)}
+                                onInput={handleInput}
+                                onFocus={() => setIsTextareaFocused(true)}
+                                onKeyDown={handleKeyDown}
+                                className={`w-full p-2 sm:p-3 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500
+                                focus:border-blue-500 resize-none transition-all duration-200 text-sm sm:text-base
+                                text-gray-800 placeholder-gray-400
+                                ${isTextareaFocused ? 'min-h-[100px] sm:min-h-[120px]' : 'min-h-[40px] sm:min-h-[60px]'}`}
+                                placeholder="Write a comment..."
+                                maxLength={1000}
+                            />
+                            {isTextareaFocused && (
+                                <div className="absolute bottom-2 right-2 text-xs text-gray-400">
+                                    {newComment.length}/1000
+                                </div>
+                            )}
+                            {/* Image Attachment Preview Box */}
+                            <div id="attachment_main" className="mt-2">
+                                {/* ... (Keep image/gif preview logic) ... */}
+                                {selectedImage && (
+                                    <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                                        <img src={URL.createObjectURL(selectedImage)} alt="Preview" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
+                                            <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/20 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
+                                                {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
+                                            </button>
+                                            <button onClick={removeImage} className="p-1 text-white hover:bg-white/20 rounded transition-colors" title="Remove attachment">
+                                                <RiDeleteBinLine size={16} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                                {selectedGif && (
+                                    <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                                        <img src={selectedGif} alt="Selected GIF" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
+                                            <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/20 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
+                                                {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
+                                            </button>
+                                            <button onClick={removeGif} className="p-1 text-white hover:bg-white/20 rounded transition-colors" title="Remove attachment">
+                                                <RiDeleteBinLine size={16} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                                <input type="file" accept="image/*" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImageChange} />
+                            </div>
+                        </div>
+
+                        {/* Formatting Toolbar */}
+                        <FormattingToolbar
+                            isVisible={isTextareaFocused}
+                            insertFormat={insertFormat}
+                            parentId={null}
+                            fileInputRef={fileInputRef ? fileInputRef : undefined}
+                        />
+
+                        {/* Submit/Cancel Buttons Container */}
+                        <motion.div
+                            initial={false}
+                            animate={{
+                                height: isTextareaFocused ? 'auto' : 0,
+                                opacity: isTextareaFocused ? 1 : 0,
+                                marginTop: isTextareaFocused ? '8px' : '0px' // Add margin when visible
+                            }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden" // Changed from visible
+                        >
+                            {/* REMOVED old login/logout buttons from here */}
+                            <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2">
+                                <div className="hidden sm:flex text-xs text-gray-500 items-center">
+                                    <span>Press </span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd><span>+</span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd><span> to submit</span>
+                                </div>
+                                <div className="flex gap-2 justify-end">
+                                    <button type="button" onClick={() => { setIsTextareaFocused(false); setNewComment(''); }} className="px-2 sm:px-3 py-1 sm:py-2 text-gray-600 hover:text-gray-800 font-medium text-sm">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}>
+                                        Post Comment
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                </div>
+            )}
             {isGifPickerOpen && <GifPicker
   setSelectedGif={setSelectedGif}
   isGifPickerOpen={isGifPickerOpen}

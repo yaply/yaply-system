@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Comment as CommentType, UserData } from "../types";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
@@ -9,6 +9,7 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { RiEyeCloseLine } from 'react-icons/ri';
 import Edit from "./Edit"
 import { ToastContainer, toast, Bounce } from 'react-toastify';
+import { ProfilePopout } from './ProfilePopout';
 
 interface CommentProps {
   comment: CommentType;
@@ -203,6 +204,112 @@ export const Comment = ({
       setReplyingTo(null);
     }
   };
+
+  const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
+  const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Renamed ref
+  const avatarWrapperRef = useRef<HTMLDivElement>(null);
+
+  // --- Detect Touch Device on Mount ---
+  useEffect(() => {
+    // Basic check, consider more robust methods if needed
+    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(touch);
+  }, []);
+
+  // --- Desktop Hover Logic ---
+  const startHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    hideTimeoutRef.current = setTimeout(() => {
+      setIsPopoutVisible(false);
+    }, 200);
+  };
+
+  const clearHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+  };
+
+  const handleMouseEnter = () => {
+    if (isTouchDevice) return; // Ignore on touch devices
+    clearHideTimeout();
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(true);
+    } else {
+      console.error('Comment Avatar ref not available on mouse enter');
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (isTouchDevice) return; // Ignore on touch devices
+    startHideTimeout();
+  };
+
+  // --- Mobile Click/Tap Logic ---
+  const handleClick = () => {
+    if (!isTouchDevice) return; // Ignore on non-touch devices
+
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect); // Set rect needed for positioning
+      setIsPopoutVisible(prev => !prev); // Toggle visibility
+    } else {
+       console.error('Comment Avatar ref not available on click');
+    }
+  };
+
+  useEffect(() => {
+    if (!isPopoutVisible) {
+      return; // Only run if popout is visible
+    }
+
+    const handleScroll = () => {
+      if (avatarWrapperRef.current) {
+        // Recalculate rect on scroll and update state
+        setAvatarRect(avatarWrapperRef.current.getBoundingClientRect());
+      } else {
+        // If ref is lost for some reason, hide popout
+        setIsPopoutVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true); // Use capture phase
+    window.addEventListener('resize', handleScroll, true); // Also update on resize
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll, true);
+    };
+  }, [isPopoutVisible]);
+
+  // --- Effect for Click Outside (Mobile Only) ---
+  useEffect(() => {
+    if (!isPopoutVisible || !isTouchDevice) {
+      return; // Only run if popout is visible on a touch device
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      // If click is outside the avatar wrapper, hide the popout
+      if (avatarWrapperRef.current && !avatarWrapperRef.current.contains(event.target as Node)) {
+        setIsPopoutVisible(false);
+      }
+    };
+
+    // Use mousedown to catch the event before potential clicks inside the popout portal
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isPopoutVisible, isTouchDevice]); // Dependencies
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      clearHideTimeout();
+    };
+  }, []);
 
   // Scroll active reply into view
   useEffect(() => {
@@ -742,6 +849,7 @@ export const Comment = ({
     );
   };
 
+
   return (
     <AnimatePresence mode="wait">
       {focusedThread ? (
@@ -892,68 +1000,106 @@ export const Comment = ({
                     transition={Bounce}
                   />
                   ) : null}
-                <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-    {comment.commenter?.user_pfp ? (
-      <img 
-        src={comment.commenter.user_pfp} 
-        alt="User Profile" 
-        className="w-full h-full rounded-full object-cover" 
-      />
-    ) : (
-      <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-    )}
-  </div>
-              <span className="font-semibold text-gray-900 text-sm sm:text-base">
-    {comment.commenter?.user_display_name || 'Anonymous'}
-  </span>
-                  <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                  <span className="text-gray-500 text-xs sm:text-sm">
-                    {timestamp}
-                  </span>
-                  {comment.is_edited ? (
-                    <div>
-                      <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                      <span className="text-gray-500 text-xs sm:text-sm pl-2">
-                        Edited
+                <div className="relative mb-1"> {/* Use relative for positioning the button */}
+                  <div className="flex items-start gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
+                    {/* Avatar */}
+                    <div
+                ref={avatarWrapperRef}
+                className="relative flex-shrink-0"
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                onClick={handleClick}
+                // Add cursor pointer for mobile tap indication
+                style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
+              >
+                {/* 1. Avatar */}
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                  {/* --- CHANGE BACK to user_pfp --- */}
+                  {comment.commenter?.user_pfp ? (
+                    <img
+                      // --- CHANGE BACK to user_pfp ---
+                      src={comment.commenter.user_pfp}
+                      alt="User Profile"
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                  )}
+                </div>
+                {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
+                {isPopoutVisible && comment.commenter && (
+                    // --- ADAPT data structure for ProfilePopout ---
+                    <ProfilePopout
+                      userData={{
+                        userId: comment.commenter.user_id || '', 
+                        userName: comment.commenter.user_name || '',
+                        userDisplayName: comment.commenter.user_display_name,
+                        userPfp: comment.commenter.user_pfp,
+                      }}
+                      avatarRect={avatarRect}
+                      onMouseEnter={clearHideTimeout}
+                      onMouseLeave={startHideTimeout}
+                      isVisible={isPopoutVisible}
+                    />
+                  )}
+              </div>
+                    {/* Username and Timestamp/Edited Block */}
+                    <div className="flex-1 min-w-0">
+                      {/* Username */}
+                      <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
+                        {comment.commenter?.user_display_name || 'Anonymous'}
                       </span>
+                      {/* Timestamp & Edited Status Row */}
+                      <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-500 mt-0.5">
+                        {/* Timestamp */}
+                        <span>
+                          {timestamp}
+                        </span>
+                        {/* Edited Status */}
+                        {comment.is_edited ? (
+                          <div className="flex items-center">
+                            <span className="text-gray-400">•</span>
+                            <span className="ml-1">
+                              Edited
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
-                  ) : null}
+                  </div>
+                  {/* Collapse Button (Positioned absolutely relative to the outer header block) */}
                   <button
-                    className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
+                    className="absolute top-0 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Position like in Reply.tsx
                     onClick={() => setIsCollapsed(!isCollapsed)}
+                    title={isCollapsed ? "Expand" : "Collapse"}
                   >
                     {isCollapsed ? (
                       <svg
-                        className="w-4 h-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                        className="w-4 h-4" // Use same size as Reply.tsx
+                        viewBox="0 0 20 20" // Use same viewBox as Reply.tsx
+                        fill="currentColor"
                       >
                         <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 6v12M6 12h12"
+                          fillRule="evenodd"
+                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                          clipRule="evenodd"
                         />
                       </svg>
                     ) : (
                       <svg
-                        className="w-4 h-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                        className="w-4 h-4" // Use same size as Reply.tsx
+                        viewBox="0 0 20 20" // Use same viewBox as Reply.tsx
+                        fill="currentColor"
                       >
                         <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M6 12h12"
+                          fillRule="evenodd"
+                          d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                          clipRule="evenodd"
                         />
                       </svg>
                     )}
                   </button>
-                </div>
+                </div> {/* End Header Block */}
   
                 <motion.div
                   initial={false}
