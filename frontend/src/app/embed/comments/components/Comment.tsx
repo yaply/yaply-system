@@ -1111,12 +1111,12 @@ export const Comment = ({
                 >
                       <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
                       {comment.content ? (
-                        <MarkdownRenderer content={comment.content} />
-                        ) : (
-                        <div className="text-red-400 italic pb-2">
-                          This comment has been deleted.
-                        </div>
-                        )}
+                          <MarkdownRenderer content={comment.content} />
+                        ) : comment.is_deleted && comment.is_deleted === true ? (
+                          <div className="text-red-400 italic pb-2">
+                            This comment has been deleted.
+                          </div>
+                        ) : null}
                       {/* Render the image if it exists */}
                       {comment.attachment && (
                       // Container for image and spoiler overlay
