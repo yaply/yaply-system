@@ -29,6 +29,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     };
 
     const handlePin = () => {
+        if (commentObj.is_deleted) {
+            return; // Do not allow pinning if the comment is deleted
+        }
+
         setPinnedComment(commentObj); // Set the commentObj as the pinned comment
         fetch(`${backendUrl}/api/comments/pin_comment`, {
             method: 'POST',
@@ -225,7 +229,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Delete
                         </button>
                     )}
-                    {userData?.isModerator && (
+                    {userData?.isModerator && !commentObj.is_deleted && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-cyan-700 hover:bg-gray-50 w-full" 
                             onClick={handlePin}

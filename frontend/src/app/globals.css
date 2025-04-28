@@ -2,24 +2,38 @@
 
 :root {
   /* Default Light Theme */
-  --color-primary: 37 99 235; /* Blue-600 */
-  --color-background: 255 255 255; /* White */
-  --color-foreground: 249 250 251; /* Gray-50 */
-  --color-text-primary: 17 24 39; /* Gray-900 */
-  --color-text-secondary: 107 114 128; /* Gray-500 */
-  --color-border: 229 231 235; /* Gray-200 */
-  --color-accent: 59 130 246; /* Blue-500 */
+  --color-primary: 37 99 235;
+  /* Blue-600 */
+  --color-background: 255 255 255;
+  /* White */
+  --color-foreground: 249 250 251;
+  /* Gray-50 */
+  --color-text-primary: 17 24 39;
+  /* Gray-900 */
+  --color-text-secondary: 107 114 128;
+  /* Gray-500 */
+  --color-border: 229 231 235;
+  /* Gray-200 */
+  --color-accent: 59 130 246;
+  /* Blue-500 */
 }
 
 .dark {
   /* Dark Theme Overrides */
-  --color-primary: 59 130 246; /* Blue-500 */
-  --color-background: 17 24 39; /* Gray-900 */
-  --color-foreground: 31 41 55; /* Gray-800 */
-  --color-text-primary: 243 244 246; /* Gray-100 */
-  --color-text-secondary: 156 163 175; /* Gray-400 */
-  --color-border: 55 65 81; /* Gray-700 */
-  --color-accent: 96 165 250; /* Blue-400 */
+  --color-primary: 59 130 246;
+  /* Blue-500 */
+  --color-background: 17 24 39;
+  /* Gray-900 */
+  --color-foreground: 31 41 55;
+  /* Gray-800 */
+  --color-text-primary: 243 244 246;
+  /* Gray-100 */
+  --color-text-secondary: 156 163 175;
+  /* Gray-400 */
+  --color-border: 55 65 81;
+  /* Gray-700 */
+  --color-accent: 96 165 250;
+  /* Blue-400 */
 }
 
 /* Add more theme classes if needed (e.g., .theme-high-contrast) */
@@ -50,11 +64,13 @@ body {
     outline-color: rgba(59, 130, 246, 0.8);
     transform: scale(1.005);
   }
+
   40% {
     background-color: rgba(59, 130, 246, 0.05);
     outline-color: rgba(59, 130, 246, 0.5);
     transform: scale(1);
   }
+
   100% {
     background-color: rgba(59, 130, 246, 0.05);
     outline-color: rgba(59, 130, 246, 0.5);
@@ -66,6 +82,7 @@ body {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
   }
+
   .comment-active-highlight {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
@@ -77,11 +94,25 @@ body {
   transition: border-color 0.2s ease;
 }
 
-.border-gray-200 { border-color: #e5e7eb; }
-.border-blue-200 { border-color: #bfdbfe; }
-.border-green-200 { border-color: #bbf7d0; }
-.border-purple-200 { border-color: #e9d5ff; }
-.border-orange-200 { border-color: #fed7aa; }
+.border-gray-200 {
+  border-color: #e5e7eb;
+}
+
+.border-blue-200 {
+  border-color: #bfdbfe;
+}
+
+.border-green-200 {
+  border-color: #bbf7d0;
+}
+
+.border-purple-200 {
+  border-color: #e9d5ff;
+}
+
+.border-orange-200 {
+  border-color: #fed7aa;
+}
 
 .markdown-content h1 {
   font-size: 1.5rem;
@@ -124,12 +155,12 @@ body {
   background-color: #f9f9f9;
 }
 
-.markdown-content p, 
-.markdown-content h1, 
-.markdown-content h2, 
-.markdown-content h3, 
-.markdown-content h4, 
-.markdown-content h5, 
+.markdown-content p,
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5,
 .markdown-content h6,
 .markdown-content li,
 .markdown-content pre,
@@ -142,6 +173,7 @@ body {
 }
 
 @media (max-width: 640px) {
+
   .markdown-content pre,
   .markdown-content code {
     max-width: calc(100vw - 4rem);
