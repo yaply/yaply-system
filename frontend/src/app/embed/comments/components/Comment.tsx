@@ -889,68 +889,77 @@ export const Comment = ({
                     transition={Bounce}
                   />
                   ) : null}
-                <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-    {comment.commenter?.user_pfp ? (
-      <img 
-        src={comment.commenter.user_pfp} 
-        alt="User Profile" 
-        className="w-full h-full rounded-full object-cover" 
-      />
-    ) : (
-      <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-    )}
-  </div>
-              <span className="font-semibold text-gray-900 text-sm sm:text-base">
-    {comment.commenter?.user_display_name || 'Anonymous'}
-  </span>
-                  <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                  <span className="text-gray-500 text-xs sm:text-sm">
-                    {timestamp}
-                  </span>
-                  {comment.is_edited ? (
-                    <div>
-                      <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                      <span className="text-gray-500 text-xs sm:text-sm pl-2">
-                        Edited
-                      </span>
+                <div className="relative mb-1"> {/* Use relative for positioning the button */}
+                  <div className="flex items-start gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
+                    {/* Avatar */}
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                      {comment.commenter?.user_pfp ? (
+                        <img
+                          src={comment.commenter.user_pfp}
+                          alt="User Profile"
+                          className="w-full h-full rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                      )}
                     </div>
-                  ) : null}
+                    {/* Username and Timestamp/Edited Block */}
+                    <div className="flex-1 min-w-0">
+                      {/* Username */}
+                      <span className="font-semibold text-gray-900 text-sm sm:text-base block"> {/* Make username block */}
+                        {comment.commenter?.user_display_name || 'Anonymous'}
+                      </span>
+                      {/* Timestamp & Edited Status Row */}
+                      <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-500 mt-0.5">
+                        {/* Timestamp */}
+                        <span>
+                          {timestamp}
+                        </span>
+                        {/* Edited Status */}
+                        {comment.is_edited ? (
+                          <div className="flex items-center">
+                            <span className="text-gray-400">•</span>
+                            <span className="ml-1">
+                              Edited
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                  {/* Collapse Button (Positioned absolutely relative to the outer header block) */}
                   <button
-                    className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
+                    className="absolute top-0 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Position like in Reply.tsx
                     onClick={() => setIsCollapsed(!isCollapsed)}
+                    title={isCollapsed ? "Expand" : "Collapse"}
                   >
                     {isCollapsed ? (
                       <svg
-                        className="w-4 h-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                        className="w-4 h-4" // Use same size as Reply.tsx
+                        viewBox="0 0 20 20" // Use same viewBox as Reply.tsx
+                        fill="currentColor"
                       >
                         <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M12 6v12M6 12h12"
+                          fillRule="evenodd"
+                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                          clipRule="evenodd"
                         />
                       </svg>
                     ) : (
                       <svg
-                        className="w-4 h-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                        className="w-4 h-4" // Use same size as Reply.tsx
+                        viewBox="0 0 20 20" // Use same viewBox as Reply.tsx
+                        fill="currentColor"
                       >
                         <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M6 12h12"
+                          fillRule="evenodd"
+                          d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                          clipRule="evenodd"
                         />
                       </svg>
                     )}
                   </button>
-                </div>
+                </div> {/* End Header Block */}
   
                 <motion.div
                   initial={false}
