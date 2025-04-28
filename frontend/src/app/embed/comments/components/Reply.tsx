@@ -1,11 +1,12 @@
-import React, { useState } from "react"; 
+import React, { useState, useRef, useEffect } from "react"; 
 import { Comment, UserData } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
 import { RiEyeCloseLine } from 'react-icons/ri';
 import Edit from "./Edit";
+import { ProfilePopout } from './ProfilePopout';
 
 interface ReplyProps {
   reply: Comment;
@@ -91,6 +92,106 @@ export const Reply = ({
       }
     );
   };
+
+  const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
+  const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Renamed ref
+  const avatarWrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isPopoutVisible) {
+      return; // Only run if popout is visible
+    }
+
+    const handleScroll = () => {
+      if (avatarWrapperRef.current) {
+        // Recalculate rect on scroll and update state
+        setAvatarRect(avatarWrapperRef.current.getBoundingClientRect());
+      } else {
+        // If ref is lost for some reason, hide popout
+        setIsPopoutVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true); // Use capture phase
+    window.addEventListener('resize', handleScroll, true); // Also update on resize
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll, true);
+    };
+  }, [isPopoutVisible]);
+
+  // --- Detect Touch Device on Mount ---
+  useEffect(() => {
+    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(touch);
+  }, []);
+
+  // --- Desktop Hover Logic ---
+  const startHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    hideTimeoutRef.current = setTimeout(() => {
+      setIsPopoutVisible(false);
+    }, 200);
+  };
+
+  const clearHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+  };
+
+  const handleMouseEnter = () => {
+    if (isTouchDevice) return;
+    clearHideTimeout();
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(true);
+    } else {
+      console.error('Reply Avatar ref not available on mouse enter');
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (isTouchDevice) return;
+    startHideTimeout();
+  };
+
+  // --- Mobile Click/Tap Logic ---
+  const handleClick = () => {
+    if (!isTouchDevice) return;
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(prev => !prev);
+    } else {
+       console.error('Reply Avatar ref not available on click');
+    }
+  };
+
+  // --- Effect for Click Outside (Mobile Only) ---
+  useEffect(() => {
+    if (!isPopoutVisible || !isTouchDevice) {
+      return;
+    }
+    const handleClickOutside = (event: MouseEvent) => {
+      if (avatarWrapperRef.current && !avatarWrapperRef.current.contains(event.target as Node)) {
+        setIsPopoutVisible(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isPopoutVisible, isTouchDevice]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      clearHideTimeout();
+    };
+  }, []);
 
   const handleVote = (voteType: "up" | "down") => {
     const currentVoteText = reply.upvoted ? "up" : reply.downvoted ? "down" : null;
@@ -214,19 +315,46 @@ export const Reply = ({
                   ) : null}
             {/* Header */}
             {/* Add relative positioning context for the absolute button */}
-            <div className="relative flex items-center gap-1 sm:gap-2 mb-1">
-              {/* Avatar */}
-              <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                {reply.commenter && reply.commenter.user_pfp ? (
-                            <img 
-                                src={reply.commenter.user_pfp} 
-                                alt="User Profile" 
-                                className="w-full h-full rounded-full object-cover" 
-                            />
-                        ) : (
-                            <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-                        )}
+            <div className="flex items-center gap-1 sm:gap-2 mb-1">
+              {/* --- AVATAR WRAPPER --- */}
+              <div
+                ref={avatarWrapperRef}
+                className="relative flex-shrink-0" 
+                onMouseEnter={handleMouseEnter}
+                  onMouseLeave={handleMouseLeave}
+                  onClick={handleClick}
+                  style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
+              >
+                {/* Avatar */}
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center">
+                  {reply.commenter?.user_pfp ? ( // Use snake_case from reply.commenter
+                    <img
+                      src={reply.commenter.user_pfp} // Use snake_case from reply.commenter
+                      alt="User Profile"
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                  )}
+                </div>
+                {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
+                {isPopoutVisible && reply.commenter && (
+                    <ProfilePopout
+                      userData={{ // Adapt data to camelCase for ProfilePopout
+                        userId: reply.commenter.user_id || '',
+                        userName: reply.commenter.user_name || '',
+                        userDisplayName: reply.commenter.user_display_name,
+                        userPfp: reply.commenter.user_pfp,
+                        // bio: reply.commenter.bio // Add if available
+                      }}
+                      avatarRect={avatarRect}
+                      onMouseEnter={clearHideTimeout}
+                      onMouseLeave={startHideTimeout}
+                      isVisible={isPopoutVisible}
+                    />
+                  )}
               </div>
+              {/* --- END AVATAR WRAPPER --- */}
               {/* Name/Timestamp Column */}
               <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
                 {/* First line: Name and Replying To */}

@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Comment as CommentType, UserData } from "../types";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
@@ -9,6 +9,7 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { RiEyeCloseLine } from 'react-icons/ri';
 import Edit from "./Edit"
 import { ToastContainer, toast, Bounce } from 'react-toastify';
+import { ProfilePopout } from './ProfilePopout';
 
 interface CommentProps {
   comment: CommentType;
@@ -201,6 +202,112 @@ export const Comment = ({
       setReplyingTo(null);
     }
   };
+
+  const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
+  const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Renamed ref
+  const avatarWrapperRef = useRef<HTMLDivElement>(null);
+
+  // --- Detect Touch Device on Mount ---
+  useEffect(() => {
+    // Basic check, consider more robust methods if needed
+    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(touch);
+  }, []);
+
+  // --- Desktop Hover Logic ---
+  const startHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    hideTimeoutRef.current = setTimeout(() => {
+      setIsPopoutVisible(false);
+    }, 200);
+  };
+
+  const clearHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+  };
+
+  const handleMouseEnter = () => {
+    if (isTouchDevice) return; // Ignore on touch devices
+    clearHideTimeout();
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(true);
+    } else {
+      console.error('Comment Avatar ref not available on mouse enter');
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (isTouchDevice) return; // Ignore on touch devices
+    startHideTimeout();
+  };
+
+  // --- Mobile Click/Tap Logic ---
+  const handleClick = () => {
+    if (!isTouchDevice) return; // Ignore on non-touch devices
+
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect); // Set rect needed for positioning
+      setIsPopoutVisible(prev => !prev); // Toggle visibility
+    } else {
+       console.error('Comment Avatar ref not available on click');
+    }
+  };
+
+  useEffect(() => {
+    if (!isPopoutVisible) {
+      return; // Only run if popout is visible
+    }
+
+    const handleScroll = () => {
+      if (avatarWrapperRef.current) {
+        // Recalculate rect on scroll and update state
+        setAvatarRect(avatarWrapperRef.current.getBoundingClientRect());
+      } else {
+        // If ref is lost for some reason, hide popout
+        setIsPopoutVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true); // Use capture phase
+    window.addEventListener('resize', handleScroll, true); // Also update on resize
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll, true);
+    };
+  }, [isPopoutVisible]);
+
+  // --- Effect for Click Outside (Mobile Only) ---
+  useEffect(() => {
+    if (!isPopoutVisible || !isTouchDevice) {
+      return; // Only run if popout is visible on a touch device
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      // If click is outside the avatar wrapper, hide the popout
+      if (avatarWrapperRef.current && !avatarWrapperRef.current.contains(event.target as Node)) {
+        setIsPopoutVisible(false);
+      }
+    };
+
+    // Use mousedown to catch the event before potential clicks inside the popout portal
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isPopoutVisible, isTouchDevice]); // Dependencies
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      clearHideTimeout();
+    };
+  }, []);
 
   // Scroll active reply into view
   useEffect(() => {
@@ -739,6 +846,7 @@ export const Comment = ({
     );
   };
 
+
   return (
     <AnimatePresence mode="wait">
       {focusedThread ? (
@@ -892,21 +1000,50 @@ export const Comment = ({
                 <div className="relative mb-1"> {/* Use relative for positioning the button */}
                   <div className="flex items-start gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
                     {/* Avatar */}
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                      {comment.commenter?.user_pfp ? (
-                        <img
-                          src={comment.commenter.user_pfp}
-                          alt="User Profile"
-                          className="w-full h-full rounded-full object-cover"
-                        />
-                      ) : (
-                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
-                      )}
-                    </div>
+                    <div
+                ref={avatarWrapperRef}
+                className="relative flex-shrink-0"
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                onClick={handleClick}
+                // Add cursor pointer for mobile tap indication
+                style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
+              >
+                {/* 1. Avatar */}
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                  {/* --- CHANGE BACK to user_pfp --- */}
+                  {comment.commenter?.user_pfp ? (
+                    <img
+                      // --- CHANGE BACK to user_pfp ---
+                      src={comment.commenter.user_pfp}
+                      alt="User Profile"
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                  )}
+                </div>
+                {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
+                {isPopoutVisible && comment.commenter && (
+                    // --- ADAPT data structure for ProfilePopout ---
+                    <ProfilePopout
+                      userData={{
+                        userId: comment.commenter.user_id || '', 
+                        userName: comment.commenter.user_name || '',
+                        userDisplayName: comment.commenter.user_display_name,
+                        userPfp: comment.commenter.user_pfp,
+                      }}
+                      avatarRect={avatarRect}
+                      onMouseEnter={clearHideTimeout}
+                      onMouseLeave={startHideTimeout}
+                      isVisible={isPopoutVisible}
+                    />
+                  )}
+              </div>
                     {/* Username and Timestamp/Edited Block */}
                     <div className="flex-1 min-w-0">
                       {/* Username */}
-                      <span className="font-semibold text-gray-900 text-sm sm:text-base block"> {/* Make username block */}
+                      <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
                         {comment.commenter?.user_display_name || 'Anonymous'}
                       </span>
                       {/* Timestamp & Edited Status Row */}
