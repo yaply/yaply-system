@@ -26,6 +26,7 @@ interface CommentListProps {
     whichErrorComment: number | null;
     setWhichErrorComment: (value: number | null) => void;
     setPinnedComment: (value: CommentType | null) => void;
+    mods: string[];
 }
 
 function CommentList({ 
@@ -49,6 +50,7 @@ function CommentList({
     whichErrorComment,
     setWhichErrorComment,
     setPinnedComment,
+    mods,
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -237,6 +239,7 @@ function CommentList({
                                     whichCommentError={whichErrorComment}
                                     setWhichCommentError={setWhichErrorComment}
                                     setPinnedComment={setPinnedComment}
+                                    mods={mods}
                                 />
                             </motion.div>
                         ))

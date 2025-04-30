@@ -27,6 +27,7 @@ export default function CommentsEmbed() {
   const [hasAttachmentMainComment, setHasAttachmentMainComment] = useState<boolean>(false);
   const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(null);
   const [whichCommentError, setWhichCommentError] = useState<number | null>(null);
+  const [mods, setMods] = useState<string[]>([]); // Store moderators
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -253,6 +254,7 @@ export default function CommentsEmbed() {
         const commentsWithReplies = buildCommentTree(data.data.comments);
         setComments(commentsWithReplies);
         setCommentsCounter(data.data.comments_count || 0);
+        setMods(data.data.mods || []); // Store moderators
 
         if (data.data.pinned_comment) {
           setPinnedComment(data.data.pinned_comment);
@@ -702,13 +704,13 @@ export default function CommentsEmbed() {
             {haveHighlightedComment && highlightedCommentObj !== null && (
               <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 mb-4 rounded">
                 <div className="text-sm font-semibold text-yellow-700 mb-2">Shared with You</div>
-                <CommentPreview comment={highlightedCommentObj} />
+                <CommentPreview comment={highlightedCommentObj} mods={mods}/>
               </div>
             )}
             {pinnedComment && pinnedComment !== null && (
               <div className="border-l-4 border-cyan-500 bg-cyan-50 p-4 mb-4 rounded">
                 <div className="text-sm font-semibold text-cyan-800 mb-2">📌 Pinned by Website Moderators</div>
-                <CommentPreview comment={pinnedComment} />
+                <CommentPreview comment={pinnedComment} mods={mods} />
               </div>
             )}
             <CommentList
@@ -732,6 +734,7 @@ export default function CommentsEmbed() {
               whichErrorComment={whichCommentError}
               setWhichErrorComment={setWhichCommentError}
               setPinnedComment={setPinnedComment}
+              mods={mods}
             />
           </motion.div>
         </AnimatePresence>

@@ -42,6 +42,7 @@ interface CommentProps {
   whichCommentError: number | null;
   setWhichCommentError: (value: number | null) => void;
   setPinnedComment: (value: CommentType | null) => void;
+  mods: string[];
 }
 
 export const Comment = ({
@@ -75,6 +76,7 @@ export const Comment = ({
   whichCommentError,
   setWhichCommentError,
   setPinnedComment,
+  mods,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -817,6 +819,7 @@ export const Comment = ({
                 setWhichCommentError={setWhichCommentError}
                 whichCommentError={whichCommentError}
                 setPinnedComment={setPinnedComment}
+                mods={mods}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -1046,9 +1049,14 @@ export const Comment = ({
                     {/* Username and Timestamp/Edited Block */}
                     <div className="flex-1 min-w-0">
                       {/* Username */}
-                      <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
+                        <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
                         {comment.commenter?.user_display_name || 'Anonymous'}
-                      </span>
+                        {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
+                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
+                          Moderator
+                          </span>
+                        )}
+                        </span>
                       {/* Timestamp & Edited Status Row */}
                       <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-500 mt-0.5">
                         {/* Timestamp */}

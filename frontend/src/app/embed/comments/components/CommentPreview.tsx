@@ -6,10 +6,12 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 
 interface CommentProps {
   comment: CommentType;
+  mods: string[]; // Array of moderator IDs	
 }
 
 export const CommentPreview = ({
   comment,
+  mods,
 }: CommentProps) => {
   // Helper function to format timestamp based on time difference
   function formatTimestamp(date: string) {
@@ -98,6 +100,11 @@ export const CommentPreview = ({
             </div>
                 <span className="font-semibold text-gray-900 text-sm sm:text-base">
                   {comment.commenter.user_display_name}
+                  {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
+                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
+                          Moderator
+                          </span>
+                        )}
                 </span>
                 <span className="text-gray-400 text-xs sm:text-sm">•</span>
                 <span className="text-gray-500 text-xs sm:text-sm">

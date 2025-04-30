@@ -254,6 +254,31 @@ router.get('/', async (req: Request, res: Response) => {
         });
     }
 
+    // Fetch all moderators for the website via the moderators relation
+    // Extract the website ID from comment_section_id by splitting it
+    const websiteId = decoded_comment_section_id?.split('$$$<<<>>>')[0];
+
+    if (!websiteId) {
+        res.status(400).json({ message: 'Invalid comment section ID format', status: 'error' });
+        return;
+    }
+
+    // Fetch moderators for the website
+    const moderators = await prisma.website.findUnique({
+        where: {
+            id: websiteId,
+        },
+        select: {
+            moderators: {
+                select: {
+                    user_id: true,
+                },
+            },
+        },
+    });
+
+    const moderatorIds = moderators?.moderators.map(moderator => moderator.user_id) || [];
+
     // Step 3: Send the result
     res.json(JSON.parse(JSON.stringify({
         message: 'Comments fetched successfully',
@@ -262,6 +287,7 @@ router.get('/', async (req: Request, res: Response) => {
             comments,
             comments_count,
             pinned_comment: pinnedComment, // Will be the actual comment or null
+            mods: moderatorIds, // Array of moderator IDs
         },
     }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });

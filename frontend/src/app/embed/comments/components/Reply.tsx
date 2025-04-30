@@ -36,6 +36,7 @@ interface ReplyProps {
   whichCommentError: number | null;
   setWhichCommentError: (value: number | null) => void;
   setPinnedComment: (value: Comment | null) => void;
+  mods: string[];
 }
 
 export const Reply = ({
@@ -65,7 +66,8 @@ export const Reply = ({
   setErrorWhenSubmitting,
   whichCommentError,
   setWhichCommentError,
-  setPinnedComment
+  setPinnedComment,
+  mods,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -363,6 +365,11 @@ export const Reply = ({
                 <div className="flex flex-wrap items-center gap-1">
                   <span className="font-semibold text-gray-900 text-sm sm:text-base">
                     {reply.commenter?.user_display_name || 'Anonymous'}
+                    {mods.includes(reply.commenter?.user_id || '') && reply.commenter?.user_display_name && (
+                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
+                          Moderator
+                          </span>
+                        )}
                   </span>
 
                     {reply.replying_to ? (
