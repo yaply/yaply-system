@@ -17,7 +17,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    if (req.user.userId !== commenter_id) {
+    if ((req.user.userId !== commenter_id) && !req.user.isModerator) {
         res.status(400).json({ message: 'You may only delete your own messages.', status: 'error' });
         return;
     }
