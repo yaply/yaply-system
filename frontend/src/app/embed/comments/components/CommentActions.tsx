@@ -221,7 +221,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Edit
                         </button>
                     )}
-                    {(userData && commentObj.commenter_id === userData.userId) || (userData?.isModerator) && (
+                    {!commentObj.is_deleted && ((userData && commentObj.commenter_id === userData.userId) || userData?.isModerator) && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-red-700 hover:bg-gray-50 w-full" 
                             onClick={handleDelete}
