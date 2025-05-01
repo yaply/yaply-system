@@ -247,6 +247,10 @@ function CommentList({
                         <p className="text-black text-center">No comments yet, start the conversation now!</p>
                     )}
                 </AnimatePresence>
+
+                <div id="loadingMoreComments">
+                    <p className="text-black text-center">Fetching more comments...</p>
+                </div>
             </motion.div>
 
             <ImageModal imageUrl={modalImage} onClose={closeImageModal} />

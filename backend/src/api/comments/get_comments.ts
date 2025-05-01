@@ -60,7 +60,7 @@ router.get('/', async (req: Request, res: Response) => {
 
     const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : undefined;
 
-    const limit: number = 50;  // Limit the number of replies per query
+    const limit: number = 200;  // Limit the number of replies per query
     const nested_level: number = 2;
 
     let sort_type: SORT_TYPE;
@@ -72,6 +72,11 @@ router.get('/', async (req: Request, res: Response) => {
 
     if (!decoded_comment_section_id) {
         res.status(400).json({ message: 'Comment section ID is required', status: 'error' });
+        return;
+    }
+
+    if (offset !== null && offset !== undefined && isNaN(Number(offset))) {
+        res.status(400).json({ message: 'Offset must be a number', status: 'error' });
         return;
     }
 
@@ -220,12 +225,12 @@ router.get('/', async (req: Request, res: Response) => {
     }));
 
     // Get the total comment count for the comment section
-    const comments_count = await prisma.comment.count({
+    const comments_count = offset ? null : await prisma.comment.count({
         where: { comment_section_id: decoded_comment_section_id },
     });
 
     // Step 1: Fetch the comment section just to get pinned_comment_id
-    const commentSection = await prisma.commentSection.findUnique({
+    const commentSection = offset ? null : await prisma.commentSection.findUnique({
         where: {
             id: decoded_comment_section_id,
         },
@@ -236,7 +241,7 @@ router.get('/', async (req: Request, res: Response) => {
 
     // Step 2: If there is a pinned_comment_id, fetch the Comment
     let pinnedComment = null;
-    if (commentSection?.pinned_comment_id != null) {
+    if (commentSection?.pinned_comment_id != null && !offset) {
         pinnedComment = await prisma.comment.findUnique({
             where: {
                 id: commentSection.pinned_comment_id,
@@ -264,7 +269,7 @@ router.get('/', async (req: Request, res: Response) => {
     }
 
     // Fetch moderators for the website
-    const moderators = await prisma.website.findUnique({
+    const moderators = offset ? null : await prisma.website.findUnique({
         where: {
             id: websiteId,
         },

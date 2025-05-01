@@ -28,6 +28,7 @@ export default function CommentsEmbed() {
   const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(null);
   const [whichCommentError, setWhichCommentError] = useState<number | null>(null);
   const [mods, setMods] = useState<string[]>([]); // Store moderators
+  const [loadingMoreComments, setLoadingMoreComments] = useState(false);
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -37,6 +38,7 @@ export default function CommentsEmbed() {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  let OFFSET = 200;
 
   const searchParams = useSearchParams();
   const comment_section_id = searchParams.get("comment_section_id");
@@ -328,6 +330,92 @@ export default function CommentsEmbed() {
       }, 500); // This should be slightly longer than the animation duration
     }, 300); // Time for exit animation
   };
+
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout | null = null; // Ensuring the correct type for timeoutId
+  
+    const handleScroll = () => {
+      const loadingDiv = document.getElementById("loadingMoreComments");
+  
+      // Type safety: Checking if the element exists
+      if (!loadingDiv || loadingMoreComments) return;
+  
+      const rect = loadingDiv.getBoundingClientRect();
+      const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
+  
+      if (isVisible && !loadingMoreComments) {
+        // Delay the fetch to prevent rapid retriggers
+        if (timeoutId) clearTimeout(timeoutId); // Clear any previous timeout
+        timeoutId = setTimeout(() => {
+          setLoadingMoreComments(true);
+          fetchMoreComments();
+          OFFSET = OFFSET + 10; // Increase the offset for the next fetch
+          setLoadingMoreComments(false);
+        }, 300); // 300ms delay (adjust as needed)
+      }
+    };
+  
+    window.addEventListener("scroll", handleScroll);
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId); // Clean up timeout when component unmounts
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [loadingMoreComments]);
+
+  const fetchMoreComments = async () => {
+    // If required fields are not provided, stop loading and do nothing.
+    if (!decoded_comment_section_id || !sort) {
+      return;
+    }
+
+    const fetchComments = async () => {
+      try {
+        // Create the query parameters string
+        const params = new URLSearchParams({
+          comment_section_id: encodeURIComponent(decoded_comment_section_id),
+          sort: sort.toLowerCase(),
+          highlightComment: highlightedComment || "null",
+          offset: String(OFFSET),
+        }).toString();
+
+        // Construct the full URL with query parameters
+        const url = `${backendUrl}/api/comments/get_comments?${params}`;
+
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        if (!response.ok) {
+          // TODO: Proper error handling
+          throw new Error("Failed to fetch comments");
+        }
+
+        const data = await response.json();
+
+        if ((data.data.comments).length === 0) {
+          const loadingDiv = document.getElementById("loadingMoreComments");
+          // remove the div if no more comments
+          if (loadingDiv) {
+            loadingDiv.remove();
+          }
+          return;
+        }
+        //@ts-ignore valid code
+        let allComments: CommentType[] = [...comments, ...data.data.comments];
+        const commentsWithReplies = buildCommentTree(allComments);
+        setComments((prevComments) => [...prevComments, ...commentsWithReplies]);
+      } catch (error) {
+        console.error("Error fetching comments:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchComments();
+  }
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
     console.log("We're handling submit...")
