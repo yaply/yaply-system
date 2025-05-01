@@ -170,7 +170,18 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         currentUrl.searchParams.append('highlight', commentId.toString());
         const url = currentUrl.toString();
         navigator.clipboard.writeText(url).then(() => {
-            alert('Link copied to clipboard!');
+            toast.success('Link copied to clipboard.', {
+                position: "bottom-right",
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: false,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: "light",
+                transition: Bounce,
+                });
+    
         }).catch(err => {
             console.error('Failed to copy link: ', err);
         });
