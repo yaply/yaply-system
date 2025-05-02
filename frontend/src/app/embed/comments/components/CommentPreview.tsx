@@ -1,17 +1,20 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Comment as CommentType } from "../types";
 import { CommentActions } from "./CommentActions";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { sanitizeComment } from "../hooks/useSanitizeComment";
 
 interface CommentProps {
   comment: CommentType;
   mods: string[]; // Array of moderator IDs	
+  mentionableUsers: string[];
 }
 
 export const CommentPreview = ({
   comment,
   mods,
+  mentionableUsers
 }: CommentProps) => {
   // Helper function to format timestamp based on time difference
   function formatTimestamp(date: string) {
@@ -71,6 +74,33 @@ export const CommentPreview = ({
       return `${months} month${months > 1 ? "s" : ""} ago`;
     }
   }
+
+  useEffect(() => {
+    if (comment.content) {
+      comment.content = sanitizeComment(comment.content);
+
+      console.log("Comment has content");
+      const mentionRegex = /@(\w+)/g;
+      comment.content = comment.content.replace(mentionRegex, (match, username) => {
+        console.log("Looping through each mention match:", match); // Debugging line
+        const user = mentionableUsers.find((user) => {
+          const [, userName] = user.split(":::");
+          return userName === username;
+        });
+
+        if (user) {
+          console.log("Found user:", user); // Debugging line
+          const [displayName, userName, , UUID] = user.split(":::");
+          if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
+          else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+          console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`)
+          return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+        }
+
+        return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+      });
+    }
+  }, [])
 
   return (
     <AnimatePresence mode="wait">

@@ -914,7 +914,7 @@ export default function CommentsEmbed() {
             {haveHighlightedComment && highlightedCommentObj !== null && (
               <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 mb-4 rounded">
                 <div className="text-sm font-semibold text-yellow-700 mb-2">Shared with You</div>
-                <CommentPreview comment={highlightedCommentObj} mods={mods}/>
+                <CommentPreview comment={highlightedCommentObj} mods={mods} mentionableUsers={mentionableUsers} />
               </div>
             )}
             {pinnedComment && pinnedComment !== null && (
@@ -928,7 +928,7 @@ export default function CommentsEmbed() {
                   </button>
                 ) : null}
                 <div className="text-sm font-semibold text-cyan-800 mb-2">📌 Pinned by Website Moderators</div>
-                <CommentPreview comment={pinnedComment} mods={mods} />
+                <CommentPreview comment={pinnedComment} mods={mods} mentionableUsers={mentionableUsers} />
                 </div>
             )}
             <CommentList
