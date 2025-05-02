@@ -124,6 +124,7 @@ router.get('/', async (req: Request, res: Response) => {
                         user_name: true,
                         user_display_name: true,
                         user_pfp: true,
+                        user_bio: true,
                     },
                 },
                 replying_to: {
@@ -183,6 +184,7 @@ router.get('/', async (req: Request, res: Response) => {
                         user_name: true,
                         user_display_name: true,
                         user_pfp: true,
+                        user_bio: true,
                     },
                 },
                 replying_to: {
@@ -253,6 +255,7 @@ router.get('/', async (req: Request, res: Response) => {
                         user_name: true,
                         user_display_name: true,
                         user_pfp: true,
+                        user_bio: true,
                     },
                 },
             },

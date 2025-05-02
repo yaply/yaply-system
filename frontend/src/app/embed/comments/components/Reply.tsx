@@ -355,7 +355,7 @@ export const Reply = ({
                         userName: reply.commenter.user_name || '',
                         userDisplayName: reply.commenter.user_display_name,
                         userPfp: reply.commenter.user_pfp,
-                        // bio: reply.commenter.bio // Add if available
+                        userBio: reply.commenter.user_bio // Add if available
                       }}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}

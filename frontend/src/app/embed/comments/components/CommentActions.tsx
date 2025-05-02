@@ -63,6 +63,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                 user_name: null,
                 user_display_name: null,
                 user_pfp: null,
+                user_bio: null,
             },
         };
 

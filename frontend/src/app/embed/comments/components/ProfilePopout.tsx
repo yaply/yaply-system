@@ -24,7 +24,7 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
   }
 
   const username = userData.userName || userData.userDisplayName?.replace(/\s+/g, '').toLowerCase() || 'anonymous';
-  const bio = (userData as any).bio || 'No bio available.';
+  const bio = (userData as any).userBio || 'No bio available.';
 
   const popoutStyle: React.CSSProperties = {
     position: 'absolute',

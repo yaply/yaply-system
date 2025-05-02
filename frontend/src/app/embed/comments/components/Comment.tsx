@@ -1105,6 +1105,7 @@ export const Comment = ({
                         userName: comment.commenter.user_name || '',
                         userDisplayName: comment.commenter.user_display_name,
                         userPfp: comment.commenter.user_pfp,
+                        userBio: comment.commenter.user_bio,
                       }}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}

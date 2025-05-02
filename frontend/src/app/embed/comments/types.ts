@@ -4,6 +4,7 @@ export interface Comment {
         user_id: string | null,
         user_name: string | null,
         user_display_name: string | null,
+        user_bio: string | null,
         user_pfp: string | null
     }
     comment_section_id: string;
@@ -44,5 +45,6 @@ export interface UserData {
     userName: string;
     userDisplayName: string | null;
     userPfp: string | null;
+    userBio: string | null;
     isModerator?: boolean;
 }

@@ -563,7 +563,8 @@ export default function CommentsEmbed() {
         user_id: userData?.userId || "",
         user_name: userData?.userName || "",
         user_display_name: userData?.userDisplayName || "",
-        user_pfp: userData?.userPfp || ""
+        user_pfp: userData?.userPfp || "",
+        user_bio: userData?.userBio || "",
       },
       content: text,
       timestamp: "Just now",

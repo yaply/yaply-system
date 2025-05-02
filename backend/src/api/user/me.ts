@@ -21,11 +21,18 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       return
     }
 
+    // select user bio from database
+    const userBio = await prisma.users.findUnique({
+      where: { user_id: userId },
+      select: { user_bio: true },
+    });
+
     res.status(200).json({
       userId: userId,
       userName: userName,
       userDisplayName: userDisplayName,
       userPfp: userPfp,
+      userBio: userBio?.user_bio || null,
       isModerator: isModerator,
     });
   } catch (err) {
