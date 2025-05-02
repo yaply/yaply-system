@@ -11,9 +11,11 @@ interface ReplyFormProps {
     onCancel: () => void;
     insertFormat: (format: string, parentId?: number | null) => void;
     userData: UserData | null;
+    mentionableUsers: string[];
+    setMentionableUsers: (users: string[]) => void;
 }
 
-export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userData }: ReplyFormProps) => {
+export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userData, mentionableUsers, setMentionableUsers }: ReplyFormProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
@@ -27,8 +29,129 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
     const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
     const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
     const [gifResults, setGifResults] = useState<any[]>([]);
+
+    const [forceMentionList, setForceMentionList] = useState<boolean>(false);
   
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+
+    const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
+    useEffect(() => {
+        const handleMentionList = () => {
+            if (!textareaRef.current) return;
+
+            let cursorPosition = textareaRef.current.selectionStart;
+
+            if (forceMentionList) {
+                cursorPosition += 1;
+            }
+
+            if (replyText.length === 0 && forceMentionList) {
+                const updatedText = replyText.slice(0, cursorPosition) + '@' + replyText.slice(cursorPosition);
+                setReplyText(updatedText);
+            }
+
+            const textBeforeCursor = replyText.slice(0, cursorPosition);
+            const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
+            console.log("Mention match:", mentionMatch);
+            console.log("Text before cursor:", textBeforeCursor);
+            console.log("Cursor position:", cursorPosition);
+
+            if (mentionMatch || forceMentionList) {
+                const searchTerm = mentionMatch?.[1].toLowerCase();
+                const filteredUsers = mentionableUsers
+                    .filter(user => {
+                        const [displayName, userName] = user.split(":::");
+                        return (
+                            displayName.toLowerCase().includes(searchTerm || "") ||
+                            userName.toLowerCase().includes(searchTerm || "")
+                        );
+                    })
+                    .slice(0, 3); // Limit to 3 users
+                setCurrentMentionList(filteredUsers);
+                setForceMentionList(false);
+            } else {
+                setCurrentMentionList([]);
+            }
+        };
+
+        handleMentionList();
+
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                textareaRef.current &&
+                !textareaRef.current.contains(event.target as Node)
+            ) {
+                setCurrentMentionList([]);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Backspace" && textareaRef.current) {
+                console.log("Backspace pressed in textarea");
+                const cursorPosition = textareaRef.current.selectionStart;
+                const textBeforeCursor = replyText.slice(0, cursorPosition);
+                const mentionMatch = textBeforeCursor.match(/@[^ ]*$/);
+
+                if (mentionMatch) {
+                    const mentionStart = textBeforeCursor.lastIndexOf("@");
+                    const updatedText =
+                        replyText.slice(0, mentionStart) +
+                        replyText.slice(cursorPosition);
+                    setReplyText(updatedText);
+
+                    // Prevent default backspace behavior
+                    event.preventDefault();
+                }
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        textareaRef.current?.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            textareaRef.current?.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [replyText, textareaRef, forceMentionList]);
+
+    const handleMentionClick = (user: string) => {
+        console.log("handleMentionClick triggered with user:", user);
+        if (!textareaRef.current) {
+            console.error("textareaRef.current is null");
+            return;
+        }
+
+        const [userDisplayName, userName, userPfp] = user.split(":::"); // Ignore displayName
+        console.log("Extracted userName:", userName);
+        console.log("Extracted userPfp:", userPfp);
+
+        const cursorPosition = textareaRef.current.selectionStart;
+        console.log("Cursor position:", cursorPosition);
+
+        const textBeforeCursor = replyText.slice(0, cursorPosition);
+        const textAfterCursor = replyText.slice(cursorPosition);
+        console.log("Text before cursor:", textBeforeCursor);
+        console.log("Text after cursor:", textAfterCursor);
+
+        const updatedText =
+            textBeforeCursor.replace(/@([a-zA-Z0-9]*)$/, `@${userName} `) +
+            textAfterCursor;
+        console.log("Updated text:", updatedText);
+
+        setReplyText(updatedText);
+        setCurrentMentionList([]);
+
+        // Move the cursor to the end of the inserted username
+        setTimeout(() => {
+            if (textareaRef.current) {
+                textareaRef.current.selectionStart = textareaRef.current.selectionEnd = cursorPosition + userName.length + 2;
+                textareaRef.current.focus();
+                console.log("Cursor moved to:", textareaRef.current.selectionStart);
+            } else {
+                console.error("textareaRef.current is null during cursor repositioning");
+            }
+        }, 0);
+    };
 
     const removeImage = () => {
         setSelectedImage(null);
@@ -130,6 +253,37 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
         const text = replyText;
+
+        if (format === "mention" && textareaRef) {
+            console.log("Mention format triggered");
+            // Add @ to the end of the text area (or wherever the current cursor is)
+            const start = textareaRef.current.selectionStart || 0;
+            const end = textarea.selectionEnd || 0;
+            const text = replyText;
+      
+            const newText = text.substring(0, start) + "@" + text.substring(end);
+      
+            // Update the textarea value
+            if (textarea) {
+      
+              // Trigger input event to ensure React components update
+              const event = new Event("input", { bubbles: true });
+              textarea.dispatchEvent(event);
+      
+              // Update the replyText state and set cursor position after React updates the DOM
+              const newPosition = start + 1;
+              console.log("New position:", newPosition);
+              setReplyText(newText);
+              textareaRef.current.focus();
+              setTimeout(() => {
+                  if (textareaRef.current) {
+                      textareaRef.current.focus();
+                      textareaRef.current.setSelectionRange(newPosition, newPosition);
+                      setForceMentionList(true);
+                  }
+              }, 0);
+            }
+          }
         
         let prefix = '';
         let suffix = '';
@@ -254,6 +408,30 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                             onKeyDown={handleKeyDown}
                             maxLength={1000}
                         />
+                        {currentMentionList.length > 0 && (
+                            <div className="absolute bg-white border border-gray-300 rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                                {currentMentionList.map((user, index) => {
+                                    const [displayName, userName, profilePic] = user.split(":::");
+                                    return (
+                                        <div
+                                            key={index}
+                                            onMouseDown={() => handleMentionClick(user)}
+                                            className="px-3 py-2 cursor-pointer hover:bg-gray-100 flex items-center gap-2"
+                                        >
+                                            {profilePic && (
+                                                <img
+                                                    src={profilePic}
+                                                    alt={"??"}
+                                                    className="w-6 h-6 rounded-full text-gray-400 font-semibold text-sm sm:text-base"
+                                                />
+                                            )}
+                                            <span className="font-medium">{displayName}</span>{" "}
+                                            <span className="text-gray-500">@{userName.slice(0, 10)}{userName.length > 10 ? '...' : null}</span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
                         {isReplyTextareaFocused && (
                             <div className="absolute bottom-2 right-2 text-xs text-gray-400">
                                 {replyText.length}/1000

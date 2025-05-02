@@ -12,7 +12,7 @@ interface CommentInputProps {
         attachment?: File | null, // Add attachment file
         attachmentIsSpoiler?: boolean // Add spoiler status
     ) => void;
-    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined) => void;
+    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>) => void;
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
     hasAttachmentMainComment: boolean;
@@ -24,9 +24,11 @@ interface CommentInputProps {
     setGifResults: (value: any[]) => void;
     selectedImage: File | null;
     setSelectedImage: (value: File | null) => void;
+    mentionableUsers: string[];
+    setMentionableUsers: (value: string[]) => void;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage, mentionableUsers, setMentionableUsers }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
@@ -38,7 +40,109 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    
+    const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
+    useEffect(() => {
+        const handleMentionList = () => {
+            if (!textareaRef.current) return;
+
+            const cursorPosition = textareaRef.current.selectionStart;
+            const textBeforeCursor = newComment.slice(0, cursorPosition);
+            const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
+
+            if (mentionMatch) {
+                const searchTerm = mentionMatch[1].toLowerCase();
+                const filteredUsers = mentionableUsers
+                    .filter(user => {
+                        const [displayName, userName] = user.split(":::");
+                        return (
+                            displayName.toLowerCase().includes(searchTerm) ||
+                            userName.toLowerCase().includes(searchTerm)
+                        );
+                    })
+                    .slice(0, 3); // Limit to 3 users
+                setCurrentMentionList(filteredUsers);
+            } else {
+                setCurrentMentionList([]);
+            }
+        };
+
+        handleMentionList();
+
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                textareaRef.current &&
+                !textareaRef.current.contains(event.target as Node)
+            ) {
+                setCurrentMentionList([]);
+            }
+        };
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Backspace" && textareaRef.current) {
+                const cursorPosition = textareaRef.current.selectionStart;
+                const textBeforeCursor = newComment.slice(0, cursorPosition);
+                const mentionMatch = textBeforeCursor.match(/@[^ ]*$/);
+
+                if (mentionMatch) {
+                    const mentionStart = textBeforeCursor.lastIndexOf("@");
+                    const updatedText =
+                        newComment.slice(0, mentionStart) +
+                        newComment.slice(cursorPosition);
+                    setNewComment(updatedText);
+
+                    // Prevent default backspace behavior
+                    event.preventDefault();
+                }
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        textareaRef.current?.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+            textareaRef.current?.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [newComment, textareaRef]);
+
+    const handleMentionClick = (user: string) => {
+        console.log("handleMentionClick triggered with user:", user);
+        if (!textareaRef.current) {
+            console.error("textareaRef.current is null");
+            return;
+        }
+
+        const [userDisplayName, userName, userPfp] = user.split(":::"); // Ignore displayName
+        console.log("Extracted userName:", userName);
+        console.log("Extracted userPfp:", userPfp);
+
+        const cursorPosition = textareaRef.current.selectionStart;
+        console.log("Cursor position:", cursorPosition);
+
+        const textBeforeCursor = newComment.slice(0, cursorPosition);
+        const textAfterCursor = newComment.slice(cursorPosition);
+        console.log("Text before cursor:", textBeforeCursor);
+        console.log("Text after cursor:", textAfterCursor);
+
+        const updatedText =
+            textBeforeCursor.replace(/@([a-zA-Z0-9]*)$/, `@${userName} `) +
+            textAfterCursor;
+        console.log("Updated text:", updatedText);
+
+        setNewComment(updatedText);
+        setCurrentMentionList([]);
+
+        // Move the cursor to the end of the inserted username
+        setTimeout(() => {
+            if (textareaRef.current) {
+                textareaRef.current.selectionStart = textareaRef.current.selectionEnd = cursorPosition + userName.length + 2;
+                textareaRef.current.focus();
+                console.log("Cursor moved to:", textareaRef.current.selectionStart);
+            } else {
+                console.error("textareaRef.current is null during cursor repositioning");
+            }
+        }, 0);
+    };
 
     const removeImage = () => {
         setSelectedImage(null);
@@ -318,6 +422,30 @@ useEffect(() => {
                                 placeholder="Write a comment..."
                                 maxLength={1000}
                             />
+                            {currentMentionList.length > 0 && (
+                                    <div className="absolute bg-white border border-gray-300 rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                                        {currentMentionList.map((user, index) => {
+                                            const [displayName, userName, profilePic] = user.split(":::");
+                                            return (
+                                                <div
+                                                    key={index}
+                                                    onMouseDown={() => handleMentionClick(user)}
+                                                    className="px-3 py-2 cursor-pointer hover:bg-gray-100 flex items-center gap-2"
+                                                >
+                                                    {profilePic && (
+                                                        <img
+                                                            src={profilePic}
+                                                            alt={"??"}
+                                                            className="w-6 h-6 rounded-full text-gray-400 font-semibold text-sm sm:text-base"
+                                                        />
+                                                    )}
+                                                    <span className="font-medium">{displayName}</span>{" "}
+                                                    <span className="text-gray-500">@{userName.slice(0, 10)}{userName.length > 10 ? '...' : null}</span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             {isTextareaFocused && (
                                 <div className="absolute bottom-2 right-2 text-xs text-gray-400">
                                     {newComment.length}/1000
@@ -362,6 +490,7 @@ useEffect(() => {
                             insertFormat={insertFormat}
                             parentId={null}
                             fileInputRef={fileInputRef ? fileInputRef : undefined}
+                            textAreaRef={textareaRef ? textareaRef : undefined}
                         />
 
                         {/* Submit/Cancel Buttons Container */}

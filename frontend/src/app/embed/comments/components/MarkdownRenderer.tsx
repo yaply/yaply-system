@@ -1,5 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from "rehype-raw";
 
 interface MarkdownRendererProps {
   content: string;
@@ -10,6 +11,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
       <div className="markdown-content text-gray-800 mb-3 whitespace-pre-wrap break-words text-sm sm:text-base overflow-x-auto max-w-full">
       <ReactMarkdown 
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeRaw]}
         components={{
           // Customize how elements render
           p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props} />,

@@ -37,6 +37,8 @@ interface ReplyProps {
   setWhichCommentError: (value: number | null) => void;
   setPinnedComment: (value: Comment | null) => void;
   mods: string[];
+  mentionableUsers: string[];
+  setMentionableUsers: (users: string[]) => void;
 }
 
 export const Reply = ({
@@ -68,6 +70,8 @@ export const Reply = ({
   setWhichCommentError,
   setPinnedComment,
   mods,
+  mentionableUsers,
+  setMentionableUsers,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -198,6 +202,8 @@ export const Reply = ({
   }, []);
 
   const handleVote = (voteType: "up" | "down") => {
+    if (!userData) return; // Ensure userData is available
+
     const currentVoteText = reply.upvoted ? "up" : reply.downvoted ? "down" : null;
     // If clicking the same vote type, treat as removing the vote
     if (currentVoteText === voteType) {
@@ -277,7 +283,7 @@ export const Reply = ({
     // Outermost div: No padding/margin. Has border.
     <div id={id} className={containerClassName}>
       {editingId === reply.id ? (
-        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError}/>
+        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
       ) : (
       <>
         {/* Clickable area to toggle collapse */}
@@ -580,6 +586,8 @@ export const Reply = ({
                     onCancel={() => setReplyingTo(null)}
                     insertFormat={insertFormat}
                     userData={userData}
+                    mentionableUsers={mentionableUsers}
+                    setMentionableUsers={setMentionableUsers}
                   />
                 </div>
               )}

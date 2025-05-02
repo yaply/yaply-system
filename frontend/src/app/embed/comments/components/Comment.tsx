@@ -10,6 +10,7 @@ import { RiEyeCloseLine } from 'react-icons/ri';
 import Edit from "./Edit"
 import { ToastContainer, toast, Bounce } from 'react-toastify';
 import { ProfilePopout } from './ProfilePopout';
+import { sanitizeComment } from "../hooks/useSanitizeComment";
 
 interface CommentProps {
   comment: CommentType;
@@ -43,6 +44,8 @@ interface CommentProps {
   setWhichCommentError: (value: number | null) => void;
   setPinnedComment: (value: CommentType | null) => void;
   mods: string[];
+  mentionableUsers: string[];
+  setMentionableUsers: (value: string[]) => void;
 }
 
 export const Comment = ({
@@ -77,6 +80,8 @@ export const Comment = ({
   setWhichCommentError,
   setPinnedComment,
   mods,
+  mentionableUsers,
+  setMentionableUsers,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -101,6 +106,7 @@ export const Comment = ({
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
   console.log("This is section ID from Comment: " + commentSectionId);
+  console.log("This is comment.content:", comment.content);
 
   if (comment.error) {
     toast.error('Error with comment: ' + comment.error, {
@@ -461,6 +467,8 @@ export const Comment = ({
   };
 
   const handleVote = (voteType: "up" | "down") => {
+    if (!userData) return; // Ensure userData is available
+
     console.log("Vote type: " + voteType)
     const currentVoteText = comment.upvoted ? "up" : comment.downvoted ? "down" : null;
     // If clicking the same vote type, treat as removing the vote
@@ -605,12 +613,67 @@ export const Comment = ({
       // Initialize each comment with the necessary properties
       map.set(comment.id, {
         ...comment,
+        content: comment.content ? sanitizeComment(comment.content) : null,
         commented_time: unixTimestamp, // Convert to Unix timestamp
         replies: [],
         upvoted,
         downvoted,
       });
+
+      // build mentionable users
+      let shouldAdd: boolean = true;
+      mentionableUsers.forEach(user => {
+        if (comment.commenter && comment.commenter?.user_id && user.endsWith(comment.commenter?.user_id)) {
+          shouldAdd = false;
+        }
+      });
+
+      if (shouldAdd && comment.commenter) {
+        mentionableUsers.push(
+          `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+        );
+      }
     });
+
+    comments.forEach((comment) => {
+      // now format mentions correctly
+      // in comment.content, find every @mention, and take its value (after the @)
+      // that will be the username, now what we need to do is check if username is in mentionableUsers
+      // the format of mentionableUsers is string[] containing `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+      // so split it by ::: and check if the second element is equal to the username
+      // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
+      if (comment.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@(\w+)/g;
+        const updatedContent = comment.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
+            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`)
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        });
+
+        // Update the map with the new content
+        const commentInMap = map.get(comment.id);
+        if (commentInMap) {
+          commentInMap.content = updatedContent;
+          map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
+        }
+      }
+
+      console.log("After replacing content: ", comment.content);
+    })
 
     const result: CommentType[] = [];
 
@@ -820,6 +883,8 @@ export const Comment = ({
                 whichCommentError={whichCommentError}
                 setPinnedComment={setPinnedComment}
                 mods={mods}
+                mentionableUsers={mentionableUsers}
+                setMentionableUsers={setMentionableUsers}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
@@ -910,7 +975,7 @@ export const Comment = ({
           </motion.div>
   
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
           ) : (
           <motion.div
             initial={{ opacity: 0 }}
@@ -938,6 +1003,8 @@ export const Comment = ({
                 onCancel={() => setReplyingTo(null)}
                 insertFormat={insertFormat}
                 userData={userData}
+                mentionableUsers={mentionableUsers}
+                setMentionableUsers={setMentionableUsers}
               />
             ) : (
               <div className="mt-4 pt-2 border-t border-gray-100">
@@ -973,7 +1040,7 @@ export const Comment = ({
         >
           {/* Only render editing interface if the comment is being edited */}
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
           ) : (
             <motion.div
             id={id}
@@ -1263,6 +1330,8 @@ export const Comment = ({
                       // Wrap insertFormat to ensure parentId is always passed correctly
                       insertFormat={(format) => insertFormat(format, comment.id)}
                       userData={userData}
+                      mentionableUsers={mentionableUsers}
+                      setMentionableUsers={setMentionableUsers}
                     />
                   )}
                 </motion.div>

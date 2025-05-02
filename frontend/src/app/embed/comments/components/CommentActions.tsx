@@ -217,12 +217,16 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                         left: `${dropdownPosition.left}px`,
                     }}
                 >
-                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full">
-                        Report
-                    </button>
-                    <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full" onClick={copyLink}>
-                        Share
-                    </button>
+                    {userData && (
+                        <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full">
+                            Report
+                        </button>
+                    )}
+                    {!commentObj.is_deleted && (
+                        <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full" onClick={copyLink}>
+                            Share
+                        </button>
+                    )}
                     {/* Only show "Edit" button if the commenter is the logged-in user */}
                     {userData && commentObj.commenter_id === userData.userId && (
                         <button 

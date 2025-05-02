@@ -8,6 +8,7 @@ import { CommentHeader } from "./components/CommentHeader";
 import { CommentInput } from "./components/CommentInput";
 import CommentList from "./components/CommentList";
 import CommentPreview from "./components/CommentPreview";
+import { sanitizeComment } from "./hooks/useSanitizeComment";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -29,6 +30,7 @@ export default function CommentsEmbed() {
   const [whichCommentError, setWhichCommentError] = useState<number | null>(null);
   const [mods, setMods] = useState<string[]>([]); // Store moderators
   const [loadingMoreComments, setLoadingMoreComments] = useState(false);
+  const [mentionableUsers, setMentionableUsers] = useState<string[]>([]); // Store mentionable users in format UserDisplayName:::UserName:::UserProfilePic:::UUID
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -66,7 +68,8 @@ export default function CommentsEmbed() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to refresh access token");
+        console.log("Failed to refresh access token...");
+        return;
       }
       return true;
     } catch (error) {
@@ -173,12 +176,67 @@ export default function CommentsEmbed() {
       // Initialize each comment with the necessary properties
       map.set(comment.id, {
         ...comment,
+        content: comment.content ? sanitizeComment(comment.content) : null,
         commented_time: unixTimestamp, // Convert to Unix timestamp
         replies: [],
         upvoted,
         downvoted,
       });
+
+      // build mentionable users
+      let shouldAdd: boolean = true;
+      mentionableUsers.forEach(user => {
+        if (comment.commenter && comment.commenter?.user_id && user.endsWith(comment.commenter?.user_id)) {
+          shouldAdd = false;
+        }
+      });
+
+      if (shouldAdd && comment.commenter) {
+        mentionableUsers.push(
+          `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+        );
+      }
     });
+
+    comments.forEach((comment) => {
+      // now format mentions correctly
+      // in comment.content, find every @mention, and take its value (after the @)
+      // that will be the username, now what we need to do is check if username is in mentionableUsers
+      // the format of mentionableUsers is string[] containing `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+      // so split it by ::: and check if the second element is equal to the username
+      // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
+      if (comment.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@(\w+)/g;
+        const updatedContent = comment.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
+            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`)
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        });
+
+        // Update the map with the new content
+        const commentInMap = map.get(comment.id);
+        if (commentInMap) {
+          commentInMap.content = updatedContent;
+          map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
+        }
+      }
+
+      console.log("After replacing content: ", comment.content);
+    })
 
     const result: CommentType[] = [];
 
@@ -629,8 +687,31 @@ export default function CommentsEmbed() {
             return comments.map((c) => {
               // If this is the newly added comment, set the actual ID from the backend
               if (c.id === newComment.id) {
+                if (c.content) {
+                  console.log("Comment has content");
+                  const mentionRegex = /@(\w+)/g;
+                  c.content = c.content.replace(mentionRegex, (match, username) => {
+                    console.log("Looping through each mention match:", match); // Debugging line
+                    const user = mentionableUsers.find((user) => {
+                      const [, userName] = user.split(":::");
+                      return userName === username;
+                    });
+          
+                    if (user) {
+                      console.log("Found user:", user); // Debugging line
+                      const [displayName, userName, , UUID] = user.split(":::");
+                      if (c.mentions) c.mentions.push(UUID); // Add the UUID to the mentions array
+                      else c.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+                      return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+                    }
+          
+                    return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+                  });
+                }
+
                 return {
                   ...c,
+                  content: c.content ? sanitizeComment(c.content) : null,
                   id: data.data.id, // Replace with the actual ID from the response
                   attachment: data.data.attachment,
                   commenter_id: data.data.commenter_id,
@@ -658,7 +739,47 @@ export default function CommentsEmbed() {
     submitComment();
   };
 
-  const insertFormat = (format: string, parentId: number | null = null, fileInputRef?: React.RefObject<HTMLInputElement | null>) => {
+  // handle unpinning
+  const handleUnpin = async () => {
+    setPinnedComment(null);
+    const response = await fetch(`${backendUrl}/api/comments/pin_comment`, {
+      method: "POST",
+      credentials: "include", // Include cookies in the request
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        comment_section_id: decoded_comment_section_id,
+        comment_id: -1
+      }),
+    });
+  }
+
+
+  const insertFormat = (format: string, parentId: number | null = null, fileInputRef?: React.RefObject<HTMLInputElement | null>, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>) => {
+    if (format === "mention" && textAreaRef) {
+      // Add @ to the end of the text area (or wherever the current cursor is)
+      const start = textAreaRef.current?.selectionStart || 0;
+      const end = textAreaRef.current?.selectionEnd || 0;
+      const text = textAreaRef.current?.value || "";
+
+      const newText = text.substring(0, start) + "@" + text.substring(end);
+
+      // Update the textarea value
+      if (textAreaRef.current) {
+        textAreaRef.current.value = newText;
+
+        // Trigger input event to ensure React components update
+        const event = new Event("input", { bubbles: true });
+        textAreaRef.current.dispatchEvent(event);
+
+        // Set cursor position after the inserted @
+        const newPosition = start + 1;
+        textAreaRef.current.focus();
+        textAreaRef.current.setSelectionRange(newPosition, newPosition);
+      }
+    }
+
     if (format === "image" && fileInputRef) {
       fileInputRef.current?.click()
     } // for images
@@ -767,7 +888,7 @@ export default function CommentsEmbed() {
         setSortBy={handleSortChange}
       />
 
-      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} selectedGif={selectedGif} setSelectedGif={setSelectedGif} isGifPickerOpen={isGifPickerOpen} setIsGifPickerOpen={setIsGifPickerOpen} gifResults={gifResults} setGifResults={setGifResults} selectedImage={selectedImage} setSelectedImage={setSelectedImage} />
+      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} selectedGif={selectedGif} setSelectedGif={setSelectedGif} isGifPickerOpen={isGifPickerOpen} setIsGifPickerOpen={setIsGifPickerOpen} gifResults={gifResults} setGifResults={setGifResults} selectedImage={selectedImage} setSelectedImage={setSelectedImage} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
 
       {/* Conditional Rendering */}
       {isLoading ? (
@@ -796,10 +917,18 @@ export default function CommentsEmbed() {
               </div>
             )}
             {pinnedComment && pinnedComment !== null && (
-              <div className="border-l-4 border-cyan-500 bg-cyan-50 p-4 mb-4 rounded">
+                <div className="border-l-4 border-cyan-500 bg-cyan-50 p-4 mb-4 rounded">
+                {userData?.isModerator ? (
+                  <button
+                  className="bg-blue-500 text-white py-1 px-3 rounded-lg shadow-md hover:bg-blue-600 transition-colors duration-300 mb-3 "
+                  onClick={handleUnpin}
+                  >
+                  Remove Pin
+                  </button>
+                ) : null}
                 <div className="text-sm font-semibold text-cyan-800 mb-2">📌 Pinned by Website Moderators</div>
                 <CommentPreview comment={pinnedComment} mods={mods} />
-              </div>
+                </div>
             )}
             <CommentList
               comments={comments}
@@ -823,6 +952,8 @@ export default function CommentsEmbed() {
               setWhichErrorComment={setWhichCommentError}
               setPinnedComment={setPinnedComment}
               mods={mods}
+              mentionableUsers={mentionableUsers}
+              setMentionableUsers={setMentionableUsers}
             />
           </motion.div>
         </AnimatePresence>

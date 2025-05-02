@@ -24,6 +24,24 @@ model Website {
   cachedActivities  CachedCommentActivity[]
   commentSections   CommentSection[]
   moderators        Users[]  @relation("WebsiteModerators")
+  bans              WebsiteBan[]  // ← relation to the new model
+}
+
+model WebsiteBan {
+  id            String   @id @default(cuid())
+
+  user          Users    @relation("UserBans", fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id       String   @db.Text
+
+  website       Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+  website_id    String   @db.Text
+
+  reason        String   @default("") @db.Text
+  banned_at     DateTime @default(now())
+  unban_at      DateTime?
+
+  issued_by     Users?   @relation("IssuedBans", fields: [issued_by_id], references: [user_id], onDelete: Cascade)
+  issued_by_id  String?  @db.Text
 }
 
 
@@ -135,6 +153,8 @@ model Users {
   upvoted    Comment[]  @relation("Upvotes")
   downvoted  Comment[]  @relation("Downvotes")
   moderatedWebsites Website[] @relation("WebsiteModerators") // This line completes the many-to-many
+  bans          WebsiteBan[]   @relation("UserBans")       // bans this user has received
+  issued_bans   WebsiteBan[]   @relation("IssuedBans")     // bans this user has issued
 }
 
 enum Provider {

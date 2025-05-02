@@ -99,7 +99,7 @@ export const CommentPreview = ({
                     )}
             </div>
                 <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {comment.commenter.user_display_name}
+                  {comment.commenter?.user_display_name}
                   {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                           <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
                           Moderator
