@@ -75,7 +75,7 @@ export const CommentPreview = ({
     }
   }
 
-  useEffect(() => {
+  const formatMentions = () => {
     if (comment.content) {
       comment.content = sanitizeComment(comment.content);
 
@@ -99,8 +99,10 @@ export const CommentPreview = ({
 
         return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
       });
+
+      return comment.content;
     }
-  }, [])
+  }
 
   return (
     <AnimatePresence mode="wait">
@@ -147,7 +149,7 @@ export const CommentPreview = ({
                 className="overflow-hidden w-full max-w-full"
               >
                   <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
-                  <MarkdownRenderer content={comment.content || ""} />
+                  <MarkdownRenderer content={formatMentions() || ""} />
                     {/* Render the image if it exists */}
                     {comment.attachment && (
                       <div className="mt-4 pb-2 relative">
