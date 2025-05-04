@@ -8,7 +8,6 @@ import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { RiEyeCloseLine } from 'react-icons/ri';
 import Edit from "./Edit"
-import { ToastContainer, toast, Bounce } from 'react-toastify';
 import { ProfilePopout } from './ProfilePopout';
 import { sanitizeComment } from "../hooks/useSanitizeComment";
 
@@ -46,6 +45,7 @@ interface CommentProps {
   mods: string[];
   mentionableUsers: string[];
   setMentionableUsers: (value: string[]) => void;
+  setCommentsFromThread: (value: CommentType[]) => void;
 }
 
 export const Comment = ({
@@ -82,6 +82,7 @@ export const Comment = ({
   mods,
   mentionableUsers,
   setMentionableUsers,
+  setCommentsFromThread,
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -701,6 +702,7 @@ export const Comment = ({
     const data = await response.json();
 
     let formatted_replies = buildCommentTree(data.data.comments);
+    setCommentsFromThread(data.data.comments);
 
     // Find any locally added replies that might not be in the API response yet
     if (comment.replies) {
