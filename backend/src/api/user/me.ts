@@ -8,12 +8,24 @@ const router = express.Router();
 // Protect this route with the authMiddleware
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const { userId, userName, userDisplayName, userPfp, isModerator = false } = req.user as {
+    const { userId, userName, userDisplayName, userPfp, isModerator = false, isBanned, banInfo } = req.user as {
       userId: string;
       userName: string;
       userDisplayName: string | null;
       userPfp: string | null;
       isModerator?: boolean;
+      isBanned?: boolean;
+      banInfo?: {
+        reason: string,
+        banned_at: string,
+        unban_at: string,
+        issued_by: {
+          user_id: string,
+          user_name: string,
+          user_display_name: string,
+          user_pfp: string,
+        }
+      };
     } || {};
 
     if (!userId) {
@@ -34,6 +46,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       userPfp: userPfp,
       userBio: userBio?.user_bio || null,
       isModerator: isModerator,
+      isBanned: isBanned,
+      banInfo: banInfo,
     });
   } catch (err) {
     console.error('[ERROR]', err);

@@ -376,6 +376,11 @@ export const Reply = ({
                           Moderator
                           </span>
                         )}
+                    {reply.commenter?.bans?.length !== undefined && reply.commenter?.bans?.length > 0 && reply.commenter?.user_display_name && (
+                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-red-400 rounded-full">
+                          Currently Banned
+                          </span>
+                        )}
                   </span>
 
                     {reply.replying_to ? (
@@ -569,12 +574,16 @@ export const Reply = ({
                   </button>
                 </div>
                 {/* Reply/Share */}
-                <button
-                  className="text-gray-500 hover:text-blue-600 transition-colors font-medium"
-                  onClick={() => setReplyingTo(reply.id)}
-                >
-                  Reply
-                </button>
+                {userData?.isBanned ? (
+                      null
+                    ) : (
+                      <button
+                      className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
+                      onClick={() => setReplyingTo(reply.id)}
+                      >
+                        Reply
+                      </button>
+                    )}
                 <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} />
                 </div>
               </div>

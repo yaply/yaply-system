@@ -26,13 +26,6 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         comment_id?: number;
     };
 
-    console.log(comment_section_id);
-    console.log(commenter_id);
-    console.log(comment_content);
-    console.log(attachment_is_spoiler);
-    console.log(attachment_tenor);
-    console.log(comment_id);
-
     console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
 
     const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
@@ -63,6 +56,30 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     // Validata user
     if (!commenter_id) {
         res.status(404).json({ message: 'User ID is required', status: 'error' });
+        return;
+    }
+
+    // Extract website_id from comment_section_id
+    const decodedCommentSectionId = decodeURIComponent(comment_section_id);
+    const website_id = decodedCommentSectionId.split('$$$<<<>>>')[0];
+
+    // Check if the user is banned from the website
+    const userBan = await prisma.websiteBan.findFirst({
+        where: {
+            user_id: commenter_id,
+            website_id: website_id,
+            OR: [
+                { unban_at: null }, // User is permanently banned
+                { unban_at: { gt: new Date() } }, // User is temporarily banned and the ban is still active
+            ],
+        },
+    });
+
+    if (userBan) {
+        res.status(403).json({
+            message: 'You are banned from commenting on this website. You may not edit comments at the moment. Refresh for more information.',
+            status: 'error',
+        });
         return;
     }
 

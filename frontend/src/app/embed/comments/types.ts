@@ -5,7 +5,16 @@ export interface Comment {
         user_name: string | null,
         user_display_name: string | null,
         user_bio: string | null,
-        user_pfp: string | null
+        user_pfp: string | null,
+        bans?: {
+            reason: string,
+            unban_at: string,
+            issued_by: {
+                user_id: string,
+                user_name: string,
+                user_display_name: string
+            }
+        }[],
     }
     comment_section_id: string;
     content: string | null;
@@ -47,4 +56,16 @@ export interface UserData {
     userPfp: string | null;
     userBio: string | null;
     isModerator?: boolean;
+    isBanned?: boolean;
+    banInfo?: {
+        reason: string,
+        banned_at: string,
+        unban_at: string,
+        issued_by: {
+            user_id: string,
+            user_name: string,
+            user_display_name: string,
+            user_pfp: string,
+        }
+    }
 }

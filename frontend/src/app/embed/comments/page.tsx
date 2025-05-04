@@ -9,6 +9,7 @@ import { CommentInput } from "./components/CommentInput";
 import CommentList from "./components/CommentList";
 import CommentPreview from "./components/CommentPreview";
 import { sanitizeComment } from "./hooks/useSanitizeComment";
+import { Bounce, ToastContainer } from "react-toastify";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -299,6 +300,7 @@ export default function CommentsEmbed() {
 
         const response = await fetch(url, {
           method: "GET",
+          credentials: 'include',
           headers: {
             "Content-Type": "application/json",
           },
@@ -441,6 +443,7 @@ export default function CommentsEmbed() {
 
         const response = await fetch(url, {
           method: "GET",
+          credentials: 'include',
           headers: {
             "Content-Type": "application/json",
           },
@@ -889,7 +892,39 @@ export default function CommentsEmbed() {
         setSortBy={handleSortChange}
       />
 
-      <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} selectedGif={selectedGif} setSelectedGif={setSelectedGif} isGifPickerOpen={isGifPickerOpen} setIsGifPickerOpen={setIsGifPickerOpen} gifResults={gifResults} setGifResults={setGifResults} selectedImage={selectedImage} setSelectedImage={setSelectedImage} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+      {userData?.isBanned ? (
+        <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow-md mb-6">
+          <h2 className="text-xl font-bold mb-2">🚫 Sorry, you don't have access to this comment section right now.</h2>
+          <p className="text-sm">
+            Banned by:{" "}
+            <a
+              href={`/u/${userData?.banInfo?.issued_by?.user_name}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-500 hover:underline"
+            >
+              @{userData?.banInfo?.issued_by?.user_display_name}
+            </a>
+          </p>
+            <p className="text-sm">
+            Ban expires:{" "}
+            {userData?.banInfo?.unban_at === null
+              ? "Never"
+              : new Date(userData?.banInfo?.unban_at || "").toLocaleString(undefined, {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+                timeZoneName: "short",
+              })}
+            </p>
+          <p className="text-sm">Reason: {userData?.banInfo?.reason}</p>
+        </div>
+      ) : (
+        <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} selectedGif={selectedGif} setSelectedGif={setSelectedGif} isGifPickerOpen={isGifPickerOpen} setIsGifPickerOpen={setIsGifPickerOpen} gifResults={gifResults} setGifResults={setGifResults} selectedImage={selectedImage} setSelectedImage={setSelectedImage} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+        )}
 
       {/* Conditional Rendering */}
       {isLoading ? (
@@ -959,6 +994,22 @@ export default function CommentsEmbed() {
           </motion.div>
         </AnimatePresence>
       )}
+
+
+      <ToastContainer
+        position="bottom-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick={false}
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+        transition={Bounce}
+      />
+
     </div>
   );
 }

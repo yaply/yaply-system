@@ -2,10 +2,11 @@ import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';  // Import PrismaClient
 import jwt from 'jsonwebtoken';
 
-function getUserFromToken(req: Request) {
+async function getUserFromToken(req: Request) {
     const token = req.cookies['access_token']; // Get the token from cookies
 
     if (!token) {
+        console.log("No token?");
         return null; // Return null for unauthenticated users
     }
 
@@ -15,20 +16,18 @@ function getUserFromToken(req: Request) {
     }
 
     try {
+        console.log("Got here!");
         const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string) as {
             userId: string;
             userName?: string | null;
             userDisplayName?: string | null;
             userPfp?: string | null;
         };
+        console.log("Got here! Decoded: ", decoded);
         return decoded.userId; // Return the userId from the token
     } catch (err) {
         return null; // In case of an error (e.g., token expired or invalid)
     }
-}
-
-function replacer(key: string, value: any) {
-    return typeof value === 'bigint' ? value.toString() : value;
 }
 
 
@@ -96,7 +95,50 @@ router.get('/', async (req: Request, res: Response) => {
         return { has_more_replies: hasMoreReplies, more_replies_count: moreRepliesCount };
     };
 
-    const userId = getUserFromToken(req);
+    const userId = await getUserFromToken(req);
+    const current_website_id = decodeURIComponent(comment_section_id).split("$$$<<<>>>...")[0];
+
+    const isModerator = !!userId && await prisma.website.findFirst({
+        where: {
+            id: current_website_id,
+            moderators: {
+                some: { user_id: userId }
+            }
+        },
+    }) !== null;
+
+    console.log("User ID:", userId);
+    console.log("Is user moderator for comment section: ", isModerator);
+
+    const includeCommenter = {
+        user_id: true,
+        user_name: true,
+        user_display_name: true,
+        user_pfp: true,
+        user_bio: true,
+        ...(isModerator && {
+            bans: {
+                where: {
+                    website_id: current_website_id,
+                    OR: [
+                        { unban_at: null },
+                        { unban_at: { gt: new Date() } },
+                    ],
+                },
+                select: {
+                    reason: true,
+                    unban_at: true,
+                    issued_by: {
+                        select: {
+                            user_id: true,
+                            user_name: true,
+                            user_display_name: true
+                        }
+                    }
+                },
+            },
+        }),
+    };
 
     if (parent_comment_id) {
         // Fetch comments by matching the nested_level_2_comment_id field
@@ -119,13 +161,7 @@ router.get('/', async (req: Request, res: Response) => {
             take: Number(limit),
             include: {
                 commenter: {
-                    select: {
-                        user_id: true,
-                        user_name: true,
-                        user_display_name: true,
-                        user_pfp: true,
-                        user_bio: true,
-                    },
+                    select: includeCommenter
                 },
                 replying_to: {
                     select: {
@@ -134,21 +170,15 @@ router.get('/', async (req: Request, res: Response) => {
                     },
                 },
                 upvoters: {
-                    where: {
-                        // Only include this filter if userId is not null
-                        ...(userId && { user_id: userId }),
-                    },
+                    where: userId ? { user_id: userId } : undefined,
                     select: {
-                        user_id: true, // Include other fields as needed
+                        user_id: true,
                     },
                 },
                 downvoters: {
-                    where: {
-                        // Only include this filter if userId is not null
-                        ...(userId && { user_id: userId }),
-                    },
+                    where: userId ? { user_id: userId } : undefined,
                     select: {
-                        user_id: true, // Include other fields as needed
+                        user_id: true,
                     },
                 },
             },
@@ -179,13 +209,7 @@ router.get('/', async (req: Request, res: Response) => {
                     : { commented_time: 'asc' },
             include: {
                 commenter: {
-                    select: {
-                        user_id: true,
-                        user_name: true,
-                        user_display_name: true,
-                        user_pfp: true,
-                        user_bio: true,
-                    },
+                    select: includeCommenter
                 },
                 replying_to: {
                     select: {

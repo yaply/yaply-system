@@ -108,20 +108,6 @@ export const Comment = ({
   console.log("This is section ID from Comment: " + commentSectionId);
   console.log("This is comment.content:", comment.content);
 
-  if (comment.error) {
-    toast.error('Error with comment: ' + comment.error, {
-      position: "bottom-right",
-      autoClose: 5000,
-      hideProgressBar: false,
-      closeOnClick: false,
-      pauseOnHover: true,
-      draggable: true,
-      progress: undefined,
-      theme: "light",
-      transition: Bounce,
-      });
-  }
-
   const allVisibleReplies = useMemo(() => {
     const flattenReplies = (replies: CommentType[]): CommentType[] => {
       return replies.reduce((acc: CommentType[], reply) => {
@@ -1055,20 +1041,24 @@ export const Comment = ({
           >
             <div className="flex gap-2 sm:gap-3">
               <div className="flex-1 min-w-0">
-              {comment.error ? (
-                  <ToastContainer
-                    position="bottom-right"
-                    autoClose={5000}
-                    hideProgressBar={false}
-                    newestOnTop={false}
-                    closeOnClick={false}
-                    rtl={false}
-                    pauseOnFocusLoss
-                    draggable
-                    pauseOnHover
-                    theme="light"
-                    transition={Bounce}
-                  />
+              {errorWhenSubmitting && Number(comment.id) === whichCommentError ? (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                        />
+                      </svg>
+                      <span>{errorWhenSubmitting}</span>
+                    </div>
                   ) : null}
                 <div className="relative mb-1"> {/* Use relative for positioning the button */}
                   <div className="flex items-start gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
@@ -1122,6 +1112,11 @@ export const Comment = ({
                         {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                           <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
                           Moderator
+                          </span>
+                        )}
+                        {comment.commenter?.bans?.length !== undefined && comment.commenter?.bans?.length > 0 && comment.commenter?.user_display_name && (
+                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-red-400 rounded-full">
+                          Currently Banned
                           </span>
                         )}
                         </span>
@@ -1296,12 +1291,17 @@ export const Comment = ({
                         </svg>
                       </button>
                     </div>
-                    <button
+                    {userData?.isBanned ? (
+                      null
+                    ) : (
+                      <button
                       className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
                       onClick={() => setReplyingTo(comment.id)}
-                    >
-                      Reply
-                    </button>
+                      >
+                        Reply
+                      </button>
+                    )}
+
                     <CommentActions
                       commentId={comment.id}
                       commentObj={comment}

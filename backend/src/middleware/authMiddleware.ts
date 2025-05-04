@@ -51,6 +51,45 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction): 
       if (req.user) req.user.isModerator = isModerator ? true : false;
     }
 
+    // Check if user is currently banned from the website
+    if (comment_section_id) {
+      const websiteId = decodeURIComponent(comment_section_id).split('$$$<<<>>>...')[0];
+
+      const banRecord = await prisma.websiteBan.findFirst({
+        where: {
+          website_id: websiteId,
+          user_id: req.user?.userId,
+          OR: [
+            { unban_at: null }, // Still banned
+            { unban_at: { gte: new Date() } } // Unban date is in the future
+          ]
+        },
+        include: {
+          issued_by: {
+            select: {
+              user_name: true,
+              user_display_name: true,
+              user_pfp: true
+            }
+          }
+        }
+      });
+
+      if (banRecord) {
+        const banInfo = {
+          reason: banRecord.reason,
+          banned_at: banRecord.banned_at,
+          unban_at: banRecord.unban_at,
+          issued_by: banRecord.issued_by
+        };
+
+        if (req.user) req.user.isBanned = true;
+        if (req.user) req.user.banInfo = banInfo;
+      } else {
+        if (req.user) req.user.isBanned = false;
+      }
+    }
+
     next();  // Call next() to move to the next middleware or route handler
   } catch (err) {
     console.error('[AUTH_MIDDLEWARE_ERROR]', err);

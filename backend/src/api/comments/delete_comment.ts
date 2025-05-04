@@ -27,6 +27,30 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
+    // Extract website_id from comment_section_id
+    const decodedCommentSectionId = decodeURIComponent(comment_section_id);
+    const website_id = decodedCommentSectionId.split('$$$<<<>>>')[0];
+
+    // Check if the user is banned from the website
+    const userBan = await prisma.websiteBan.findFirst({
+        where: {
+            user_id: commenter_id,
+            website_id: website_id,
+            OR: [
+                { unban_at: null }, // User is permanently banned
+                { unban_at: { gt: new Date() } }, // User is temporarily banned and the ban is still active
+            ],
+        },
+    });
+
+    if (userBan) {
+        res.status(403).json({
+            message: 'You are banned from commenting on this website. You may not delete comments at the moment. Refresh for more information.',
+            status: 'error',
+        });
+        return;
+    }
+
     try {
         const updatedComment = await prisma.comment.update({
             where: { id: Number(comment_id) },

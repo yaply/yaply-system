@@ -53,6 +53,36 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return;
     }
 
+    // Check if user is not banned
+    if (commenter_id !== req.user.userId) {
+        res.status(400).json({ message: 'You are not authorized to comment on behalf of another user.', status: 'error' })
+        return;
+    }
+
+    // Extract website_id from comment_section_id
+    const decodedCommentSectionId = decodeURIComponent(comment_section_id);
+    const website_id = decodedCommentSectionId.split('$$$<<<>>>')[0];
+
+    // Check if the user is banned from the website
+    const userBan = await prisma.websiteBan.findFirst({
+        where: {
+            user_id: req.user.userId,
+            website_id: website_id,
+            OR: [
+                { unban_at: null }, // User is permanently banned
+                { unban_at: { gt: new Date() } }, // User is temporarily banned and the ban is still active
+            ],
+        },
+    });
+
+    if (userBan) {
+        res.status(403).json({
+            message: 'You are banned from commenting on this website. Refresh for more information.',
+            status: 'error',
+        });
+        return;
+    }
+
     // Validata attachment_is_spoiler
     let isSpoiler = false;
     try {
