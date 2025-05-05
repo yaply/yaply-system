@@ -51,7 +51,7 @@ export const CommentHeader = ({
 
     return (
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-2">
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-800">
+            <h2 className="text-lg sm:text-xl font-semibold text-text-primary">
                 {commentCount} {commentCount === 1 ? 'Comment' : 'Comments'}
             </h2>
             <ThemeToggleButton />
@@ -59,7 +59,7 @@ export const CommentHeader = ({
                 <button
                     type="button"
                     onClick={() => setIsSortOpen(!isSortOpen)}
-                    className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 transition-colors border sm:border-0 rounded"
+                    className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 px-3 py-2 text-sm text-text-secondary hover:text-text-primary transition-colors border border-border sm:border-0 rounded"
                     aria-expanded={isSortOpen}
                     aria-haspopup="listbox"
                 >
@@ -68,7 +68,7 @@ export const CommentHeader = ({
                         key={sortBy}
                         initial={{ opacity: 0, y: -10 }} 
                         animate={{ opacity: 1, y: 0 }}
-                        className="text-blue-600"
+                        className="text-primary"
                     >
                         {sortBy === 'newest' ? 'Newest' :
                          sortBy === 'oldest' ? 'Oldest' :
@@ -94,7 +94,7 @@ export const CommentHeader = ({
                         initial={{ opacity: 0, y: -10 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
-                        className="absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg py-1 z-20 border"
+                        className="absolute right-0 mt-1 w-48 bg-foreground border border-border rounded-lg shadow-lg py-1 z-20"
                         role="listbox"
                     >
                         {[
@@ -104,8 +104,8 @@ export const CommentHeader = ({
                         ].map((option) => (
                             <button
                                 key={option.value}
-                                className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center justify-between ${
-                                    sortBy === option.value ? 'text-blue-500 font-medium' : 'text-gray-700'
+                                className={`w-full text-left px-4 py-2 text-sm hover:bg-foreground-hover flex items-center justify-between ${
+                                    sortBy === option.value ? 'text-primary font-medium' : 'text-text-primary'
                                 }`}
                                 onClick={() => handleSortChange(option.value)}
                                 role="option"

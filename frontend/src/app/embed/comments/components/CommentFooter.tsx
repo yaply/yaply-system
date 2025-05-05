@@ -5,12 +5,12 @@ import { KeyboardShortcutsPopup } from './KeyboardShortcutsPopup';
 export const CommentFooter = () => {
     const [showKeyboardHelp, setShowKeyboardHelp] = useState(false);
     return (
-        <div className="mt-8 pt-4 border-t border-gray-100">
-            <div className="flex items-center justify-between text-sm text-gray-500">
+        <div className="mt-8 pt-4 border-t border-border">
+            <div className="flex items-center justify-between text-sm text-text-secondary">
                 <div className="flex items-center gap-2">
-                    <span className="font-semibold text-gray-700">yaply</span>
+                    <span className="font-semibold text-text-primary">yaply</span>
                     <button 
-                        className="p-1.5 hover:bg-gray-100 rounded-md transition-colors"
+                        className="p-1.5 hover:bg-foreground-hover rounded-md transition-colors"
                         onClick={() => setShowKeyboardHelp(true)}
                         aria-label="Keyboard shortcuts"
                         title="Keyboard shortcuts"
@@ -38,7 +38,7 @@ export const CommentFooter = () => {
                 <div className="flex items-center gap-4">
                     <Link 
                         href="/" 
-                        className="hover:text-gray-700 transition-colors"
+                        className="hover:text-text-primary transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"
                     >
@@ -46,7 +46,7 @@ export const CommentFooter = () => {
                     </Link>
                     <Link 
                         href="/terms" 
-                        className="hover:text-gray-700 transition-colors"
+                        className="hover:text-text-primary transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

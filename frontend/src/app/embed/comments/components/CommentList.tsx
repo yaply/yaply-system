@@ -253,12 +253,12 @@ function CommentList({
                             </motion.div>
                         ))
                     ) : (
-                        <p className="text-black text-center">No comments yet, start the conversation now!</p>
+                        <p className="text-text-secondary text-center">No comments yet, start the conversation now!</p>
                     )}
                 </AnimatePresence>
 
                 <div id="loadingMoreComments">
-                    <p className="text-black text-center">Fetching more comments...</p>
+                    <p className="text-text-secondary text-center">Fetching more comments...</p>
                 </div>
             </motion.div>
 
@@ -266,18 +266,21 @@ function CommentList({
 
             <style jsx global>{`
                 .comment-sort-transition {
-                    transition: all 0.25s ease; // Faster transition
-                    background-color: rgba(243, 244, 246, 0.5);
+                    transition: all 0.25s ease; 
+                    /* Use foreground-hover variable with opacity */
+                    background-color: var(--color-foreground-hover); 
+                    opacity: 0.7; /* Adjust opacity if needed, or remove if base color is distinct enough */
                     border-radius: 0.375rem;
                 }
                 
                 @keyframes highlight-fade {
-                    0% { background-color: rgba(219, 234, 254, 0.4); }
+                    /* Use primary-highlight variable (which now holds hex) */
+                    0% { background-color: var(--color-primary-highlight); } 
                     100% { background-color: transparent; }
                 }
                 
                 .comment-active {
-                    animation: highlight-fade 0.6s ease-out; // Faster animation
+                    animation: highlight-fade 0.6s ease-out; 
                 }
             `}</style>
             

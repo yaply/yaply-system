@@ -644,11 +644,11 @@ export const Comment = ({
             const [displayName, userName, , UUID] = user.split(":::");
             if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
             else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`)
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`)
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
           }
 
-          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
         });
 
         // Update the map with the new content
@@ -875,10 +875,10 @@ export const Comment = ({
                 setMentionableUsers={setMentionableUsers}
               />
               {shouldShowContinueThread && (
-                <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
+                <div className="border-l-2 border-border pl-2 sm:pl-3">
                   <button
                     onClick={() => fetchMoreReplies(reply.id)}
-                    className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
+                    className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1 py-1"
                   >
                     <svg
                       className="w-4 h-4"
@@ -913,7 +913,7 @@ export const Comment = ({
           id={id}
           className={`${
             isActive && isKeyboardNavigating ? "comment-active" : ""
-          } bg-white rounded-lg shadow-md border border-gray-200 p-4 sm:p-5`}
+          } bg-foreground rounded-lg shadow-md border border-border p-4 sm:p-5`}
           key="focused-thread"
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -932,12 +932,12 @@ export const Comment = ({
               duration: 0.2,
               ease: "easeOut",
             }}
-            className="flex items-center gap-2 pb-3 mb-4 border-b border-gray-200"
+            className="flex items-center gap-2 pb-3 mb-4 border-b border-border"
           >
             {/* Back button */}
             <button
               onClick={handleBackToComments}
-              className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 transition-colors"
+              className="text-primary hover:text-primary/80 font-medium flex items-center gap-1 transition-colors"
             >
               <svg
                 className="w-4 h-4 transform rotate-180"
@@ -956,7 +956,7 @@ export const Comment = ({
             </button>
             <div className="ml-auto flex items-center gap-2">
               <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-              <span className="text-gray-600 text-sm font-medium">
+              <span className="text-secondary text-sm font-medium">
                 Thread view
               </span>
             </div>
@@ -995,10 +995,10 @@ export const Comment = ({
                 setMentionableUsers={setMentionableUsers}
               />
             ) : (
-              <div className="mt-4 pt-2 border-t border-gray-100">
+              <div className="mt-4 pt-2 border-t border-border">
                 <button
                   onClick={() => setReplyingTo(focusedThread.parentId)}
-                  className="text-blue-500 hover:text-blue-600 transition-colors font-medium text-sm flex items-center gap-1"
+                  className="text-primary hover:text-primary/80 transition-colors font-medium text-sm flex items-center gap-1"
                 >
                   <svg
                     className="w-4 h-4"
@@ -1022,7 +1022,7 @@ export const Comment = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className={`group border-b border-gray-100 pb-6 last:border-0 ${
+          className={`group border-b border-border pb-6 last:border-0 ${
             isActive && isKeyboardNavigating ? "comment-active" : ""
           }`}
         >
@@ -1037,7 +1037,7 @@ export const Comment = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className={`group border-b border-gray-100 pb-6 last:border-0 ${
+            className={`group border-b border-border pb-6 last:border-0 ${
               isActive && isKeyboardNavigating ? "comment-active" : ""
             }`}
           >
@@ -1075,7 +1075,7 @@ export const Comment = ({
                 style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
               >
                 {/* 1. Avatar */}
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
                   {/* --- CHANGE BACK to user_pfp --- */}
                   {comment.commenter?.user_pfp ? (
                     <img
@@ -1085,7 +1085,7 @@ export const Comment = ({
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
-                    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                    <span className="text-primary/80 font-semibold text-sm sm:text-base">??</span>
                   )}
                 </div>
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
@@ -1112,7 +1112,7 @@ export const Comment = ({
                         <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
                         {comment.commenter?.user_display_name}
                         {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
-                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
+                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-primary rounded-full">
                           Moderator
                           </span>
                         )}
@@ -1123,7 +1123,7 @@ export const Comment = ({
                         )}
                         </span>
                       {/* Timestamp & Edited Status Row */}
-                      <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-gray-500 mt-0.5">
+                      <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-text-secondary mt-0.5">
                         {/* Timestamp */}
                         <span>
                           {timestamp}
@@ -1131,7 +1131,7 @@ export const Comment = ({
                         {/* Edited Status */}
                         {comment.is_edited ? (
                           <div className="flex items-center">
-                            <span className="text-gray-400">•</span>
+                            <span className="text-text-secondary/70">•</span>
                             <span className="ml-1">
                               Edited
                             </span>
@@ -1142,7 +1142,7 @@ export const Comment = ({
                   </div>
                   {/* Collapse Button (Positioned absolutely relative to the outer header block) */}
                   <button
-                    className="absolute top-0 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Position like in Reply.tsx
+                    className="absolute top-0 right-0 text-text-secondary/70 hover:text-text-secondary rounded p-0.5 hover:bg-foreground-hover" // Position like in Reply.tsx
                     onClick={() => setIsCollapsed(!isCollapsed)}
                     title={isCollapsed ? "Expand" : "Collapse"}
                   >
@@ -1246,10 +1246,10 @@ export const Comment = ({
                   <div className="flex items-center gap-0"> {/* Use gap-0 */}
                       <button
                         onClick={() => handleVote("up")}
-                        className={`p-1 hover:bg-gray-100 rounded ${
+                        className={`p-1 hover:bg-foreground-hover rounded ${
                         comment.upvoted
                           ? "text-orange-500"
-                          : "text-gray-400 hover:text-gray-600"
+                          : "text-text-secondary/70 hover:text-text-secondary"
                         }`}
                         aria-label="Upvote"
                       >
@@ -1268,18 +1268,18 @@ export const Comment = ({
                           comment.upvoted
                             ? "text-orange-500"
                             : comment.downvoted
-                            ? "text-blue-500"
-                            : "text-gray-600"
+                            ? "text-primary"
+                            : "text-secondary"
                         }`}
                       >
                         {comment.relevance} {/* Still use comment.relevance */}
                       </span>
                       <button
                         onClick={() => handleVote("down")}
-                        className={`p-1 hover:bg-gray-100 rounded ${
+                        className={`p-1 hover:bg-foreground-hover rounded ${
                           comment.downvoted
-                            ? "text-blue-500"
-                            : "text-gray-400 hover:text-gray-600"
+                            ? "text-primary"
+                            : "text-text-secondary/70 hover:text-text-secondary"
                         }`}
                         aria-label="Downvote"
                       >
@@ -1297,7 +1297,7 @@ export const Comment = ({
                       null
                     ) : (
                       <button
-                      className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
+                      className="text-text-secondary hover:text-primary transition-colors font-medium"
                       onClick={() => setReplyingTo(comment.id)}
                       >
                         Reply
