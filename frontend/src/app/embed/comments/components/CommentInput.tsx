@@ -328,12 +328,12 @@ useEffect(() => {
     
     return (
         // --- Main Form Container ---
-        <form onSubmit={handleSubmit} className="mb-8 bg-white p-3 sm:p-4 rounded-lg shadow w-full border border-gray-100"> {/* Changed bg, added border */}
+        <form onSubmit={handleSubmit} className="mb-8 bg-foreground p-3 sm:p-4 rounded-lg shadow w-full border border-border"> {/* Changed bg, added border */}
 
             {/* --- Top Row: Avatar and Login/User Info --- */}
             <div className="flex items-center gap-2 sm:gap-3 mb-3">
                 {/* Avatar */}
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
                     {userData?.userPfp ? (
                         <img
                             src={userData.userPfp}
@@ -341,7 +341,7 @@ useEffect(() => {
                             className="w-full h-full rounded-full object-cover"
                         />
                     ) : (
-                        <span className="text-gray-400 font-semibold text-sm sm:text-base">??</span> // Adjusted color
+                        <span className="text-text-secondary font-semibold text-sm sm:text-base">??</span> // Adjusted color
                     )}
                 </div>
 
@@ -352,7 +352,7 @@ useEffect(() => {
                         <button
                             type="button"
                             onClick={openLoginPopup}
-                            className="px-4 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition text-sm font-medium"
+                            className="px-4 py-1.5 bg-primary text-white rounded-md hover:opacity-90 transition text-sm font-medium"
                         >
                             Login to Comment
                         </button>
@@ -363,9 +363,9 @@ useEffect(() => {
                                 ref={triggerRef}
                                 type="button"
                                 onClick={toggleDropdown}
-                                className="flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-gray-900 p-1 rounded"
+                                className="flex items-center gap-1 text-sm font-medium text-text-primary hover:text-text-primary/80 p-1 rounded"
                             >
-                                <span>{userData.userDisplayName || 'Anonymous'}</span>
+                                <span>{userData.userDisplayName}</span>
                                 <RiArrowDownSLine className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                             </button>
 
@@ -378,14 +378,14 @@ useEffect(() => {
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -5 }}
                                         transition={{ duration: 0.15 }}
-                                        className="absolute top-full left-0 mt-1 w-36 bg-white rounded-md shadow-lg border border-gray-200 z-10 overflow-hidden"
+                                        className="absolute top-full left-0 mt-1 w-36 bg-foreground rounded-md shadow-lg border border-border z-10 overflow-hidden"
                                     >
                                         <button
                                             onClick={() => {
                                                 handleLogout();
                                                 setIsDropdownOpen(false); // Close dropdown on click
                                             }}
-                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover transition-colors"
                                         >
                                             <RiLogoutBoxRLine />
                                             <span>Logout</span>
@@ -415,39 +415,39 @@ useEffect(() => {
                                 onInput={handleInput}
                                 onFocus={() => setIsTextareaFocused(true)}
                                 onKeyDown={handleKeyDown}
-                                className={`w-full p-2 sm:p-3 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500
+                                className={`w-full p-2 sm:p-3 border border-border bg-background rounded-lg focus:ring-1 focus:ring-blue-500
                                 focus:border-blue-500 resize-none transition-all duration-200 text-sm sm:text-base
-                                text-gray-800 placeholder-gray-400
+                                text-text-primary placeholder-placeholder
                                 ${isTextareaFocused ? 'min-h-[100px] sm:min-h-[120px]' : 'min-h-[40px] sm:min-h-[60px]'}`}
                                 placeholder="Write a comment..."
                                 maxLength={1000}
                             />
                             {currentMentionList.length > 0 && (
-                                    <div className="absolute bg-white border border-gray-300 rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                                    <div className="absolute bg-foreground border border-border border-border rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
                                         {currentMentionList.map((user, index) => {
                                             const [displayName, userName, profilePic] = user.split(":::");
                                             return (
                                                 <div
                                                     key={index}
                                                     onMouseDown={() => handleMentionClick(user)}
-                                                    className="px-3 py-2 cursor-pointer hover:bg-gray-100 flex items-center gap-2"
+                                                    className="px-3 py-2 cursor-pointer hover:bg-foreground-hover flex items-center gap-2"
                                                 >
                                                     {profilePic && (
                                                         <img
                                                             src={profilePic}
                                                             alt={"??"}
-                                                            className="w-6 h-6 rounded-full text-gray-400 font-semibold text-sm sm:text-base"
+                                                            className="w-6 h-6 rounded-full text-text-secondary font-semibold text-sm sm:text-base"
                                                         />
                                                     )}
-                                                    <span className="font-medium">{displayName}</span>{" "}
-                                                    <span className="text-gray-500">@{userName.slice(0, 10)}{userName.length > 10 ? '...' : null}</span>
+                                                    <span className="font-medium text-text-primary">{displayName}</span>{" "}
+                                                    <span className="text-text-secondary">@{userName.slice(0, 10)}{userName.length > 10 ? '...' : null}</span>
                                                 </div>
                                             );
                                         })}
                                     </div>
                                 )}
                             {isTextareaFocused && (
-                                <div className="absolute bottom-2 right-2 text-xs text-gray-400">
+                                <div className="absolute bottom-2 right-2 text-xs text-text-secondary/70">
                                     {newComment.length}/1000
                                 </div>
                             )}
@@ -455,26 +455,26 @@ useEffect(() => {
                             <div id="attachment_main" className="mt-2">
                                 {/* ... (Keep image/gif preview logic) ... */}
                                 {selectedImage && (
-                                    <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                                    <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
                                         <img src={URL.createObjectURL(selectedImage)} alt="Preview" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
-                                        <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
-                                            <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/20 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
+                                        <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
+                                            <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
                                             </button>
-                                            <button onClick={removeImage} className="p-1 text-white hover:bg-white/20 rounded transition-colors" title="Remove attachment">
+                                            <button onClick={removeImage} className="p-1 text-white hover:bg-white/30 rounded transition-colors" title="Remove attachment">
                                                 <RiDeleteBinLine size={16} />
                                             </button>
                                         </div>
                                     </div>
                                 )}
                                 {selectedGif && (
-                                    <div className="group relative w-32 h-32 border rounded overflow-hidden">
+                                    <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
                                         <img src={selectedGif} alt="Selected GIF" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
-                                        <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
-                                            <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/20 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
+                                        <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
+                                            <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
                                             </button>
-                                            <button onClick={removeGif} className="p-1 text-white hover:bg-white/20 rounded transition-colors" title="Remove attachment">
+                                            <button onClick={removeGif} className="p-1 text-white hover:bg-white/30 rounded transition-colors" title="Remove attachment">
                                                 <RiDeleteBinLine size={16} />
                                             </button>
                                         </div>
@@ -506,14 +506,14 @@ useEffect(() => {
                         >
                             {/* REMOVED old login/logout buttons from here */}
                             <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2">
-                                <div className="hidden sm:flex text-xs text-gray-500 items-center">
-                                    <span>Press </span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd><span>+</span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd><span> to submit</span>
+                                <div className="hidden sm:flex text-xs text-text-secondary items-center">
+                                    <span>Press </span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border rounded">Shift</kbd><span>+</span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border rounded">Enter</kbd><span> to submit</span>
                                 </div>
                                 <div className="flex gap-2 justify-end">
-                                    <button type="button" onClick={() => { setIsTextareaFocused(false); setNewComment(''); }} className="px-2 sm:px-3 py-1 sm:py-2 text-gray-600 hover:text-gray-800 font-medium text-sm">
+                                    <button type="button" onClick={() => { setIsTextareaFocused(false); setNewComment(''); }} className="px-2 sm:px-3 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-sm">
                                         Cancel
                                     </button>
-                                    <button type="submit" className="px-2 sm:px-3 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}>
+                                    <button type="submit" className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:opacity-90 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}>
                                         Post Comment
                                     </button>
                                 </div>

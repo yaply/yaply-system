@@ -123,11 +123,11 @@ const GifPicker: React.FC<GifPickerProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative bg-background p-4 sm:p-5 w-full max-w-lg h-[90vh] max-h-[650px] rounded-lg shadow-2xl flex flex-col border border-border" // Slightly larger, softer radius, stronger shadow
+            className="relative bg-accent p-4 sm:p-5 w-full max-w-lg h-[90vh] max-h-[650px] rounded-lg shadow-2xl flex flex-col border border-border" // Slightly larger, softer radius, stronger shadow
           >
             {/* Header */}
             <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-              <h3 className="text-base font-semibold text-text-primary">Select GIF</h3>
+              <h3 className="text-base font-semibold text-accent">Select GIF</h3>
               <button
                 onClick={() => setIsGifPickerOpen(false)}
                 className="text-text-secondary hover:text-text-primary hover:bg-foreground rounded-full p-1.5 transition-colors" // Slightly larger padding

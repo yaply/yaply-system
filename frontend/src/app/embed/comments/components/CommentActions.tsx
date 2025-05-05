@@ -356,7 +356,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         <div className="comment-actions">
             <button 
                 ref={buttonRef}
-                className="text-gray-400 hover:text-gray-600 transition-all px-2"
+                className="text-text-secondary/70 hover:text-text-primary transition-all px-2"
                 onClick={() => setActiveDropdown(!activeDropdown)}
             >
                 •••
@@ -368,25 +368,25 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="absolute bg-white border rounded-lg shadow-lg py-1 z-50"
+                    className="absolute bg-foreground border border-border rounded-lg shadow-lg py-1 z-50"
                     style={{ 
                     top: `${dropdownPosition.top}px`,
                     left: `${dropdownPosition.left}px`,
                     }}
                 >
                     {userData && (
-                        <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full">
+                        <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full">
                             Report
                         </button>
                     )}
                     {!commentObj.is_deleted && (
-                        <button className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full" onClick={copyLink}>
+                        <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={copyLink}>
                             Share
                         </button>
                     )}
                     {userData && commentObj.commenter_id === userData.userId && !userData?.isBanned && (
                         <button 
-                            className="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 w-full" 
+                            className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
                             onClick={handleEdit}
                         >
                             Edit
@@ -394,7 +394,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     )}
                     {!commentObj.is_deleted && ((userData && commentObj.commenter_id === userData.userId && !userData?.isBanned) || userData?.isModerator) && (
                         <button 
-                            className="block text-left px-4 py-2 text-sm text-red-700 hover:bg-gray-50 w-full" 
+                            className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
                             onClick={handleDelete}
                         >
                             Delete
@@ -402,7 +402,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     )}
                     {userData?.isModerator && !commentObj.is_deleted && (
                         <button 
-                            className="block text-left px-4 py-2 text-sm text-cyan-700 hover:bg-gray-50 w-full" 
+                            className="block text-left px-4 py-2 text-sm text-cyan-600 dark:text-cyan-500 hover:bg-foreground-hover w-full" 
                             onClick={handlePin}
                         >
                             Pin
@@ -410,7 +410,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     )}
                     {userData?.isModerator && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
                         <button 
-                            className="block text-left px-4 py-2 text-sm text-green-700 hover:bg-gray-50 w-full" 
+                            className="block text-left px-4 py-2 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover w-full" 
                             onClick={handleUnbanPopup}
                         >
                             Unban
@@ -418,7 +418,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     )}
                     {userData?.isModerator && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
                         <button 
-                            className="block text-left px-4 py-2 text-sm text-red-700 hover:bg-gray-50 w-full" 
+                            className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
                             onClick={handleBanPopup}
                         >
                             Ban
@@ -430,14 +430,14 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
 
             {showUnbanPopup && (
                 <motion.div 
-                    className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
+                    className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                 >
-                    <div className="bg-white rounded-lg shadow-lg p-6 relative" ref={unbanPopupRef}> 
+                    <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={unbanPopupRef}> 
                         <button 
-                            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
+                            className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
                             onClick={() => setShowUnbanPopup(false)}
                         >
                             ✕
@@ -448,36 +448,36 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                                 alt="User Profile" 
                                 className="w-16 h-16 rounded-full mx-auto"
                             />
-                            <h3 className="mt-2 text-lg font-semibold">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                            <p className="text-gray-500">@{commentObj.commenter.user_name || 'unknown'}</p>
+                            <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
+                            <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
                         </div>
                         <div className="mt-4">
-                            <p className="text-sm text-gray-700">
+                            <p className="text-sm text-text-primary">
                                 Banned by: <a 
                                     href={`/u/${commentObj.commenter.bans?.[0].issued_by.user_name}`} 
                                     target="_blank" 
                                     rel="noopener noreferrer" 
-                                    className="text-blue-500 hover:underline"
+                                    className="text-primary hover:underline"
                                 >
                                     @{commentObj.commenter.bans?.[0].issued_by.user_display_name}
                                 </a>
                             </p>
-                            <p className="text-sm text-gray-700">
+                            <p className="text-sm text-text-primary">
                                 Ban expires: {commentObj.commenter.bans?.[0].unban_at ? new Date(commentObj.commenter.bans?.[0].unban_at || "").toLocaleString(undefined, {year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short", }) : "Never"}
                             </p>
-                            <p className="text-sm text-gray-700">
+                            <p className="text-sm text-text-primary">
                                 Reason: {commentObj.commenter.bans?.[0].reason || 'No reason provided'}
                             </p>
                         </div>
                         <div className="mt-6 flex justify-between">
                             <button 
-                                className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600"
+                                className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded"
                                 onClick={handleUnban}
                             >
                                 Unban
                             </button>
                             <button 
-                                className="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
+                                className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
                                 onClick={() => setShowUnbanPopup(false)}
                             >
                                 Cancel
@@ -490,14 +490,14 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
 
             {showBanPopup && (
                 <motion.div 
-                className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
+                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
             >
-                <div className="bg-white rounded-lg shadow-lg p-6 relative" ref={banPopupRef}> 
+                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={banPopupRef}> 
                     <button 
-                        className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
+                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
                         onClick={() => setShowBanPopup(false)}
                     >
                         ✕
@@ -508,15 +508,15 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             alt="User Profile" 
                             className="w-16 h-16 rounded-full mx-auto"
                         />
-                        <h3 className="mt-2 text-lg font-semibold">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                        <p className="text-gray-500">@{commentObj.commenter.user_name || 'unknown'}</p>
+                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
+                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
                     </div>
                     <div className="mt-4">
-                        <label className="block text-sm font-medium text-gray-700">
+                        <label className="block text-sm font-medium text-text-secondary">
                             Reason (optional, max 300 characters):
                         </label>
                         <textarea
-                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                            className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
                             rows={3}
                             maxLength={300}
                             value={banReason || ''}
@@ -524,11 +524,11 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                         />
                     </div>
                     <div className="mt-4">
-                        <label className="block text-sm font-medium text-gray-700">
+                        <label className="block text-sm font-medium text-text-secondary">
                             Ban Duration (required):
                         </label>
                         <select
-                            className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
+                            className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
                             value={banDuration || '1 day'}
                             onChange={(e) => setBanDuration(e.target.value as keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null)}
                         >
@@ -541,13 +541,13 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     </div>
                     <div className="mt-6 flex justify-between">
                         <button 
-                            className="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
                             onClick={handleBan}
                         >
                             Ban
                         </button>
                         <button 
-                            className="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400"
+                            className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
                             onClick={() => setShowBanPopup(false)}
                         >
                             Cancel
