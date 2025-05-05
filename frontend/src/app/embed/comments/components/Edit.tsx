@@ -176,6 +176,16 @@ const Edit: React.FC<EditProps> = ({
 
     useEffect(() => {
         // append comment content to editText
+        if (commentObj?.content) {
+            console.log("Reversing mentions in comment content");
+            const mentionAnchorRegex = /<a[^>]*href="\/u\/([^"]+)"[^>]*>@([^<]+)<\/a>/g;
+            commentObj.content = commentObj.content.replace(mentionAnchorRegex, (match, userName, displayName) => {
+                console.log("Found mention anchor:", match); // Debugging line
+                console.log("Extracted userName:", userName, "displayName:", displayName); // Debugging line
+                return `@${userName}`;
+            });
+        }
+
         setEditText(commentObj?.content || "");
 
 
@@ -458,18 +468,40 @@ const Edit: React.FC<EditProps> = ({
                 return comments.map((c) => {
                     // If this is the newly added comment, set the actual ID from the backend
                     if (c.id === commentObj?.id) {
-                    return {
-                        ...c,
-                        attachment: data.data.attachment,
-                        commenter_id: data.data.commenter_id,
-                    };
+                        if (c.content) {
+                            console.log("Comment has content");
+                            const mentionRegex = /@(\w+)/g;
+                            c.content = c.content.replace(mentionRegex, (match, username) => {
+                              console.log("Looping through each mention match:", match); // Debugging line
+                              const user = mentionableUsers.find((user) => {
+                                const [, userName] = user.split(":::");
+                                return userName === username;
+                              });
+                    
+                              if (user) {
+                                console.log("Found user:", user); // Debugging line
+                                const [displayName, userName, , UUID] = user.split(":::");
+                                if (c.mentions) c.mentions.push(UUID); // Add the UUID to the mentions array
+                                else c.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+                                return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+                              }
+                    
+                              return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+                            });
+                        }
+
+                        return {
+                            ...c,
+                            attachment: data.data.attachment,
+                            commenter_id: data.data.commenter_id,
+                        };
                     }
 
                     if (c.replies.length > 0) {
-                    return {
-                        ...c,
-                        replies: updateCommentId(c.replies),
-                    };
+                        return {
+                            ...c,
+                            replies: updateCommentId(c.replies),
+                        };
                     }
 
                     return c;
