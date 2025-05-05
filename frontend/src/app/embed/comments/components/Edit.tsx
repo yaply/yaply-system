@@ -178,11 +178,11 @@ const Edit: React.FC<EditProps> = ({
         // append comment content to editText
         if (commentObj?.content) {
             console.log("Reversing mentions in comment content");
-            const mentionAnchorRegex = /<a[^>]*href="\/u\/([^"]+)"[^>]*>@([^<]+)<\/a>/g;
+            const mentionAnchorRegex = /<a[^>]*href="\/(?:u\/([^"]+)|404)"[^>]*>@([^<]+)<\/a>/g;
             commentObj.content = commentObj.content.replace(mentionAnchorRegex, (match, userName, displayName) => {
                 console.log("Found mention anchor:", match); // Debugging line
                 console.log("Extracted userName:", userName, "displayName:", displayName); // Debugging line
-                return `@${userName}`;
+                return userName ? `@${userName}` : "@unknown-user";
             });
         }
 
@@ -470,7 +470,7 @@ const Edit: React.FC<EditProps> = ({
                     if (c.id === commentObj?.id) {
                         if (c.content) {
                             console.log("Comment has content");
-                            const mentionRegex = /@(\w+)/g;
+                            const mentionRegex = /@([\w-]+)/g;
                             c.content = c.content.replace(mentionRegex, (match, username) => {
                               console.log("Looping through each mention match:", match); // Debugging line
                               const user = mentionableUsers.find((user) => {

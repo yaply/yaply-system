@@ -786,6 +786,34 @@ export const Comment = ({
     }
   };
 
+  // handle formatting mentions back after user clicks edit -> cancel
+  const onCancelEdit = () => {
+    console.log("Cancelling edit...");
+    setEditingId(null);
+    console.log(editingId);
+    if (comment.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@([\w-]+)/g;
+        comment.content = comment.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
+            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown</a>`; // If no match, keep the original mention
+        });
+    }
+  }
+
   const renderReplies = (
     replies: CommentType[],
     parentLevel: number = 0,
@@ -963,7 +991,7 @@ export const Comment = ({
           </motion.div>
   
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
           ) : (
           <motion.div
             initial={{ opacity: 0 }}
@@ -1028,7 +1056,7 @@ export const Comment = ({
         >
           {/* Only render editing interface if the comment is being edited */}
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
           ) : (
             <motion.div
             id={id}
@@ -1110,7 +1138,7 @@ export const Comment = ({
                     <div className="flex-1 min-w-0">
                       {/* Username */}
                         <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
-                        {comment.commenter?.user_display_name}
+                        {comment.commenter?.user_display_name || "Anonymous"}
                         {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                           <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-primary rounded-full">
                           Moderator

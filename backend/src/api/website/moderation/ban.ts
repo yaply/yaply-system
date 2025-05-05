@@ -7,19 +7,20 @@ const router = Router();
 
 // Endpoint to ban a user from a website
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { website_id, user_id, banned_user_id, ban_reason, ban_permanent, ban_for_time } = req.body as {
+    const { website_id, user_id, banned_user_id, ban_reason, ban_permanent, ban_for_time, delete_comments } = req.body as {
         website_id: string;
         user_id: string;
         banned_user_id: string;
         ban_reason?: string;
         ban_permanent: boolean;
         ban_for_time?: string;
+        delete_comments?: string;
     };
 
     console.log("Ban for time:", ban_for_time);
     console.log("Ban permanent:", ban_permanent);
 
-    if (website_id === undefined || user_id === undefined || banned_user_id === undefined || ban_permanent === undefined) {
+    if (website_id === undefined || user_id === undefined || banned_user_id === undefined || ban_permanent === undefined || delete_comments === undefined) {
         res.status(400).json({ message: 'Missing required fields.', status: 'error' });
         return;
     }
@@ -73,6 +74,44 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         await prisma.websiteBan.create({
             data: banData,
         });
+
+        if (delete_comments !== undefined && delete_comments !== "Don't delete comments") {
+            // Parse the delete_comments duration
+            const durationMapping: { [key: string]: number } = {
+                "1 day": 1,
+                "7 days": 7,
+                "14 days": 14,
+            };
+
+            const daysToDelete = durationMapping[delete_comments];
+            if (daysToDelete !== undefined) {
+                const deleteBeforeDate = new Date();
+                deleteBeforeDate.setDate(deleteBeforeDate.getDate() - daysToDelete);
+
+                // Delete comments from the banned user within the specified time range
+                const commentsToUpdate = await prisma.comment.findMany({
+                    where: {
+                        commenter_id: banned_user_id,
+                        commented_time: {
+                            gte: deleteBeforeDate,
+                        },
+                    },
+                });
+
+                for (const comment of commentsToUpdate) {
+                    await prisma.comment.update({
+                        where: { id: comment.id },
+                        data: {
+                            is_deleted: true,
+                            content: null,
+                            attachment: null,
+                            is_edited: false,
+                            commenter_id: null,
+                        },
+                    });
+                }
+            }
+        }
 
         res.status(200).json({ message: 'User has been banned successfully.', status: 'success' });
     } catch (error) {

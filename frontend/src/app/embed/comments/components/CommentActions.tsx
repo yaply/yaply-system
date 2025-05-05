@@ -34,6 +34,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     const banPopupRef = useRef<HTMLDivElement>(null);
     const [banReason, setBanReason] = useState<string | null>(null);
     const [banDuration, setBanDuration] = useState<keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null>("1 day");
+    const [deleteComments, setDeleteComments] = useState<"1 day" | "7 days" | "14 days" | "Don't delete comments" | null>("Don't delete comments")
 
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -63,6 +64,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     }
 
     const handleDelete = async () => {
+        if (commentObj.is_deleted) {
+            return; // Do not allow deleting if the comment is deleted
+        }
+
         // Modify the commentObj to reflect deletion
         commentObj = {
             ...commentObj,
@@ -183,6 +188,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     }, []);
 
     const copyLink = () => {
+        if (commentObj.is_deleted) {
+            return; // Do not allow copying link if the comment is deleted
+        }
+
         const currentUrl = new URL(window.location.href);
         currentUrl.searchParams.delete('highlight');
         currentUrl.searchParams.append('highlight', commentId.toString());
@@ -209,6 +218,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     }
 
     const handleUnban = async () => {
+        if (commentObj.is_deleted) {
+            return; // Do not allow unbanning if the comment is deleted
+        }
+
         const payload = {
             website_id: commentObj.comment_section_id.split("$$$<<<>>>...")[0],
             user_id: userData?.userId,
@@ -282,6 +295,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     }
 
     const handleBan = async () => {
+        if (commentObj.is_deleted) {
+            return; // Do not allow banning if the comment is deleted
+        }
+
         const payload = {
             website_id: commentObj.comment_section_id.split("$$$<<<>>>...")[0],
             user_id: userData?.userId,
@@ -289,6 +306,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
             ban_reason: banReason ? banReason : "No reason provided.",
             ban_permanent: banDuration === "Forever" ? true : false,
             ban_for_time: banDuration && banDuration !== "Forever" ? DATE_MAPPINGS_UNIX_TIMESTAMP[banDuration] : null,
+            delete_comments: deleteComments,
         };
 
         try {
@@ -374,7 +392,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     left: `${dropdownPosition.left}px`,
                     }}
                 >
-                    {userData && (
+                    {!commentObj.is_deleted && userData && (
                         <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full">
                             Report
                         </button>
@@ -384,7 +402,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Share
                         </button>
                     )}
-                    {userData && commentObj.commenter_id === userData.userId && !userData?.isBanned && (
+                    {!commentObj.is_deleted && userData && commentObj.commenter_id === userData.userId && !userData?.isBanned && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
                             onClick={handleEdit}
@@ -408,7 +426,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Pin
                         </button>
                     )}
-                    {userData?.isModerator && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover w-full" 
                             onClick={handleUnbanPopup}
@@ -416,7 +434,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Unban
                         </button>
                     )}
-                    {userData?.isModerator && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
                             onClick={handleBanPopup}
@@ -537,6 +555,21 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             <option value="14 days">14 days</option>
                             <option value="28 days">28 days</option>
                             <option value="Forever">Forever</option>
+                        </select>
+                    </div>
+                    <div className="mt-4">
+                        <label className="block text-sm font-medium text-text-secondary">
+                            Delete comments (optional):
+                        </label>
+                        <select
+                            className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
+                            value={deleteComments || 'Don\'t delete comments'}
+                            onChange={(e) => setDeleteComments(e.target.value as "1 day" | "7 days" | "14 days" | "Don't delete comments" | null)}
+                        >
+                            <option value="Don't delete comments">Don't delete comments</option>
+                            <option value="1 day">1 day</option>
+                            <option value="7 days">7 days</option>
+                            <option value="14 days">14 days</option>
                         </select>
                     </div>
                     <div className="mt-6 flex justify-between">

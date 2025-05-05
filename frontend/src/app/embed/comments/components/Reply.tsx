@@ -201,6 +201,32 @@ export const Reply = ({
     };
   }, []);
 
+  // handle formatting mentions back after user clicks edit -> cancel
+  const onCancelEdit = () => {
+    setEditingId(null);
+    if (reply.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@([\w-]+)/g;
+        reply.content = reply.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (reply.mentions) reply.mentions.push(UUID); // Add the UUID to the mentions array
+            else reply.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        });
+    }
+  }
+
   const handleVote = (voteType: "up" | "down") => {
     if (!userData) return; // Ensure userData is available
 
@@ -283,7 +309,7 @@ export const Reply = ({
     // Outermost div: No padding/margin. Has border.
     <div id={id} className={containerClassName}>
       {editingId === reply.id ? (
-        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={() => setEditingId(null)} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
       ) : (
       <>
         {/* Clickable area to toggle collapse */}
