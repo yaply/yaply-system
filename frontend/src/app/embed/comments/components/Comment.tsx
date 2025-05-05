@@ -1108,7 +1108,7 @@ export const Comment = ({
                     <div className="flex-1 min-w-0">
                       {/* Username */}
                         <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
-                        {comment.commenter?.user_display_name || 'Anonymous'}
+                        {comment.commenter?.user_display_name}
                         {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                           <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
                           Moderator

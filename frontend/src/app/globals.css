@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme {
+  --color-accent: #3b82f6;
+}
+
 :root {
   /* Default Light Theme */
   --color-primary: 37 99 235;
@@ -8,13 +12,13 @@
   /* White */
   --color-foreground: 249 250 251;
   /* Gray-50 */
-  --color-text-primary: 17 24 39;
+  --color-text-primary: 59 130 246;
   /* Gray-900 */
   --color-text-secondary: 107 114 128;
   /* Gray-500 */
-  --color-border: 229 231 235;
+  --color-border: 59 130 247;
   /* Gray-200 */
-  --color-accent: 59 130 246;
+  --color-primary-accent: 59 130 246;
   /* Blue-500 */
 }
 
@@ -22,15 +26,15 @@
   /* Dark Theme Overrides */
   --color-primary: 59 130 246;
   /* Blue-500 */
-  --color-background: 17 24 39;
+  --color-background: 255 255 255;
   /* Gray-900 */
   --color-foreground: 31 41 55;
   /* Gray-800 */
-  --color-text-primary: 243 244 246;
+  --color-text-primary: 59 130 246;
   /* Gray-100 */
   --color-text-secondary: 156 163 175;
   /* Gray-400 */
-  --color-border: 55 65 81;
+  --color-border: 59 130 247;
   /* Gray-700 */
   --color-accent: 96 165 250;
   /* Blue-400 */

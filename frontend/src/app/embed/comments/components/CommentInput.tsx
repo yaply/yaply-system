@@ -328,7 +328,7 @@ useEffect(() => {
     
     return (
         // --- Main Form Container ---
-        <form onSubmit={handleSubmit} className="mb-8 bg-white p-3 sm:p-4 rounded-lg shadow w-full border border-gray-100"> {/* Changed bg, added border */}
+        <form onSubmit={handleSubmit} className="mb-8 bg-accent p-3 sm:p-4 rounded-lg shadow w-full border border-gray-100"> {/* Changed bg, added border */}
 
             {/* --- Top Row: Avatar and Login/User Info --- */}
             <div className="flex items-center gap-2 sm:gap-3 mb-3">
@@ -365,7 +365,7 @@ useEffect(() => {
                                 onClick={toggleDropdown}
                                 className="flex items-center gap-1 text-sm font-medium text-gray-700 hover:text-gray-900 p-1 rounded"
                             >
-                                <span>{userData.userDisplayName || 'Anonymous'}</span>
+                                <span>{userData.userDisplayName}</span>
                                 <RiArrowDownSLine className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
                             </button>
 
