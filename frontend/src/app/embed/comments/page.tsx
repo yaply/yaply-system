@@ -32,6 +32,7 @@ export default function CommentsEmbed() {
   const [mods, setMods] = useState<string[]>([]); // Store moderators
   const [loadingMoreComments, setLoadingMoreComments] = useState(false);
   const [mentionableUsers, setMentionableUsers] = useState<string[]>([]); // Store mentionable users in format UserDisplayName:::UserName:::UserProfilePic:::UUID
+  const [commentsFromThread, setCommentsFromThread] = useState<CommentType[]>([]);
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -484,6 +485,20 @@ export default function CommentsEmbed() {
     let imageIsSpoiler: boolean = false;
     let hasGifAttached: boolean = false;
     // Check if parentId is null
+
+    console.log("parentId:", parentId);
+  
+    let parentCommentUserIdForThreads: string;
+    let parentCommentUserDisplayNameForThreads: string;
+    console.log("Comments from thread:", commentsFromThread);
+    commentsFromThread.forEach(element => {
+      if (element.id === parentId && element.commenter.user_id && element.commenter.user_display_name) {
+        console.log("Found comment from thread...");
+        parentCommentUserIdForThreads = element.commenter.user_id;
+        parentCommentUserDisplayNameForThreads = element.commenter.user_display_name;
+      }
+    });
+
     if (parentId === null) {
       // Attempt to extract an optional image from the main comment input
       const attachmentMainDiv = document.getElementById("attachment_main");
@@ -589,6 +604,7 @@ export default function CommentsEmbed() {
     if (parentId) {
       // If replying to a comment
       setComments((prevComments) => {
+        console.log("This is comments:", comments);
         const findAndAddReply = (comments: CommentType[]): CommentType[] => {
           return comments.map((c) => {
             if (c.id === parentId) {
@@ -602,7 +618,7 @@ export default function CommentsEmbed() {
                 }
               };
 
-              parentAuthor = newReply.replying_to?.user_id || undefined;
+              parentAuthor = c.commenter?.user_id || undefined;
 
               return {
                 ...c,
@@ -638,6 +654,16 @@ export default function CommentsEmbed() {
     // Submit the comment to the backend
     const submitComment = async () => {
       try {
+
+        console.log("Checking if replying_to is null...");
+        if (!parentAuthor || parentAuthor === "") {
+          console.log("It is... Setting new replying to...");
+          newComment.replying_to = { user_id: parentCommentUserIdForThreads || "", user_display_name: parentCommentUserDisplayNameForThreads };
+          parentAuthor = parentCommentUserIdForThreads;
+          console.log("New replying to: ", newComment.replying_to);
+        }
+
+
         const formData = new FormData();
         formData.append("comment_section_id", decoded_comment_section_id);
         formData.append("comment_content", text);
@@ -990,6 +1016,7 @@ export default function CommentsEmbed() {
               mods={mods}
               mentionableUsers={mentionableUsers}
               setMentionableUsers={setMentionableUsers}
+              setCommentsFromThread={setCommentsFromThread}
             />
           </motion.div>
         </AnimatePresence>

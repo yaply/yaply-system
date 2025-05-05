@@ -29,6 +29,7 @@ interface CommentListProps {
     mods: string[];
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
+    setCommentsFromThread: (value: CommentType[]) => void;
 }
 
 function CommentList({ 
@@ -55,6 +56,7 @@ function CommentList({
     mods,
     mentionableUsers,
     setMentionableUsers,
+    setCommentsFromThread,
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -246,6 +248,7 @@ function CommentList({
                                     mods={mods}
                                     mentionableUsers={mentionableUsers}
                                     setMentionableUsers={setMentionableUsers}
+                                    setCommentsFromThread={setCommentsFromThread}
                                 />
                             </motion.div>
                         ))
