@@ -393,32 +393,32 @@ export default function CommentsEmbed() {
   };
 
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout | null = null; // Ensuring the correct type for timeoutId
+    let timeoutId: NodeJS.Timeout | null = null;
   
     const handleScroll = () => {
       const loadingDiv = document.getElementById("loadingMoreComments");
   
-      // Type safety: Checking if the element exists
       if (!loadingDiv || loadingMoreComments) return;
   
       const rect = loadingDiv.getBoundingClientRect();
       const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
   
       if (isVisible && !loadingMoreComments) {
-        // Delay the fetch to prevent rapid retriggers
-        if (timeoutId) clearTimeout(timeoutId); // Clear any previous timeout
+        if (timeoutId) clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
           setLoadingMoreComments(true);
           fetchMoreComments();
-          OFFSET = OFFSET + 10; // Increase the offset for the next fetch
+          OFFSET = OFFSET + 10;
           setLoadingMoreComments(false);
-        }, 300); // 300ms delay (adjust as needed)
+        }, 300);
       }
     };
   
     window.addEventListener("scroll", handleScroll);
+    handleScroll(); // <-- Trigger the check immediately on mount
+  
     return () => {
-      if (timeoutId) clearTimeout(timeoutId); // Clean up timeout when component unmounts
+      if (timeoutId) clearTimeout(timeoutId);
       window.removeEventListener("scroll", handleScroll);
     };
   }, [loadingMoreComments]);

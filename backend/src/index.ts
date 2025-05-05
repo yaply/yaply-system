@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import { } from '../types/express/types';
 import dotenv from 'dotenv';
+import handleUnbans from "./cron/handleUnbans";
 dotenv.config();
 
 // Importing routers
@@ -42,6 +43,9 @@ app.use('/api/auth', authRouter);
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: 'Yaply API is running! 🚀', status: 'success' });
 });
+
+// Run cron job
+handleUnbans();
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
