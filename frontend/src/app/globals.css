@@ -13,6 +13,30 @@
   --color-placeholder: #9ca3af;
   --color-foreground-hover: #f3f4f6;
   --color-primary-highlight: #DBEAFE66;
+  
+  --color-overlay: #00000099; /* Black @ 60% opacity */
+  --color-popover: var(--color-background); 
+  --color-popover-foreground: var(--color-text-primary); 
+  --color-popover-border: var(--color-border); 
+  --color-popover-hover: var(--color-foreground-hover); 
+  /* For shadows, rgba is often more practical for multiple layers & opacities. 
+     If a single color shadow is needed, hex could be used.
+     Example: --shadow-popover-hex: 0 0 15px #0000001A; (10% opacity black) */
+
+  --color-input: var(--color-background); 
+  --color-input-border: var(--color-border); 
+  --color-input-foreground: var(--color-text-primary); 
+  --color-input-placeholder: var(--color-placeholder); 
+
+  --color-scrollbar-thumb: var(--color-border); 
+  --color-scrollbar-thumb-hover: var(--color-text-secondary); 
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #e0f2fe;    /* Light Sky Blue (approx. hsl(200 100% 97%)) */
+  --color-info-border: #7dd3fc;     /* Lighter Sky Blue (approx. hsl(200 90% 80%)) */
+  --color-info-text-primary: #0c4a6e; /* Darker Sky Blue (approx. hsl(205 70% 40%)) */
+  --color-info-icon: #38bdf8;       /* Sky Blue (approx. hsl(200 80% 55%)) */
+  --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
 }
 
 :root {
@@ -27,6 +51,28 @@
   --color-placeholder: #9ca3af;
   --color-foreground-hover: #f3f4f6;
   --color-primary-highlight: #DBEAFE66; 
+
+  --color-overlay: #00000099; /* Black @ 60% opacity */
+  --color-popover: #ffffff; /* Matches --color-background */
+  --color-popover-foreground: #111827; /* Matches --color-text-primary */
+  --color-popover-border: #e5e7eb; /* Matches --color-border */
+  --color-popover-hover: #f3f4f6; /* Matches --color-foreground-hover */
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); /* Keeping rgba for complex shadow */
+
+  --color-input: #ffffff; /* Matches --color-background */
+  --color-input-border: #e5e7eb; /* Matches --color-border */
+  --color-input-foreground: #111827; /* Matches --color-text-primary */
+  --color-input-placeholder: #9ca3af; /* Matches --color-placeholder */
+
+  --color-scrollbar-thumb: #e5e7eb; /* Matches --color-border */
+  --color-scrollbar-thumb-hover: #6b7280; /* Matches --color-text-secondary */
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #e0f2fe;
+  --color-info-border: #7dd3fc;
+  --color-info-text-primary: #0c4a6e;
+  --color-info-icon: #38bdf8;
+  --color-primary-foreground: #ffffff;
 }
 
 .dark {
@@ -41,6 +87,28 @@
   --color-placeholder: #6b7280;
   --color-foreground-hover: #374151;
   --color-primary-highlight: #3B82F633;
+
+  --color-overlay: #000000BF; /* Black @ 75% opacity */
+  --color-popover: #111827; /* Matches --color-background (dark) */
+  --color-popover-foreground: #f3f4f6; /* Matches --color-text-primary (dark) */
+  --color-popover-border: #374151; /* Matches --color-border (dark) */
+  --color-popover-hover: #1f2937; /* Matches --color-foreground (dark) or a slightly lighter gray like --color-foreground-hover (dark) */
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.3); /* Keeping rgba for complex shadow */
+
+  --color-input: #1f2937; /* Matches --color-foreground (dark) */
+  --color-input-border: #374151; /* Matches --color-border (dark) */
+  --color-input-foreground: #f3f4f6; /* Matches --color-text-primary (dark) */
+  --color-input-placeholder: #6b7280; /* Matches --color-placeholder (dark) */
+
+  --color-scrollbar-thumb: #374151; /* Matches --color-border (dark) */
+  --color-scrollbar-thumb-hover: #9ca3af; /* Matches --color-text-secondary (dark) */
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #1e293b;    /* Dark Slate Blue (approx. hsl(205 50% 15%)) */
+  --color-info-border: #3b82f6;     /* Blue (approx. hsl(200 60% 35%)) - using a slightly more vibrant blue for dark mode border */
+  --color-info-text-primary: #bae6fd; /* Light Sky Blue (approx. hsl(200 90% 88%)) */
+  --color-info-icon: #7dd3fc;       /* Lighter Sky Blue (approx. hsl(200 90% 75%)) */
+  --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
 }
 
 /* Add more theme classes if needed (e.g., .theme-high-contrast) */

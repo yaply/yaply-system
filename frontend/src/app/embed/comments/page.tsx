@@ -11,6 +11,7 @@ import CommentPreview from "./components/CommentPreview";
 import { sanitizeComment } from "./hooks/useSanitizeComment";
 import { Bounce, ToastContainer } from "react-toastify";
 import LockSection from "./components/LockSection";
+import { RiPushpinLine } from "react-icons/ri";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -82,6 +83,20 @@ export default function CommentsEmbed() {
     }
   };
 
+  const [toastTheme, setToastTheme] = useState<'light' | 'dark'>('light');
+
+useEffect(() => {
+  const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  setToastTheme(currentTheme);
+
+  // Optional: Listen for theme changes if your app supports live theme switching
+  const observer = new MutationObserver(() => {
+    setToastTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}, []);
+
   const loadUserData = async () => {
     try {
       const response = await fetch(`${backendUrl}/api/user/me`, {
@@ -135,17 +150,17 @@ export default function CommentsEmbed() {
   // If required fields are not provided, raise an error.
   if (!decoded_comment_section_id || !sort) {
     return (
-      <div className="max-w-2xl mx-auto p-6 sm:p-8 bg-white min-h-screen">
-        <div className="text-center bg-gray-100 rounded-2xl p-8 shadow-lg mt-6">
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">
+      <div className="max-w-2xl mx-auto p-6 sm:p-8 bg-background min-h-screen">
+        <div className="text-center bg-foreground rounded-2xl p-8 shadow-lg mt-6">
+          <h2 className="text-2xl font-bold text-text-primary mb-4">
             ❌ Yaply Failed to Load
           </h2>
-          <p className="text-gray-600">
+          <p className="text-text-secondary">
             If you are the owner of this comment section, please review the
             setup guides again.
           </p>
           <button
-            className="mt-6 bg-blue-500 text-white py-2 px-4 rounded-lg shadow-md hover:bg-blue-600 hover:cursor-pointer transition-colors duration-300"
+            className="mt-6 bg-primary text-primary-foreground py-2 px-4 rounded-lg shadow-md hover:opacity-90 hover:cursor-pointer transition-colors duration-300"
             onClick={() => window.location.reload()}
           >
             Reload Page
@@ -224,11 +239,11 @@ export default function CommentsEmbed() {
             const [displayName, userName, , UUID] = user.split(":::");
             if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
             else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`)
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`)
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
           }
 
-          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
         });
 
         // Update the map with the new content
@@ -734,10 +749,10 @@ export default function CommentsEmbed() {
                       const [displayName, userName, , UUID] = user.split(":::");
                       if (c.mentions) c.mentions.push(UUID); // Add the UUID to the mentions array
                       else c.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-                      return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+                      return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
                     }
           
-                    return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+                    return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
                   });
                 }
 
@@ -913,7 +928,7 @@ export default function CommentsEmbed() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-white min-h-screen">
+    <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-background min-h-screen">
       <CommentHeader
         commentCount={commentsCounter}
         sortBy={sortBy}
@@ -929,7 +944,7 @@ export default function CommentsEmbed() {
               href={`/u/${userData?.banInfo?.issued_by?.user_name}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-blue-500 hover:underline"
+              className="text-primary hover:underline"
             >
               @{userData?.banInfo?.issued_by?.user_display_name}
             </a>
@@ -1009,18 +1024,28 @@ export default function CommentsEmbed() {
               </div>
             )}
             {pinnedComment && pinnedComment !== null && (
-                <div className="border-l-4 border-cyan-500 bg-cyan-50 p-4 mb-4 rounded">
-                {userData?.isModerator ? (
-                  <button
-                  className="bg-blue-500 text-white py-1 px-3 rounded-lg shadow-md hover:bg-blue-600 transition-colors duration-300 mb-3 "
-                  onClick={handleUnpin}
-                  >
-                  Remove Pin
-                  </button>
-                ) : null}
-                <div className="text-sm font-semibold text-cyan-800 mb-2">📌 Pinned by Website Moderators</div>
-                <CommentPreview comment={pinnedComment} mods={mods} mentionableUsers={mentionableUsers} />
+              <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
+                <div className="bg-[var(--color-info-bg-soft)] px-4 py-2.5 border-b border-[var(--color-info-border)] flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <RiPushpinLine className="h-5 w-5 text-[var(--color-info-icon)]" aria-hidden="true" />
+                    <span className="text-sm font-semibold text-[var(--color-info-text-primary)]">
+                      Pinned by Moderator
+                    </span>
+                  </div>
+                  {userData?.isModerator && (
+                    <button
+                      onClick={handleUnpin}
+                      className="text-xs font-medium text-text-secondary hover:text-primary px-2 py-1 rounded hover:bg-foreground-hover transition-colors"
+                      title="Remove Pin"
+                    >
+                      Remove Pin
+                    </button>
+                  )}
                 </div>
+                <div className="p-4">
+                  <CommentPreview comment={pinnedComment} mods={mods} mentionableUsers={mentionableUsers} />
+                </div>
+              </div>
             )}
             <CommentList
               comments={comments}
@@ -1064,7 +1089,7 @@ export default function CommentsEmbed() {
         pauseOnFocusLoss
         draggable
         pauseOnHover
-        theme="light"
+        theme={toastTheme}
         transition={Bounce}
       />
 

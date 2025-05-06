@@ -4,6 +4,7 @@ import { Comment as CommentType } from "../types";
 import { CommentActions } from "./CommentActions";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { sanitizeComment } from "../hooks/useSanitizeComment";
+import { RiShieldStarLine } from "react-icons/ri";
 
 interface CommentProps {
   comment: CommentType;
@@ -93,11 +94,11 @@ export const CommentPreview = ({
           const [displayName, userName, , UUID] = user.split(":::");
           if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
           else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-          console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`)
-          return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+          console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`)
+          return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
         }
 
-        return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
       });
 
       return comment.content;
@@ -113,13 +114,13 @@ export const CommentPreview = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className={`group border-b border-gray-100 last:border-0`}
+          className={`group border-b border-border last:border-0`}
         >
           <div className="flex gap-2 sm:gap-3">
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
               {comment.commenter && comment.commenter.user_pfp ? (
                         <img 
                             src={comment.commenter.user_pfp} 
@@ -127,19 +128,20 @@ export const CommentPreview = ({
                             className="w-full h-full rounded-full object-cover" 
                         />
                     ) : (
-                        <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                        <span className="text-text-primary font-semibold text-sm sm:text-base">??</span>
                     )}
             </div>
-                <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {comment.commenter?.user_display_name}
+            <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* Added flex and items-center here */}
+                  <span>{comment.commenter?.user_display_name}</span> {/* Wrapped name in span for better flex behavior */}
                   {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
-                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
-                          Moderator
-                          </span>
-                        )}
+                    <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                      <RiShieldStarLine className="h-3.5 w-3.5" />
+                      Moderator
+                    </span>
+                  )}
                 </span>
-                <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                <span className="text-gray-500 text-xs sm:text-sm">
+                <span className="text-text-secondary/70 text-xs sm:text-sm">•</span>
+                <span className="text-text-secondary text-xs sm:text-sm">
                   {isNaN(Number(comment.commented_time)) ? formatTimestamp(comment.commented_time) : formatTimestamp__unix(Number(comment.commented_time))}
                 </span>
               </div>

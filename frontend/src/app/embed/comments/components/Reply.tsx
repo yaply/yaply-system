@@ -4,7 +4,7 @@ import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
 import { motion, AnimatePresence } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
-import { RiEyeCloseLine } from 'react-icons/ri';
+import { RiEyeCloseLine, RiShieldStarLine, RiForbid2Line } from 'react-icons/ri'; 
 import Edit from "./Edit";
 import { ProfilePopout } from './ProfilePopout';
 
@@ -221,10 +221,10 @@ export const Reply = ({
             const [displayName, userName, , UUID] = user.split(":::");
             if (reply.mentions) reply.mentions.push(UUID); // Add the UUID to the mentions array
             else reply.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
           }
 
-          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
         });
     }
   }
@@ -284,7 +284,7 @@ export const Reply = ({
         return (
           <span
             key={index}
-            className="text-blue-600 hover:underline cursor-pointer"
+            className="text-primary hover:underline cursor-pointer"
             onClick={() => {
               // Handle mention click - e.g., navigate to user profile
               console.log(`Clicked mention: @${part}`);
@@ -299,7 +299,7 @@ export const Reply = ({
   };
 
   // Container for border line and hover
-  const containerClassName = `border-l-2 border-gray-100 relative group ${
+  const containerClassName = `border-l-2 border-border relative group ${
     isActive ? "comment-active-highlight" : ""
   }`;
 
@@ -316,7 +316,7 @@ export const Reply = ({
       <>
         {/* Clickable area to toggle collapse */}
         <div
-          className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-gray-200 rounded transition-colors"
+          className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-foreground-hover rounded transition-colors"
           onClick={toggleCollapse}
           title={isCollapsed ? "Expand thread" : "Collapse thread"}
         />
@@ -364,7 +364,7 @@ export const Reply = ({
                   style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
               >
                 {/* Avatar */}
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-foreground-hover flex items-center justify-center">
                   {reply.commenter?.user_pfp ? ( // Use snake_case from reply.commenter
                     <img
                       src={reply.commenter.user_pfp} // Use snake_case from reply.commenter
@@ -372,7 +372,7 @@ export const Reply = ({
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
-                    <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                    <span className="text-primary font-semibold text-sm sm:text-base">??</span>
                   )}
                 </div>
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
@@ -397,36 +397,37 @@ export const Reply = ({
               <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
                 {/* First line: Name and Replying To */}
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                    {reply.commenter?.user_display_name || 'Anonymous'}
+                  <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* Added flex items-center flex-wrap */}
+                    <span>{reply.commenter?.user_display_name || 'Anonymous'}</span> {/* Wrapped name in span */}
                     {mods.includes(reply.commenter?.user_id || '') && reply.commenter?.user_display_name && (
-                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-blue-500 rounded-full">
-                          Moderator
-                          </span>
-                        )}
+                      <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                        <RiShieldStarLine className="h-3.5 w-3.5" />
+                        Moderator
+                      </span>
+                    )}
                     {reply.commenter?.bans?.length !== undefined && reply.commenter?.bans?.length > 0 && reply.commenter?.user_display_name && (
-                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-red-400 rounded-full">
-                          Currently Banned
-                          </span>
-                        )}
+                      <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-danger-text bg-danger rounded-full">
+                        <RiForbid2Line className="h-3.5 w-3.5" />
+                        Banned
+                      </span>
+                    )}
                   </span>
 
                     {reply.replying_to ? (
                     <>
-                      {/* Removed the dot span that was here */}
-                      <span className="text-gray-400 text-xs sm:text-sm">
+                      <span className="text-text-secondary/80 text-xs sm:text-sm">
                       replying to
                       </span>
-                      <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                      <span className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
                       @{reply.replying_to.user_display_name}
                       </span>
                     </>
                     ) : (
                     <>
-                      <span className="text-gray-400 text-xs sm:text-sm">
+                      <span className="text-text-secondary/80 text-xs sm:text-sm">
                       replying to
                       </span>
-                      <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
+                      <span className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
                       @Anonymous
                       </span>
                     </>
@@ -434,12 +435,12 @@ export const Reply = ({
                 </div>
 
                 {/* Second line: Timestamp */}
-                <span className="text-gray-500 text-xs sm:text-sm mt-0.5">
+                <span className="text-text-secondary text-xs sm:text-sm mt-0.5">
                   {reply.timestamp || "timestamp"}
                 </span>
                 {reply.is_edited ? (
                     <div>
-                      <span className="text-gray-500 text-xs sm:text-sm">
+                      <span className="text-text-secondary text-xs sm:text-sm">
                         Edited
                       </span>
                     </div>
@@ -448,7 +449,7 @@ export const Reply = ({
 
               {/* Collapse Button - Moved here and positioned absolutely */}
               <button
-                className="absolute top-1 right-0 text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100" // Use absolute positioning
+                className="absolute top-1 right-0 text-text-secondary/80 hover:text-gray-600 rounded p-0.5 hover:bg-foreground-hover" // Use absolute positioning
                 onClick={toggleCollapse}
                 title={isCollapsed ? "Expand" : "Collapse"}
               >
@@ -557,10 +558,10 @@ export const Reply = ({
                 <div className="flex items-center gap-0">
                   <button
                     onClick={() => handleVote("up")}
-                    className={`p-1 hover:bg-gray-100 rounded ${
+                    className={`p-1 hover:bg-foreground-hover rounded ${
                       reply.upvoted
                         ? "text-orange-500"
-                        : "text-gray-400 hover:text-gray-600"
+                        : "text-text-secondary/80 hover:text-gray-600"
                     }`}
                     aria-label="Upvote"
                   >
@@ -585,10 +586,10 @@ export const Reply = ({
                   </span>
                   <button
                     onClick={() => handleVote("down")}
-                    className={`p-1 hover:bg-gray-100 rounded ${
+                    className={`p-1 hover:bg-foreground-hover rounded ${
                       reply.downvoted
                         ? "text-blue-500"
-                        : "text-gray-400 hover:text-gray-600"
+                        : "text-text-secondary/80 hover:text-gray-600"
                     }`}
                     aria-label="Downvote"
                   >
@@ -606,7 +607,7 @@ export const Reply = ({
                       null
                     ) : (
                       <button
-                      className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
+                      className="text-text-secondary hover:text-primary transition-colors font-medium"
                       onClick={() => setReplyingTo(reply.id)}
                       >
                         Reply

@@ -6,7 +6,7 @@ import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { MarkdownRenderer } from "./MarkdownRenderer";
-import { RiEyeCloseLine } from 'react-icons/ri';
+import { RiEyeCloseLine, RiShieldStarLine, RiForbid2Line } from 'react-icons/ri';
 import Edit from "./Edit"
 import { ProfilePopout } from './ProfilePopout';
 import { sanitizeComment } from "../hooks/useSanitizeComment";
@@ -1140,16 +1140,18 @@ export const Comment = ({
                     {/* Username and Timestamp/Edited Block */}
                     <div className="flex-1 min-w-0">
                       {/* Username */}
-                        <span className="font-semibold text-text-primary text-sm sm:text-base block"> {/* Make username block */}
-                        {comment.commenter?.user_display_name || "Anonymous"}
-                        {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
-                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-primary rounded-full">
-                          Moderator
-                          </span>
-                        )}
+                      <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* MODIFIED: Added flex, items-center, flex-wrap. Removed 'block' if you want them inline */}
+                          <span>{comment.commenter?.user_display_name || "Anonymous"}</span> {/* Wrapped name in span */}
+                          {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
+                            <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                              <RiShieldStarLine className="h-3.5 w-3.5" />
+                              Moderator
+                            </span>
+                          )}
                         {comment.commenter?.bans?.length !== undefined && comment.commenter?.bans?.length > 0 && comment.commenter?.user_display_name && (
-                          <span className="ml-2 px-2 py-0.5 text-xs font-medium text-white bg-red-400 rounded-full">
-                          Currently Banned
+                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-danger-text bg-danger rounded-full">
+                            <RiForbid2Line className="h-3.5 w-3.5" />
+                            Banned
                           </span>
                         )}
                         </span>

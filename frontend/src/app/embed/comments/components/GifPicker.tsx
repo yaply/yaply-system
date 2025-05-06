@@ -115,37 +115,41 @@ const GifPicker: React.FC<GifPickerProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 backdrop-blur-sm" // Darker overlay, added blur
+          className="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4 backdrop-blur-sm" 
         >
           <motion.div
             ref={popupRef}
-            initial={{ opacity: 0, y: 20 }} // Slide up animation
+            initial={{ opacity: 0, y: 20 }} 
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative bg-accent p-4 sm:p-5 w-full max-w-lg h-[90vh] max-h-[650px] rounded-lg shadow-2xl flex flex-col border border-border" // Slightly larger, softer radius, stronger shadow
+            // Use popover variables for background, border, and shadow
+            className="relative bg-popover p-4 sm:p-5 w-full max-w-lg h-[90vh] max-h-[650px] rounded-lg shadow-popover flex flex-col border border-popover-border" 
           >
             {/* Header */}
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-border">
-              <h3 className="text-base font-semibold text-accent">Select GIF</h3>
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-popover-border">
+              <h3 className="text-lg font-semibold text-popover-foreground">Select GIF</h3>
               <button
                 onClick={() => setIsGifPickerOpen(false)}
-                className="text-text-secondary hover:text-text-primary hover:bg-foreground rounded-full p-1.5 transition-colors" // Slightly larger padding
+                // Changed rounded-full to rounded and p-1.5 to p-1
+                className="text-popover-foreground/70 hover:text-popover-foreground hover:bg-popover-hover rounded p-1 transition-colors" 
                 aria-label="Close GIF picker"
               >
-                <RiCloseLine size={18} />
+                <RiCloseLine size={20} />
               </button>
             </div>
 
             {/* Search Input */}
-            <div className="relative mb-4"> {/* Increased margin */}
-              <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none"> {/* Added pointer-events-none */}
-                <RiSearchLine className="text-text-secondary" size={18} />
+            <div className="relative mb-4"> 
+              <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none"> 
+                {/* Use popover-foreground for search icon */}
+                <RiSearchLine className="text-popover-foreground/60" size={18} />
               </span>
               <input
                 type="text"
                 placeholder="Search Tenor GIFs..."
-                className="w-full p-2.5 pl-10 border border-border rounded-md bg-foreground text-text-primary placeholder-text-secondary focus:ring-2 focus:ring-accent focus:border-accent transition duration-150 ease-in-out" // Slightly larger padding, rounded-md, focus:ring-2
+                // Use input variables for styling
+                className="w-full p-2.5 pl-10 border border-input-border rounded-md bg-input text-input-foreground placeholder-input-placeholder focus:ring-2 focus:ring-primary focus:border-primary transition duration-150 ease-in-out" 
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoFocus
@@ -153,32 +157,36 @@ const GifPicker: React.FC<GifPickerProps> = ({
                {/* Loading indicator for search */}
                {isFetching && (
                  <span className="absolute inset-y-0 right-0 flex items-center pr-3">
-                   <RiLoader4Line className="animate-spin text-text-secondary" size={18} />
+                   {/* Use popover-foreground for loader */}
+                   <RiLoader4Line className="animate-spin text-popover-foreground/60" size={18} />
                  </span>
                )}
             </div>
 
             {/* GIF Results Area */}
-            <div className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-border hover:scrollbar-thumb-text-secondary scrollbar-track-transparent pr-1.5"> {/* Adjusted scrollbar colors */}
+            {/* Use scrollbar variables */}
+            <div className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-scrollbar-thumb hover:scrollbar-thumb-scrollbar-thumb-hover scrollbar-track-scrollbar-track pr-1.5 -mr-1.5"> {/* Negative margin to hide default scrollbar if thin doesn't hide it fully */}
               <Masonry
                 breakpointCols={breakpointColumnsObj}
-                className="flex -ml-1" // Negative margin to offset item padding
-                columnClassName="pl-1 bg-clip-padding space-y-1" // Item padding and vertical space
+                className="flex -ml-2" // Adjusted margin for item spacing
+                columnClassName="pl-2 bg-clip-padding space-y-2" // Adjusted padding and space
               >
                 {/* Render GIFs */}
                 {gifResults.map((gif) => (
-                  <div key={gif.id} className="w-full relative group rounded-md overflow-hidden cursor-pointer focus-within:ring-2 focus-within:ring-accent" // Added focus state
+                  // Use primary for focus ring
+                  <div key={gif.id} className="w-full relative group rounded-md overflow-hidden cursor-pointer focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-offset-popover focus-within:ring-primary" 
                        onClick={() => selectGif(gif.media_formats.tinygif.url)}
-                       tabIndex={0} // Make it focusable
-                       onKeyDown={(e) => e.key === 'Enter' && selectGif(gif.media_formats.tinygif.url)} // Keyboard selection
+                       tabIndex={0} 
+                       onKeyDown={(e) => e.key === 'Enter' && selectGif(gif.media_formats.tinygif.url)} 
                   >
                     {/* Aspect ratio container for consistent loading height */}
                     <div style={{ paddingBottom: `${(gif.media_formats.tinygif.dims[1] / gif.media_formats.tinygif.dims[0]) * 100}%` }} />
 
                     {/* Loading Skeleton Overlay */}
                     {loadingStates[gif.id] && (
-                      <div className="absolute inset-0 bg-foreground animate-pulse flex items-center justify-center">
-                         <RiLoader4Line className="animate-spin text-text-secondary/50" size={24} />
+                      // Use popover-hover for skeleton bg, popover-foreground for icon
+                      <div className="absolute inset-0 bg-popover-hover animate-pulse flex items-center justify-center rounded-md">
+                         <RiLoader4Line className="animate-spin text-popover-foreground/40" size={24} />
                       </div>
                     )}
 
@@ -187,30 +195,32 @@ const GifPicker: React.FC<GifPickerProps> = ({
                       src={gif.media_formats.tinygif.url}
                       alt={gif.content_description || "gif"}
                       className={clsx(
-                        "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
-                        loadingStates[gif.id] ? "opacity-0" : "opacity-100" // Fade in
+                        "absolute inset-0 w-full h-full object-cover transition-opacity duration-300 rounded-md", // Added rounded-md here too
+                        loadingStates[gif.id] ? "opacity-0" : "opacity-100" 
                       )}
                       onLoad={() => handleImageLoad(gif.id)}
                       onError={() => handleImageError(gif.id, gif.media_formats.tinygif.url)}
-                      loading="lazy" // Add lazy loading
+                      loading="lazy" 
                     />
 
                     {/* Subtle Hover Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 pointer-events-none rounded-md" />
                   </div>
                 ))}
               </Masonry>
 
               {/* No results / Initial Loading */}
               {!isFetching && gifResults.length === 0 && (
-                  <p className="text-center text-text-secondary mt-8 text-sm">
+                  // Use popover-foreground for text
+                  <p className="text-center text-popover-foreground/80 mt-8 text-sm">
                     {debouncedQuery ? `No GIFs found for "${debouncedQuery}".` : 'Search for GIFs or browse featured.'}
                   </p>
               )}
               {/* Show main loader only if fetching and no results yet */}
               {isFetching && gifResults.length === 0 && (
                  <div className="flex justify-center items-center h-32">
-                    <RiLoader4Line className="animate-spin text-text-secondary" size={32} />
+                    {/* Use popover-foreground for loader */}
+                    <RiLoader4Line className="animate-spin text-popover-foreground/80" size={32} />
                  </div>
               )}
             </div>

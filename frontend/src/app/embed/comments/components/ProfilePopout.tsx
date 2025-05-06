@@ -47,29 +47,29 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
           transition={{ duration: 0.1, ease: 'easeOut' }}
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
-          className="w-60 sm:w-64 bg-white rounded-xl shadow-md p-4"
+          className="w-60 sm:w-64 bg-popover rounded-xl shadow-popover border border-popover-border p-4"
           style={popoutStyle}
         >
           {/* Avatar and Name */}
           <div className="flex items-center mb-3">
-            <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mr-3 overflow-hidden">
+            <div className="w-12 h-12 rounded-full bg-popover-hover flex items-center justify-center flex-shrink-0 mr-3 overflow-hidden">
               {userData.userPfp ? (
                 <img src={userData.userPfp} alt="" className="w-full h-full object-cover" />
               ) : (
-                <span className="text-blue-600 font-semibold text-lg">??</span>
+                <span className="text-primary font-semibold text-lg">??</span>
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-gray-800 text-base truncate">
+              <p className="font-semibold text-popover-foreground text-base truncate">
                 {userData.userDisplayName || 'Anonymous'}
               </p>
-              <p className="text-gray-500 text-sm truncate">
+              <p className="text-popover-foreground/70 text-sm truncate">
                 @{username}
               </p>
             </div>
           </div>
           {/* Bio */}
-          <p className="text-gray-600 text-sm leading-snug">
+          <p className="text-popover-foreground/80 text-sm leading-snug">
             {bio}
           </p>
         </motion.div>
