@@ -47,6 +47,11 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return;
     }
 
+    // If comment section is currently locked
+    if (commentSection.is_locked && !req.user.isModerator) {
+        res.status(400).json({ message: 'Comment section is currently locked and you may not add new comments.', status: 'error' })
+    }
+
     // Validata user
     if (!commenter_id) {
         res.status(404).json({ message: 'User ID is required', status: 'error' });

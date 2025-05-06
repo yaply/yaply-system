@@ -262,8 +262,11 @@ router.get('/', async (req: Request, res: Response) => {
         },
         select: {
             pinned_comment_id: true,
+            is_locked: true,
         },
     });
+
+
 
     // Step 2: If there is a pinned_comment_id, fetch the Comment
     let pinnedComment = null;
@@ -320,6 +323,7 @@ router.get('/', async (req: Request, res: Response) => {
             comments_count,
             pinned_comment: pinnedComment, // Will be the actual comment or null
             mods: moderatorIds, // Array of moderator IDs
+            is_locked: commentSection?.is_locked,
         },
     }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });

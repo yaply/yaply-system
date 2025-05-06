@@ -14,6 +14,7 @@ interface CommentActionsProps {
     setComments: (value: Comment[]) => void;
     comments: Comment[];
     setPinnedComment: (value: Comment | null) => void;
+    isCommentSectionLocked: boolean;
 }
 
 const DATE_MAPPINGS_UNIX_TIMESTAMP = {
@@ -23,7 +24,7 @@ const DATE_MAPPINGS_UNIX_TIMESTAMP = {
     "28 days": 2_419_200
 }
 
-export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment }: CommentActionsProps) => {
+export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment, isCommentSectionLocked }: CommentActionsProps) => {
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -402,7 +403,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Share
                         </button>
                     )}
-                    {!commentObj.is_deleted && userData && commentObj.commenter_id === userData.userId && !userData?.isBanned && (
+                    {!commentObj.is_deleted && userData && commentObj.commenter_id === userData.userId && !userData?.isBanned && ((!isCommentSectionLocked && !userData.isModerator) || (isCommentSectionLocked && userData?.isModerator)) && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
                             onClick={handleEdit}

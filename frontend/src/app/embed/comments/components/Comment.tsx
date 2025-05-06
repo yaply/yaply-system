@@ -46,6 +46,7 @@ interface CommentProps {
   mentionableUsers: string[];
   setMentionableUsers: (value: string[]) => void;
   setCommentsFromThread: (value: CommentType[]) => void;
+  isCommentSectionLocked: boolean;
 }
 
 export const Comment = ({
@@ -83,6 +84,7 @@ export const Comment = ({
   mentionableUsers,
   setMentionableUsers,
   setCommentsFromThread,
+  isCommentSectionLocked
 }: CommentProps) => {
   console.log(
     `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
@@ -901,6 +903,7 @@ export const Comment = ({
                 mods={mods}
                 mentionableUsers={mentionableUsers}
                 setMentionableUsers={setMentionableUsers}
+                isCommentSectionLocked={isCommentSectionLocked}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-border pl-2 sm:pl-3">
@@ -1321,7 +1324,7 @@ export const Comment = ({
                         </svg>
                       </button>
                     </div>
-                    {userData?.isBanned ? (
+                    {userData?.isBanned || (isCommentSectionLocked && !userData?.isModerator) ? (
                       null
                     ) : (
                       <button
@@ -1341,6 +1344,7 @@ export const Comment = ({
                       setComments={setComments}
                       comments={comments}
                       setPinnedComment={setPinnedComment}
+                      isCommentSectionLocked={isCommentSectionLocked}
                     />
                     </div>
                   </div>

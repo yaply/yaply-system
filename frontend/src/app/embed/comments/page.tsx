@@ -10,6 +10,7 @@ import CommentList from "./components/CommentList";
 import CommentPreview from "./components/CommentPreview";
 import { sanitizeComment } from "./hooks/useSanitizeComment";
 import { Bounce, ToastContainer } from "react-toastify";
+import LockSection from "./components/LockSection";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -33,6 +34,7 @@ export default function CommentsEmbed() {
   const [loadingMoreComments, setLoadingMoreComments] = useState(false);
   const [mentionableUsers, setMentionableUsers] = useState<string[]>([]); // Store mentionable users in format UserDisplayName:::UserName:::UserProfilePic:::UUID
   const [commentsFromThread, setCommentsFromThread] = useState<CommentType[]>([]);
+  const [isCommentSectionLocked, setIsCommentSectionLocked] = useState<boolean>(false);
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -318,7 +320,7 @@ export default function CommentsEmbed() {
         setComments(commentsWithReplies);
         setCommentsCounter(data.data.comments_count || 0);
         setMods(data.data.mods || []); // Store moderators
-
+        setIsCommentSectionLocked(data.data.is_locked);
         if (data.data.pinned_comment) {
           setPinnedComment(data.data.pinned_comment);
         }
@@ -932,25 +934,46 @@ export default function CommentsEmbed() {
               @{userData?.banInfo?.issued_by?.user_display_name}
             </a>
           </p>
-            <p className="text-sm">
+          <p className="text-sm">
             Ban expires:{" "}
             {userData?.banInfo?.unban_at === null
               ? "Never"
               : new Date(userData?.banInfo?.unban_at || "").toLocaleString(undefined, {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit",
-                timeZoneName: "short",
-              })}
-            </p>
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  second: "2-digit",
+                  timeZoneName: "short",
+                })}
+          </p>
           <p className="text-sm">Reason: {userData?.banInfo?.reason}</p>
         </div>
+      ) : isCommentSectionLocked && !userData?.isModerator? (
+        <div className="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-lg shadow-md mb-6">
+          <h2 className="text-xl font-bold mb-2">💬🔒 Comments are locked</h2>
+          <p className="text-sm">This comment section has been temporarily disabled by a Moderator. You may not add new comments at this time.</p>
+        </div>
       ) : (
-        <CommentInput onSubmit={handleSubmit} insertFormat={insertFormat} userData={userData} setHasAttachmentMainComment={setHasAttachmentMainComment} hasAttachmentMainComment={hasAttachmentMainComment} selectedGif={selectedGif} setSelectedGif={setSelectedGif} isGifPickerOpen={isGifPickerOpen} setIsGifPickerOpen={setIsGifPickerOpen} gifResults={gifResults} setGifResults={setGifResults} selectedImage={selectedImage} setSelectedImage={setSelectedImage} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
-        )}
+        <CommentInput
+          onSubmit={handleSubmit}
+          insertFormat={insertFormat}
+          userData={userData}
+          setHasAttachmentMainComment={setHasAttachmentMainComment}
+          hasAttachmentMainComment={hasAttachmentMainComment}
+          selectedGif={selectedGif}
+          setSelectedGif={setSelectedGif}
+          isGifPickerOpen={isGifPickerOpen}
+          setIsGifPickerOpen={setIsGifPickerOpen}
+          gifResults={gifResults}
+          setGifResults={setGifResults}
+          selectedImage={selectedImage}
+          setSelectedImage={setSelectedImage}
+          mentionableUsers={mentionableUsers}
+          setMentionableUsers={setMentionableUsers}
+        />
+      )}
 
       {/* Conditional Rendering */}
       {isLoading ? (
@@ -972,6 +995,13 @@ export default function CommentsEmbed() {
               mass: 0.5,
             }}
           >
+
+            {/* If user is a Mod, display a button to lock the comment section. */}
+            {userData && userData.isModerator && (
+              <LockSection sectionId={decoded_comment_section_id} userData={userData} isCommentSectionLocked={isCommentSectionLocked} />
+            )}
+
+
             {haveHighlightedComment && highlightedCommentObj !== null && (
               <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 mb-4 rounded">
                 <div className="text-sm font-semibold text-yellow-700 mb-2">Shared with You</div>
@@ -1017,6 +1047,7 @@ export default function CommentsEmbed() {
               mentionableUsers={mentionableUsers}
               setMentionableUsers={setMentionableUsers}
               setCommentsFromThread={setCommentsFromThread}
+              isCommentSectionLocked={isCommentSectionLocked}
             />
           </motion.div>
         </AnimatePresence>

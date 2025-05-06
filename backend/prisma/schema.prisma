@@ -56,6 +56,8 @@ model CommentSection {
   autoFlags        AutoFlag[]
   title            String   @db.Text
 
+  is_locked        Boolean   @default(false)
+
   pinned_comment_id Int?     @unique
   pinned_comment    Comment? @relation("PinnedComment", fields: [pinned_comment_id], references: [id], onDelete: SetNull)
 }

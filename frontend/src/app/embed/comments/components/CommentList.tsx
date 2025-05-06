@@ -30,6 +30,7 @@ interface CommentListProps {
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
     setCommentsFromThread: (value: CommentType[]) => void;
+    isCommentSectionLocked: boolean;
 }
 
 function CommentList({ 
@@ -57,6 +58,7 @@ function CommentList({
     mentionableUsers,
     setMentionableUsers,
     setCommentsFromThread,
+    isCommentSectionLocked
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -249,6 +251,7 @@ function CommentList({
                                     mentionableUsers={mentionableUsers}
                                     setMentionableUsers={setMentionableUsers}
                                     setCommentsFromThread={setCommentsFromThread}
+                                    isCommentSectionLocked={isCommentSectionLocked}
                                 />
                             </motion.div>
                         ))

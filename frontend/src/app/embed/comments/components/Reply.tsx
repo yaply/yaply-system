@@ -39,6 +39,7 @@ interface ReplyProps {
   mods: string[];
   mentionableUsers: string[];
   setMentionableUsers: (users: string[]) => void;
+  isCommentSectionLocked: boolean;
 }
 
 export const Reply = ({
@@ -72,6 +73,7 @@ export const Reply = ({
   mods,
   mentionableUsers,
   setMentionableUsers,
+  isCommentSectionLocked,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -600,7 +602,7 @@ export const Reply = ({
                   </button>
                 </div>
                 {/* Reply/Share */}
-                {userData?.isBanned ? (
+                {userData?.isBanned || (isCommentSectionLocked && !userData?.isModerator) ? (
                       null
                     ) : (
                       <button
@@ -610,7 +612,7 @@ export const Reply = ({
                         Reply
                       </button>
                     )}
-                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} />
+                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} />
                 </div>
               </div>
               {replyingTo === reply.id && (
