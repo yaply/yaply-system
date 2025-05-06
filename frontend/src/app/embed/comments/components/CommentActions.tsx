@@ -403,7 +403,17 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                             Share
                         </button>
                     )}
-                    {!commentObj.is_deleted && userData && commentObj.commenter_id === userData.userId && !userData?.isBanned && ((!isCommentSectionLocked && !userData.isModerator) || (isCommentSectionLocked && userData?.isModerator)) && (
+                    {
+                        !commentObj.is_deleted &&
+                        userData &&
+                        commentObj.commenter_id === userData.userId &&
+                        !userData.isBanned &&
+                    (
+                        // Allow edit if section is unlocked
+                        !isCommentSectionLocked ||
+                        // OR section is locked but user is a moderator
+                        (isCommentSectionLocked && userData.isModerator)
+                    ) && (
                         <button 
                             className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
                             onClick={handleEdit}
