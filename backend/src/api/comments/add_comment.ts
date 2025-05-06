@@ -12,6 +12,8 @@ const prisma = new PrismaClient();
 const router = Router();
 
 router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
+    console.log("This is user", req.user);
+
     if (!req.user) {
         res.status(400).json({ message: 'You must be logged in to post comments.', status: 'error' });
         return
@@ -48,6 +50,25 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     }
 
     // If comment section is currently locked
+    if (comment_section_id) {
+        const website_id = decodeURIComponent(comment_section_id).split('$$$<<<>>>...')[0];
+
+        // Check if the user is a moderator of the current website using website_id
+        const isModerator = await prisma.website.findFirst({
+            where: {
+                id: website_id,
+                moderators: {
+                    some: {
+                        user_id: req.user?.userId
+                    }
+                }
+            }
+        });
+
+        if (req.user) req.user.isModerator = isModerator ? true : false;
+    }
+
+    console.log("User is currently moderator:", req.user.isModerator);
     if (commentSection.is_locked && !req.user.isModerator) {
         res.status(400).json({ message: 'Comment section is currently locked and you may not add new comments.', status: 'error' })
         return;
