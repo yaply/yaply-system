@@ -37,6 +37,20 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     const [banDuration, setBanDuration] = useState<keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null>("1 day");
     const [deleteComments, setDeleteComments] = useState<"1 day" | "7 days" | "14 days" | "Don't delete comments" | null>("Don't delete comments")
 
+    const [showReportPopup, setShowReportPopup] = useState<boolean>(false);
+    const reportPopupRef = useRef<HTMLDivElement>(null);
+    const [reported, setReported] = useState<string[]>([]); // uuid$$$<<<>>>...website/yaply
+
+    const [showReportYaplyPopup, setShowReportYaplyPopup] = useState<boolean>(false);
+    const [showReportWebsitePopup, setShowReportWebsitePopup] = useState<boolean>(false);
+
+    const reportYaplyPopupRef = useRef<HTMLDivElement>(null);
+    const reportWebsitePopupRef = useRef<HTMLDivElement>(null);
+
+    const [reportReason, setReportReason] = useState<string | null>(null);
+    const [reportDetails, setReportDetails] = useState<string | null>(null);
+
+
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
     const handleEdit = () => {
@@ -179,6 +193,18 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
 
             if (unbanPopupRef.current && !unbanPopupRef.current.contains(event.target as Node)) {
                 setShowUnbanPopup(false);
+            }
+
+            if (reportPopupRef.current && !reportPopupRef.current.contains(event.target as Node)) {
+                setShowReportPopup(false);
+            }
+
+            if (reportYaplyPopupRef.current && !reportYaplyPopupRef.current.contains(event.target as Node)) {
+                closeReportPopup("yaply");
+            }
+
+            if (reportWebsitePopupRef.current && !reportWebsitePopupRef.current.contains(event.target as Node)) {
+                closeReportPopup("website");
             }
         };
 
@@ -370,6 +396,113 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         }
     }
 
+    const handleReportPopup = () => {
+        setActiveDropdown(false);
+        setShowReportPopup((prev) => !prev)
+    }
+
+    const handleReportPagination = (type: string) => {
+        setShowReportPopup((prev) => !prev);
+        if (type === "yaply") {
+            setShowReportYaplyPopup((prev) => !prev);
+        } else if (type === "website") {
+            setShowReportWebsitePopup((prev) => !prev);
+        }
+    }
+
+    const closeReportPopup = (type: string) => {
+        if (type === "yaply") {
+            setShowReportYaplyPopup((prev) => !prev);
+        } else if (type === "website") {
+            setShowReportWebsitePopup((prev) => !prev);
+        }
+        setReportReason(null);
+        setReportDetails(null);
+    }
+
+    const handleSubmitReport = async (type: string) => {
+        let report_reason_if_null;
+
+        if (type === "yaply") {
+            setReported((prev) => [...prev, commentObj.commenter_id + "$$$<<<>>>..." + "yaply"]);
+            closeReportPopup(type);
+
+            if (!reportReason) {
+                report_reason_if_null = "User is not following Yaply's Terms of Service or Guidelines."
+            }
+        } else if (type === "website") {
+            setReported((prev) => [...prev, commentObj.commenter_id + "$$$<<<>>>..." + "website"]);
+            closeReportPopup(type);
+
+            if (!reportReason) {
+                report_reason_if_null = "User is spamming.";
+            }
+        }
+
+        const payload = {
+            reported_uuid: commentObj.commenter_id,
+            selected_reason: reportReason || report_reason_if_null,
+            type_report: type,
+            details: reportDetails || "No additional details provided.",
+            comment_section_id: commentObj.comment_section_id,
+            comment_id: commentObj.id.toString(),
+        };
+
+        try {
+            const response = await fetch(`${backendUrl}/api/user/report`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                toast.success('Report sent successfully.', {
+                    position: "bottom-right",
+                    autoClose: 5000,
+                    hideProgressBar: false,
+                    closeOnClick: false,
+                    pauseOnHover: true,
+                    draggable: true,
+                    progress: undefined,
+                    theme: "light",
+                    transition: Bounce,
+                });
+            } else {
+                toast.error(`Error while submitting report: ${data.message}`, {
+                    position: "bottom-right",
+                    autoClose: 5000,
+                    hideProgressBar: false,
+                    closeOnClick: false,
+                    pauseOnHover: true,
+                    draggable: true,
+                    progress: undefined,
+                    theme: "light",
+                    transition: Bounce,
+                });
+            }
+        } catch (error) {
+            console.error('Error while submitting report:', error);
+
+            toast.error('An unexpected error occurred while submitting the report.', {
+                position: "bottom-right",
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: false,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: "light",
+                transition: Bounce,
+            });
+        }
+
+    }
+
 
     return (
         <div className="comment-actions">
@@ -391,143 +524,83 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                     style={{ 
                     top: `${dropdownPosition.top}px`,
                     left: `${dropdownPosition.left}px`,
-                    }}
+                }}
                 >
-                    {!commentObj.is_deleted && userData && (
-                        <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full">
-                            Report
-                        </button>
-                    )}
-                    {!commentObj.is_deleted && (
-                        <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={copyLink}>
-                            Share
-                        </button>
-                    )}
-                    {
-                        !commentObj.is_deleted &&
-                        userData &&
-                        commentObj.commenter_id === userData.userId &&
-                        !userData.isBanned &&
+                {!commentObj.is_deleted && userData && (
+                    <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={handleReportPopup}>
+                        Report
+                    </button>
+                )}
+                {!commentObj.is_deleted && (
+                    <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={copyLink}>
+                        Share
+                    </button>
+                )}
+                {
+                    !commentObj.is_deleted &&
+                    userData &&
+                    commentObj.commenter_id === userData.userId &&
+                    !userData.isBanned &&
                     (
-                        // Allow edit if section is unlocked
-                        !isCommentSectionLocked ||
-                        // OR section is locked but user is a moderator
-                        (isCommentSectionLocked && userData.isModerator)
-                    ) && (
-                        <button 
-                            className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
-                            onClick={handleEdit}
-                        >
-                            Edit
-                        </button>
-                    )}
-                    {!commentObj.is_deleted && ((userData && commentObj.commenter_id === userData.userId && !userData?.isBanned) || userData?.isModerator) && (
-                        <button 
-                            className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
-                            onClick={handleDelete}
-                        >
-                            Delete
-                        </button>
-                    )}
-                    {userData?.isModerator && !commentObj.is_deleted && (
-                        <button 
-                            className="block text-left px-4 py-2 text-sm text-cyan-600 dark:text-cyan-500 hover:bg-foreground-hover w-full" 
-                            onClick={handlePin}
-                        >
-                            Pin
-                        </button>
-                    )}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
-                        <button 
-                            className="block text-left px-4 py-2 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover w-full" 
-                            onClick={handleUnbanPopup}
-                        >
-                            Unban
-                        </button>
-                    )}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
-                        <button 
-                            className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
-                            onClick={handleBanPopup}
-                        >
-                            Ban
-                        </button>
-                    )}
-                </motion.div>,
-                document.body
+                    !isCommentSectionLocked ||
+                    (isCommentSectionLocked && userData.isModerator)
+                ) && (
+                <button 
+                    className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
+                    onClick={handleEdit}
+                >
+                    Edit
+                </button>
+                )}
+                {!commentObj.is_deleted && ((userData && commentObj.commenter_id === userData.userId && !userData?.isBanned) || userData?.isModerator) && (
+                    <button 
+                        className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
+                        onClick={handleDelete}
+                    >
+                        Delete
+                    </button>
+                )}
+                {userData?.isModerator && !commentObj.is_deleted && (
+                    <button 
+                        className="block text-left px-4 py-2 text-sm text-cyan-600 dark:text-cyan-500 hover:bg-foreground-hover w-full" 
+                        onClick={handlePin}
+                    >
+                        Pin
+                    </button>
+                )}
+                {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
+                    <button 
+                        className="block text-left px-4 py-2 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover w-full" 
+                        onClick={handleUnbanPopup}
+                    >
+                        Unban
+                    </button>
+                )}
+                {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
+                    <button 
+                        className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
+                        onClick={handleBanPopup}
+                    >
+                        Ban
+                    </button>
+                )}
+            </motion.div>,
+            document.body
             )}
 
             {showUnbanPopup && (
-                <motion.div 
-                    className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                >
-                    <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={unbanPopupRef}> 
-                        <button 
-                            className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
-                            onClick={() => setShowUnbanPopup(false)}
-                        >
-                            ✕
-                        </button>
-                        <div className="text-center">
-                            <img 
-                                src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
-                                alt="User Profile" 
-                                className="w-16 h-16 rounded-full mx-auto"
-                            />
-                            <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                            <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
-                        </div>
-                        <div className="mt-4">
-                            <p className="text-sm text-text-primary">
-                                Banned by: <a 
-                                    href={`/u/${commentObj.commenter.bans?.[0].issued_by.user_name}`} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer" 
-                                    className="text-primary hover:underline"
-                                >
-                                    @{commentObj.commenter.bans?.[0].issued_by.user_display_name}
-                                </a>
-                            </p>
-                            <p className="text-sm text-text-primary">
-                                Ban expires: {commentObj.commenter.bans?.[0].unban_at ? new Date(commentObj.commenter.bans?.[0].unban_at || "").toLocaleString(undefined, {year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short", }) : "Never"}
-                            </p>
-                            <p className="text-sm text-text-primary">
-                                Reason: {commentObj.commenter.bans?.[0].reason || 'No reason provided'}
-                            </p>
-                        </div>
-                        <div className="mt-6 flex justify-between">
-                            <button 
-                                className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded"
-                                onClick={handleUnban}
-                            >
-                                Unban
-                            </button>
-                            <button 
-                                className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
-                                onClick={() => setShowUnbanPopup(false)}
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    </div>
-                </motion.div>
-            )}
-
-
-            {showBanPopup && (
-                <motion.div 
-                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50"
+            <motion.div 
+                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                onAnimationStart={() => document.body.style.overflow = 'hidden'}
+                onAnimationComplete={() => document.body.style.overflow = ''}
             >
-                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={banPopupRef}> 
+                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={unbanPopupRef}> 
                     <button 
                         className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
-                        onClick={() => setShowBanPopup(false)}
+                        onClick={() => setShowUnbanPopup(false)}
                     >
                         ✕
                     </button>
@@ -541,61 +614,447 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                         <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
                     </div>
                     <div className="mt-4">
+                        <p className="text-sm text-text-primary">
+                            Banned by: <a 
+                            href={`/u/${commentObj.commenter.bans?.[0].issued_by.user_name}`} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="text-primary hover:underline"
+                            >
+                            @{commentObj.commenter.bans?.[0].issued_by.user_display_name}
+                            </a>
+                        </p>
+                        <p className="text-sm text-text-primary">
+                            Ban expires: {commentObj.commenter.bans?.[0].unban_at ? new Date(commentObj.commenter.bans?.[0].unban_at || "").toLocaleString(undefined, {year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short", }) : "Never"}
+                        </p>
+                        <p className="text-sm text-text-primary">
+                            Reason: {commentObj.commenter.bans?.[0].reason || 'No reason provided'}
+                        </p>
+                    </div>
+                    <div className="mt-6 flex justify-between">
+                        <button 
+                            className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded"
+                            onClick={handleUnban}
+                        >
+                            Unban
+                        </button>
+                        <button 
+                            className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
+                            onClick={() => setShowUnbanPopup(false)}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </motion.div>
+            )}
+
+            {showBanPopup && (
+            <motion.div 
+                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onAnimationStart={() => document.body.style.overflow = 'hidden'}
+                onAnimationComplete={() => document.body.style.overflow = ''}
+            >
+                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={banPopupRef}> 
+                    <button 
+                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
+                        onClick={() => setShowBanPopup(false)}
+                    >
+                        ✕
+                    </button>
+                    <div className="text-center">
+                    <img 
+                        src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
+                        alt="User Profile" 
+                        className="w-16 h-16 rounded-full mx-auto"
+                    />
+                    <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
+                    <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
+                    </div>
+                    <div className="mt-4">
+                    <label className="block text-sm font-medium text-text-secondary">
+                        Reason (optional, max 300 characters):
+                    </label>
+                    <textarea
+                        className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
+                        rows={3}
+                        maxLength={300}
+                        value={banReason || ''}
+                        onChange={(e) => setBanReason(e.target.value)}
+                    />
+                    </div>
+                    <div className="mt-4">
+                    <label className="block text-sm font-medium text-text-secondary">
+                        Ban Duration (required):
+                    </label>
+                    <select
+                        className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
+                        value={banDuration || '1 day'}
+                        onChange={(e) => setBanDuration(e.target.value as keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null)}
+                    >
+                        <option value="1 day">1 day</option>
+                        <option value="7 days">7 days</option>
+                        <option value="14 days">14 days</option>
+                        <option value="28 days">28 days</option>
+                        <option value="Forever">Forever</option>
+                    </select>
+                    </div>
+                    <div className="mt-4">
+                    <label className="block text-sm font-medium text-text-secondary">
+                        Delete comments (optional):
+                    </label>
+                    <select
+                        className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
+                        value={deleteComments || 'Don\'t delete comments'}
+                        onChange={(e) => setDeleteComments(e.target.value as "1 day" | "7 days" | "14 days" | "Don't delete comments" | null)}
+                    >
+                        <option value="Don't delete comments">Don't delete comments</option>
+                        <option value="1 day">1 day</option>
+                        <option value="7 days">7 days</option>
+                        <option value="14 days">14 days</option>
+                    </select>
+                    </div>
+                    <div className="mt-6 flex justify-between">
+                    <button 
+                        className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
+                        onClick={handleBan}
+                    >
+                        Ban
+                    </button>
+                    <button 
+                        className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
+                        onClick={() => setShowBanPopup(false)}
+                    >
+                        Cancel
+                    </button>
+                    </div>
+                </div>
+            </motion.div>
+            )}
+
+            {showReportPopup && (
+            <motion.div 
+                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onAnimationStart={() => document.body.style.overflow = 'hidden'}
+                onAnimationComplete={() => document.body.style.overflow = ''}
+            >
+                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={reportPopupRef}>
+                    <button 
+                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
+                        onClick={() => setShowReportPopup(false)}
+                    >
+                        ✕
+                    </button>
+                    <div className="text-center">
+                        <img 
+                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
+                            alt="User Profile" 
+                            className="w-16 h-16 rounded-full mx-auto"
+                        />
+                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
+                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
+                    </div>
+                    <div className="mt-4 bg-background p-4 rounded-md border border-border">
+                        {commentObj.content && (
+                            <p className="text-text-primary mb-2">{commentObj.content}</p>
+                        )}
+                        {commentObj.attachment && (
+                        <img 
+                            src={commentObj.attachment} 
+                            alt="Attachment" 
+                            className="max-w-full rounded-md"
+                        />
+                        )}
+                    </div>
+                    <div className="mt-6 space-y-4">
+                        <button 
+                            className={`px-4 py-2 rounded w-full text-white ${
+                                reported.some(item => {
+                                    const parts = item.split("$$$<<<>>>...");
+                                    return parts[0] === commentObj.commenter_id && parts[1] === "website";
+                                })
+                                    ? "bg-gray-400 cursor-not-allowed"
+                                    : "bg-blue-500 hover:bg-blue-600"
+                            }`}
+                            onClick={() => handleReportPagination("website")}
+                            disabled={reported.some(item => {
+                                const parts = item.split("$$$<<<>>>...");
+                                return parts[0] === commentObj.commenter_id && parts[1] === "website";
+                            })}
+                            title={
+                                reported.some(item => {
+                                    const parts = item.split("$$$<<<>>>...");
+                                    return parts[0] === commentObj.commenter_id && parts[1] === "website";
+                                })
+                                    ? "You've already submitted a report. Please wait patiently."
+                                    : undefined
+                            }
+                        >
+                            Report to Website Moderators
+                        </button>
+                        <button 
+                            className={`px-4 py-2 rounded w-full text-white ${
+                                reported.some(item => {
+                                    const parts = item.split("$$$<<<>>>...");
+                                    return parts[0] === commentObj.commenter_id && parts[1] === "yaply";
+                                })
+                                    ? "bg-gray-400 cursor-not-allowed"
+                                    : "bg-purple-500 hover:bg-purple-600"
+                            }`}
+                            onClick={() => handleReportPagination("yaply")}
+                            disabled={reported.some(item => {
+                                const parts = item.split("$$$<<<>>>...");
+                                return parts[0] === commentObj.commenter_id && parts[1] === "yaply";
+                            })}
+                            title={
+                                reported.some(item => {
+                                    const parts = item.split("$$$<<<>>>...");
+                                    return parts[0] === commentObj.commenter_id && parts[1] === "yaply";
+                                })
+                                    ? "You've already submitted a report. Please wait patiently."
+                                    : undefined
+                            }
+                        >
+                            Report to Yaply's team
+                        </button>
+                    </div>
+                    <div className="mt-4 text-center">
+                        <a 
+                            href="/help/difference-in-reports" 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="text-primary hover:underline text-sm"
+                        >
+                            What's the difference?
+                        </a>
+                    </div>
+                </div>
+            </motion.div>
+            )}
+
+            {showReportYaplyPopup && (
+            <motion.div 
+                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onAnimationStart={() => document.body.style.overflow = 'hidden'}
+                onAnimationComplete={() => document.body.style.overflow = ''}
+            >
+                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={reportYaplyPopupRef}>
+                    <button 
+                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
+                        onClick={() => closeReportPopup("yaply")}
+                    >
+                        ✕
+                    </button>
+                    <div className="text-center">
+                        <img 
+                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
+                            alt="User Profile" 
+                            className="w-16 h-16 rounded-full mx-auto"
+                        />
+                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
+                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
+                    </div>
+                    <div className="mt-4 bg-background p-4 rounded-md border border-border">
+                        {commentObj.content && (
+                            <p className="text-text-primary mb-2">{commentObj.content}</p>
+                        )}
+                        {commentObj.attachment && (
+                        <img 
+                            src={commentObj.attachment} 
+                            alt="Attachment" 
+                            className="max-w-full rounded-md"
+                        />
+                        )}
+                    </div>
+                    <div className="mt-6 space-y-4">
                         <label className="block text-sm font-medium text-text-secondary">
-                            Reason (optional, max 300 characters):
+                            Reason for reporting (required):
+                        </label>
+                        <div className="space-y-2">
+                            <div>
+                                <input 
+                                    type="radio" 
+                                    id="reason1" 
+                                    name="reportReason" 
+                                    value="User is not following Yaply's Terms of Service or Guidelines." 
+                                    onChange={(e) => setReportReason(e.target.value)} 
+                                    checked={reportReason === "User is not following Yaply's Terms of Service or Guidelines." || reportReason === null}
+
+                                />
+                                <label htmlFor="reason1" className="ml-2 text-text-primary">
+                                    User is not following Yaply's Terms of Service or Guidelines.
+                                </label>
+                            </div>
+                            <div>
+                                <input 
+                                    type="radio" 
+                                    id="reason2" 
+                                    name="reportReason" 
+                                    value="User is under the age of 13." 
+                                    onChange={(e) => setReportReason(e.target.value)} 
+                                    checked={reportReason === "User is under the age of 13."}
+                                />
+                                <label htmlFor="reason2" className="ml-2 text-text-primary">
+                                    User is under the age of 13.
+                                </label>
+                            </div>
+                            <div>
+                                <input 
+                                    type="radio" 
+                                    id="reason3" 
+                                    name="reportReason" 
+                                    value="I do not agree with this user." 
+                                    onChange={(e) => setReportReason(e.target.value)} 
+                                    checked={reportReason === "I do not agree with this user."}
+                                />
+                                <label htmlFor="reason3" className="ml-2 text-text-primary">
+                                    I do not agree with this user.
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="mt-4">
+                        <label className="block text-sm font-medium text-text-secondary">
+                            Additional details (optional, max 300 characters):
                         </label>
                         <textarea
                             className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
                             rows={3}
                             maxLength={300}
-                            value={banReason || ''}
-                            onChange={(e) => setBanReason(e.target.value)}
+                            value={reportDetails || ''}
+                            onChange={(e) => setReportDetails(e.target.value)}
                         />
                     </div>
-                    <div className="mt-4">
-                        <label className="block text-sm font-medium text-text-secondary">
-                            Ban Duration (required):
-                        </label>
-                        <select
-                            className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                            value={banDuration || '1 day'}
-                            onChange={(e) => setBanDuration(e.target.value as keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null)}
+                    <div className="mt-6">
+                        <button 
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded w-full"
+                            onClick={() => handleSubmitReport("yaply")}
                         >
-                            <option value="1 day">1 day</option>
-                            <option value="7 days">7 days</option>
-                            <option value="14 days">14 days</option>
-                            <option value="28 days">28 days</option>
-                            <option value="Forever">Forever</option>
-                        </select>
+                            Submit Report
+                        </button>
+                        <p className="mt-2 text-sm text-red-600">
+                            (!) False reports will lead to losing your ability to report.
+                        </p>
+                    </div>
+                </div>
+            </motion.div>
+            )}
+
+            {showReportWebsitePopup && (
+            <motion.div 
+                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onAnimationStart={() => document.body.style.overflow = 'hidden'}
+                onAnimationComplete={() => document.body.style.overflow = ''}
+            >
+                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={reportWebsitePopupRef}>
+                    <button 
+                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
+                        onClick={() => closeReportPopup("website")}
+                    >
+                        ✕
+                    </button>
+                    <div className="text-center">
+                        <img 
+                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
+                            alt="User Profile" 
+                            className="w-16 h-16 rounded-full mx-auto"
+                        />
+                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
+                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
+                    </div>
+                    <div className="mt-4 bg-background p-4 rounded-md border border-border">
+                        {commentObj.content && (
+                            <p className="text-text-primary mb-2">{commentObj.content}</p>
+                        )}
+                        {commentObj.attachment && (
+                        <img 
+                            src={commentObj.attachment} 
+                            alt="Attachment" 
+                            className="max-w-full rounded-md"
+                        />
+                        )}
+                    </div>
+                    <div className="mt-6 space-y-4">
+                        <label className="block text-sm font-medium text-text-secondary">
+                            Reason for reporting (required):
+                        </label>
+                        <div className="space-y-2">
+                            <div>
+                                <input 
+                                    type="radio" 
+                                    id="reason1" 
+                                    name="reportReason" 
+                                    value="User is spamming." 
+                                    onChange={(e) => setReportReason(e.target.value)} 
+                                    checked={reportReason === "User is spamming." || reportReason === null}
+
+                                />
+                                <label htmlFor="reason1" className="ml-2 text-text-primary">
+                                    User is spamming.
+                                </label>
+                            </div>
+                            <div>
+                                <input 
+                                    type="radio" 
+                                    id="reason2" 
+                                    name="reportReason" 
+                                    value="User is breaking website rules." 
+                                    onChange={(e) => setReportReason(e.target.value)} 
+                                    checked={reportReason === "User is breaking website rules."}
+                                />
+                                <label htmlFor="reason2" className="ml-2 text-text-primary">
+                                    User is breaking website rules.
+                                </label>
+                            </div>
+                            <div>
+                                <input 
+                                    type="radio" 
+                                    id="reason3" 
+                                    name="reportReason" 
+                                    value="I do not agree with this user." 
+                                    onChange={(e) => setReportReason(e.target.value)} 
+                                    checked={reportReason === "I do not agree with this user."}
+                                />
+                                <label htmlFor="reason3" className="ml-2 text-text-primary">
+                                    I do not agree with this user.
+                                </label>
+                            </div>
+                        </div>
                     </div>
                     <div className="mt-4">
                         <label className="block text-sm font-medium text-text-secondary">
-                            Delete comments (optional):
+                            Additional details (optional, max 300 characters):
                         </label>
-                        <select
+                        <textarea
                             className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                            value={deleteComments || 'Don\'t delete comments'}
-                            onChange={(e) => setDeleteComments(e.target.value as "1 day" | "7 days" | "14 days" | "Don't delete comments" | null)}
-                        >
-                            <option value="Don't delete comments">Don't delete comments</option>
-                            <option value="1 day">1 day</option>
-                            <option value="7 days">7 days</option>
-                            <option value="14 days">14 days</option>
-                        </select>
+                            rows={3}
+                            maxLength={300}
+                            value={reportDetails || ''}
+                            onChange={(e) => setReportDetails(e.target.value)}
+                        />
                     </div>
-                    <div className="mt-6 flex justify-between">
+                    <div className="mt-6">
                         <button 
-                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
-                            onClick={handleBan}
+                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded w-full"
+                            onClick={() => handleSubmitReport("website")}
                         >
-                            Ban
+                            Submit Report
                         </button>
-                        <button 
-                            className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
-                            onClick={() => setShowBanPopup(false)}
-                        >
-                            Cancel
-                        </button>
+                        <p className="mt-2 text-sm text-red-600">
+                            (!) False reports will lead to losing your ability to report.
+                        </p>
                     </div>
                 </div>
             </motion.div>

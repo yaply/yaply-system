@@ -17,7 +17,6 @@ model Website {
   id                String   @id @db.Text
   url               String   @unique @db.Text
   comment_sections  Int      @default(0)
-  reports           Int      @default(0)
   pending_comments  Int      @default(0)
   owner_id          String   @db.Text @default("")
   owner     Users    @relation(fields: [owner_id], references: [user_id], onDelete: Cascade)
@@ -25,6 +24,7 @@ model Website {
   commentSections   CommentSection[]
   moderators        Users[]  @relation("WebsiteModerators")
   bans              WebsiteBan[]  // ← relation to the new model
+  reports           Reports[]  @relation("WebsiteReports")
 }
 
 model WebsiteBan {
@@ -108,14 +108,19 @@ model Reports {
   comment_id        Int
   commentSection    CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
   comment_section_id String @db.Text
-  user              Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  website_id        String  @db.Text
+  website           Website   @relation("WebsiteReports", fields: [website_id], references: [id], onDelete: Cascade)
+  user              Users    @relation("ReceivedReports", fields: [user_id], references: [user_id], onDelete: Cascade)
   user_id           String   @db.Text
+  reported_by_id    String  @db.Text
+  reported_by       Users   @relation("MadeReports", fields: [reported_by_id], references: [user_id], onDelete: Cascade)
   report_reason     String
   details           String?
   created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   resolved_at       BigInt?
   resolved          Boolean  @default(false)
   delete_at         BigInt?
+  resolved_action_taken  String? 
 }
 
 model AutoFlag {
@@ -149,7 +154,8 @@ model Users {
   websites         Website[]
   comments_made    Comment[] @relation("CommenterUser")
   replies_received Comment[] @relation("ReplyingToUser")
-  reports          Reports[]
+  reports          Reports[] @relation("ReceivedReports")
+  reports_made     Reports[] @relation("MadeReports")
   autoFlags        AutoFlag[]
   oauths          OAuth[]
   upvoted    Comment[]  @relation("Upvotes")

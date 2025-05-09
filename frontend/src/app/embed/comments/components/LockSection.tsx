@@ -84,8 +84,8 @@ const LockSection: React.FC<LockSectionProps> = ({
         : "This comment section is currently open.";  
     
     const actionDescription = isCommentSectionLocked
-        ? "Clicking the button attempts to process an action. The section is currently locked."
-        : "Clicking the button attempts to process an action. The section is currently open.";
+        ? "Clicking the button will unlock the comment section. The section is currently locked."
+        : "Clicking the button will lock the comment section. The section is currently open.";
 
     return (
         <div className={`mt-6 mb-4 p-4 rounded-lg shadow-sm border ${isCommentSectionLocked ? 'bg-red-500/10 border-red-500/30' : 'bg-green-500/10 border-green-500/30'}`}>
