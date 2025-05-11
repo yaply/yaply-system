@@ -81,11 +81,16 @@ export const CommentPreview = ({
       comment.content = sanitizeComment(comment.content);
 
       console.log("Comment has content");
-      const mentionRegex = /@(\w+)/g;
+      const mentionRegex = /(?<!<a[^>]*?>)@(\w+)/g;
       comment.content = comment.content.replace(mentionRegex, (match, username) => {
         console.log("Looping through each mention match:", match); // Debugging line
         const user = mentionableUsers.find((user) => {
+          console.log("======== START FORMAT MENTIONS COMMENT PREVIEW DEBUG ========");
+          console.log("Mentionable user:", user)
+          console.log("Username to match with:", username)
+          console.log("Username from :::", user.split(":::")[1]);
           const [, userName] = user.split(":::");
+          console.log("======== END FORMAT MENTIONS COMMENT PREVIEW DEBUG ========");
           return userName === username;
         });
 
