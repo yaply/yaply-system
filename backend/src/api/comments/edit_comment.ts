@@ -54,8 +54,22 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     }
 
     // If comment section is currently locked
-    if (commentSection.is_locked && !req.user.isModerator) {
-        res.status(400).json({ message: 'Comment section is currently locked and you may not edit comments.', status: 'error' })
+    if (comment_section_id) {
+        const website_id = decodeURIComponent(comment_section_id).split('$$$<<<>>>...')[0];
+
+        // Check if the user is a moderator of the current website using website_id
+        const isModerator = await prisma.website.findFirst({
+            where: {
+                id: website_id,
+                moderators: {
+                    some: {
+                        user_id: req.user?.userId
+                    }
+                }
+            }
+        });
+
+        if (req.user) req.user.isModerator = isModerator ? true : false;
     }
 
     // Validata user
