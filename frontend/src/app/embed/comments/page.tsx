@@ -11,7 +11,7 @@ import CommentPreview from "./components/CommentPreview";
 import { sanitizeComment } from "./hooks/useSanitizeComment";
 import { Bounce, ToastContainer } from "react-toastify";
 import LockSection from "./components/LockSection";
-import { RiPushpinLine } from "react-icons/ri";
+import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -966,9 +966,18 @@ useEffect(() => {
           <p className="text-sm">Reason: {userData?.banInfo?.reason}</p>
         </div>
       ) : isCommentSectionLocked && !userData?.isModerator? (
-        <div className="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 rounded-lg shadow-md mb-6">
-          <h2 className="text-xl font-bold mb-2">💬🔒 Comments are locked</h2>
-          <p className="text-sm">This comment section has been temporarily disabled by a Moderator. You may not add new comments at this time.</p>
+        <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
+          <div className="bg-danger-soft-bg px-4 py-2.5 border-b border-danger-border flex items-center gap-2">
+            <RiLockLine className="h-5 w-5 text-danger-icon shrink-0" aria-hidden="true" />
+            <span className="text-sm font-semibold text-danger-soft-text">
+              Comments Locked
+            </span>
+          </div>
+          <div className="p-4">
+            <p className="text-sm text-text-secondary">
+              This comment section has been temporarily disabled by a Moderator. New comments cannot be added at this time.
+            </p>
+          </div>
         </div>
       ) : (
         <CommentInput
@@ -1018,9 +1027,16 @@ useEffect(() => {
 
 
             {haveHighlightedComment && highlightedCommentObj !== null && (
-              <div className="border-l-4 border-yellow-500 bg-yellow-50 p-4 mb-4 rounded">
-                <div className="text-sm font-semibold text-yellow-700 mb-2">Shared with You</div>
-                <CommentPreview comment={highlightedCommentObj} mods={mods} mentionableUsers={mentionableUsers} />
+              <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
+                <div className="bg-[var(--color-share-bg-soft)] px-4 py-2.5 border-b border-[var(--color-share-border)] flex items-center gap-2">
+                  <RiShareLine className="h-5 w-5 text-[var(--color-share-icon)]" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-[var(--color-share-text-primary)]">
+                    Shared with You
+                  </span>
+                </div>
+                <div className="p-4">
+                  <CommentPreview comment={highlightedCommentObj} mods={mods} mentionableUsers={mentionableUsers} />
+                </div>
               </div>
             )}
             {pinnedComment && pinnedComment !== null && (

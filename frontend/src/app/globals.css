@@ -37,6 +37,15 @@
   --color-info-text-primary: #0c4a6e; /* Darker Sky Blue (approx. hsl(205 70% 40%)) */
   --color-info-icon: #38bdf8;       /* Sky Blue (approx. hsl(200 80% 55%)) */
   --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
+  --color-danger: #dc2626;          /* Red 600 */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #ef4444;     /* Red 500 */
+  --color-danger-soft-bg: #fee2e2;  /* Red 100 */
+  --color-danger-soft-border: #fecaca; /* Red 200 */
+  --color-danger-soft-text: #b91c1c; /* Red 700 */
+  --color-danger-border: #f87171;
 }
 
 :root {
@@ -73,6 +82,21 @@
   --color-info-text-primary: #0c4a6e;
   --color-info-icon: #38bdf8;
   --color-primary-foreground: #ffffff;
+
+  --color-danger: #dc2626;          /* Red 600 */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #ef4444;     /* Red 500 */
+  --color-danger-soft-bg: #fee2e2;  /* Red 100 */
+  --color-danger-soft-border: #fecaca; /* Red 200 */
+  --color-danger-soft-text: #b91c1c; /* Red 700 */
+  --color-danger-border: #f87171;
+
+  --color-share-bg-soft: #f5f3ff;    /* Purple 50 */
+  --color-share-border: #c4b5fd;     /* Purple 300 */
+  --color-share-text-primary: #5b21b6; /* Purple 800 */
+  --color-share-icon: #8b5cf6; 
 }
 
 .dark {
@@ -109,6 +133,20 @@
   --color-info-text-primary: #bae6fd; /* Light Sky Blue (approx. hsl(200 90% 88%)) */
   --color-info-icon: #7dd3fc;       /* Lighter Sky Blue (approx. hsl(200 90% 75%)) */
   --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
+  --color-danger: #dc2626;          /* Keep Red 600 for consistency */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #fca5a5;     /* Red 300 - lighter for dark mode */
+  --color-danger-soft-bg: #451a1a;  /* Dark red bg for dark mode */
+  --color-danger-soft-border: #b91c1c; /* Red 700 */
+  --color-danger-soft-text: #fca5a5; /* Red 300 - lighter text for dark mode */
+  --color-danger-border: #b91c1c;
+
+    --color-share-bg-soft: #2e1065;    /* Dark Purple 900 variant */
+  --color-share-border: #7c3aed;     /* Purple 600 */
+  --color-share-text-primary: #c4b5fd; /* Purple 300 */
+  --color-share-icon: #a78bfa; 
 }
 
 /* Add more theme classes if needed (e.g., .theme-high-contrast) */
