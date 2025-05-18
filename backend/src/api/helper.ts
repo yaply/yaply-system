@@ -17,6 +17,7 @@ export async function uploadToImgBB(file: File): Promise<string> {
         if (response.data && response.data.success) {
             return response.data.data.url; // Return the direct link to the uploaded image
         } else {
+            console.log(response);
             throw new Error('Failed to upload image');
         }
     } catch (error) {
@@ -25,10 +26,13 @@ export async function uploadToImgBB(file: File): Promise<string> {
     }
 }
 
-export async function uploadToImgBB__link(file: string): Promise<string> {
+export async function uploadToImgBB__link(imageUrl: string): Promise<string> {
+    const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
+    const base64Image = Buffer.from(imageResponse.data, 'binary').toString('base64');
+
     const formData = new FormData();
     formData.append('key', API_KEY);
-    formData.append('image', file);
+    formData.append('image', base64Image);
 
     try {
         const response = await axios.post('https://api.imgbb.com/1/upload', formData, {
@@ -38,7 +42,7 @@ export async function uploadToImgBB__link(file: string): Promise<string> {
         });
 
         if (response.data && response.data.success) {
-            return response.data.data.url; // Return the direct link to the uploaded image
+            return response.data.data.url;
         } else {
             throw new Error('Failed to upload image');
         }

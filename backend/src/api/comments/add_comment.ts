@@ -229,6 +229,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
             type: attachment.mimetype,
         });
 
+        console.log("Got here");
         uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
     } else if (attachment_tenor) {
         uploaded_attachment = await uploadToImgBB__link(attachment_tenor);

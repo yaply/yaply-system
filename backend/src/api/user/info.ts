@@ -13,7 +13,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         }
 
         if (!UserName) {
-            res.status(400).json({ message: 'Missing required arguments', status: 'error' })
+            res.status(400).json({ message: 'Missing required arguments.', status: 'error' })
         }
 
         const { userId, userName, userDisplayName, userPfp } = req.user as {
@@ -24,7 +24,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         } || {};
 
         if (!userId) {
-            res.status(400).json({ message: 'Tokens not foundd', status: 'error' });
+            res.status(400).json({ message: 'Tokens not found.', status: 'error' });
             return
         }
 
@@ -88,7 +88,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         });
     } catch (err) {
         console.error('[ERROR]', err);
-        res.status(500).json({ message: 'Internal server error.' })
+        res.status(500).json({ message: 'Internal server error.', status: 'error' })
         return;
     }
 });
