@@ -19,11 +19,19 @@ const PORT = process.env.PORT || 4000;
 
 console.log('Frontend URL:', process.env.FRONTEND_URL);
 
+const allowedOrigins = [process.env.FRONTEND_URL, "http://localhost:3001"];
+
 app.use(cors({
-    origin: "http://localhost:3000",  // Ensure this matches your frontend URL
-    credentials: true,                 // Allow credentials (cookies)
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],  // Allow the necessary methods
-    allowedHeaders: ['Content-Type'],  // Allow the necessary headers
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error("Not allowed by CORS"));
+        }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type'],
 }));
 
 app.use(cookieParser());
