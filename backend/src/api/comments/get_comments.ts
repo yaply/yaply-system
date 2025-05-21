@@ -1,5 +1,35 @@
 import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';  // Import PrismaClient
+import jwt from 'jsonwebtoken';
+
+async function getUserFromToken(req: Request) {
+    const token = req.cookies['access_token']; // Get the token from cookies
+
+    if (!token) {
+        console.log("No token?");
+        return null; // Return null for unauthenticated users
+    }
+
+    const secret = process.env.ACCESS_TOKEN_SECRET;
+    if (!secret) {
+        throw new Error("ACCESS_TOKEN_SECRET is not defined in the environment variables");
+    }
+
+    try {
+        console.log("Got here!");
+        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string) as {
+            userId: string;
+            userName?: string | null;
+            userDisplayName?: string | null;
+            userPfp?: string | null;
+        };
+        console.log("Got here! Decoded: ", decoded);
+        return decoded.userId; // Return the userId from the token
+    } catch (err) {
+        return null; // In case of an error (e.g., token expired or invalid)
+    }
+}
+
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -17,16 +47,19 @@ function isValidSortType(value: string): value is SORT_TYPE {
 }
 
 router.get('/', async (req: Request, res: Response) => {
-    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best" } = req.query as unknown as {
+    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best", highlightComment = "null" } = req.query as unknown as {
         comment_section_id: string;
         parent_comment_id?: number | undefined;
         offset?: number;
         sort?: string;
+        highlightComment?: string;
     };
+
+    console.log(highlightComment);
 
     const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : undefined;
 
-    const limit: number = 50;  // Limit the number of replies per query
+    const limit: number = 200;  // Limit the number of replies per query
     const nested_level: number = 2;
 
     let sort_type: SORT_TYPE;
@@ -38,6 +71,11 @@ router.get('/', async (req: Request, res: Response) => {
 
     if (!decoded_comment_section_id) {
         res.status(400).json({ message: 'Comment section ID is required', status: 'error' });
+        return;
+    }
+
+    if (offset !== null && offset !== undefined && isNaN(Number(offset))) {
+        res.status(400).json({ message: 'Offset must be a number', status: 'error' });
         return;
     }
 
@@ -57,22 +95,110 @@ router.get('/', async (req: Request, res: Response) => {
         return { has_more_replies: hasMoreReplies, more_replies_count: moreRepliesCount };
     };
 
+    const userId = await getUserFromToken(req);
+    const current_website_id = decodeURIComponent(comment_section_id).split("$$$<<<>>>...")[0];
+
+    const isModerator = !!userId && await prisma.website.findFirst({
+        where: {
+            id: current_website_id,
+            moderators: {
+                some: { user_id: userId }
+            }
+        },
+    }) !== null;
+
+    console.log("User ID:", userId);
+    console.log("Is user moderator for comment section: ", isModerator);
+
+    const includeCommenter = {
+        user_id: true,
+        user_name: true,
+        user_display_name: true,
+        user_pfp: true,
+        user_bio: true,
+        ...(isModerator && {
+            bans: {
+                where: {
+                    website_id: current_website_id,
+                    OR: [
+                        { unban_at: null },
+                        { unban_at: { gt: new Date() } },
+                    ],
+                },
+                select: {
+                    reason: true,
+                    unban_at: true,
+                    issued_by: {
+                        select: {
+                            user_id: true,
+                            user_name: true,
+                            user_display_name: true
+                        }
+                    }
+                },
+            },
+        }),
+    };
+
     if (parent_comment_id) {
         // Fetch comments by matching the nested_level_2_comment_id field
         comments = await prisma.comment.findMany({
             where: {
-                comment_section_id: decoded_comment_section_id,
-                nested_level_2_comment_id: parent_comment_id.toString(),
+                OR: [
+                    {
+                        comment_section_id: decoded_comment_section_id,
+                        nested_level_2_comment_id: parent_comment_id.toString(),
+                    },
+                    ...(highlightComment && !isNaN(Number(highlightComment))
+                        ? [{
+                            id: Number(highlightComment),
+                            comment_section_id: decoded_comment_section_id,
+                        }]
+                        : []),
+                ],
             },
             skip: Number(offset),
             take: Number(limit),
+            include: {
+                commenter: {
+                    select: includeCommenter
+                },
+                replying_to: {
+                    select: {
+                        user_id: true,
+                        user_display_name: true,
+                    },
+                },
+                upvoters: {
+                    where: userId ? { user_id: userId } : undefined,
+                    select: {
+                        user_id: true,
+                    },
+                },
+                downvoters: {
+                    where: userId ? { user_id: userId } : undefined,
+                    select: {
+                        user_id: true,
+                    },
+                },
+            },
         });
     } else {
         // Fetch top-level comments (nested level <= 2)
         comments = await prisma.comment.findMany({
             where: {
-                comment_section_id: decoded_comment_section_id,
-                nested_level: { lte: nested_level },
+                OR: [
+                    {
+                        comment_section_id: decoded_comment_section_id,
+                        nested_level: { lte: nested_level },
+                    },
+                    ...(highlightComment && !isNaN(Number(highlightComment))
+                        ? [{
+                            id: Number(highlightComment),
+                            comment_section_id: decoded_comment_section_id,
+                        }]
+                        : []),
+                ],
             },
             skip: Number(offset),
             take: Number(limit),
@@ -81,28 +207,125 @@ router.get('/', async (req: Request, res: Response) => {
                 : sort_type === SORT_TYPE.NEW
                     ? { commented_time: 'desc' }
                     : { commented_time: 'asc' },
+            include: {
+                commenter: {
+                    select: includeCommenter
+                },
+                replying_to: {
+                    select: {
+                        user_id: true,
+                        user_display_name: true,
+                    },
+                },
+                upvoters: {
+                    where: {
+                        // Only include this filter if userId is not null
+                        ...(userId && { user_id: userId }),
+                    },
+                    select: {
+                        user_id: true, // Include other fields as needed
+                    },
+                },
+                downvoters: {
+                    where: {
+                        // Only include this filter if userId is not null
+                        ...(userId && { user_id: userId }),
+                    },
+                    select: {
+                        user_id: true, // Include other fields as needed
+                    },
+                },
+            },
         });
     }
 
+    const highlightedId = highlightComment && !isNaN(Number(highlightComment))
+        ? Number(highlightComment)
+        : null;
+
+    console.log(highlightedId);
+
+    comments = comments.map(comment => ({
+        ...comment,
+        isHighlighted: comment.id === highlightedId,
+    }));
+
     // Get the total comment count for the comment section
-    const comments_count = await prisma.comment.count({
+    const comments_count = offset ? null : await prisma.comment.count({
         where: { comment_section_id: decoded_comment_section_id },
     });
 
-
-    // This temporary sets an author ID for each of the comments
-    comments.forEach(element => {
-        element.commenter_id = '1234567890';  // Replace with actual author ID logic
+    // Step 1: Fetch the comment section just to get pinned_comment_id
+    const commentSection = offset ? null : await prisma.commentSection.findUnique({
+        where: {
+            id: decoded_comment_section_id,
+        },
+        select: {
+            pinned_comment_id: true,
+            is_locked: true,
+        },
     });
 
-    res.json({
+
+
+    // Step 2: If there is a pinned_comment_id, fetch the Comment
+    let pinnedComment = null;
+    if (commentSection?.pinned_comment_id != null && !offset) {
+        pinnedComment = await prisma.comment.findUnique({
+            where: {
+                id: commentSection.pinned_comment_id,
+            },
+            include: {
+                commenter: {
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_display_name: true,
+                        user_pfp: true,
+                        user_bio: true,
+                    },
+                },
+            },
+        });
+    }
+
+    // Fetch all moderators for the website via the moderators relation
+    // Extract the website ID from comment_section_id by splitting it
+    const websiteId = decoded_comment_section_id?.split('$$$<<<>>>')[0];
+
+    if (!websiteId) {
+        res.status(400).json({ message: 'Invalid comment section ID format', status: 'error' });
+        return;
+    }
+
+    // Fetch moderators for the website
+    const moderators = offset ? null : await prisma.website.findUnique({
+        where: {
+            id: websiteId,
+        },
+        select: {
+            moderators: {
+                select: {
+                    user_id: true,
+                },
+            },
+        },
+    });
+
+    const moderatorIds = moderators?.moderators.map(moderator => moderator.user_id) || [];
+
+    // Step 3: Send the result
+    res.json(JSON.parse(JSON.stringify({
         message: 'Comments fetched successfully',
         status: 'success',
         data: {
-            comments,          // List of comments with reply information
-            comments_count,    // Total number of comments
+            comments,
+            comments_count,
+            pinned_comment: pinnedComment, // Will be the actual comment or null
+            mods: moderatorIds, // Array of moderator IDs
+            is_locked: commentSection?.is_locked,
         },
-    });
+    }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });
 
 export default router;

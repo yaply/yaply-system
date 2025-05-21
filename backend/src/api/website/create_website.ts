@@ -1,16 +1,25 @@
 import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../middleware/authMiddleware';
 
 const prisma = new PrismaClient();
 const router = Router();
 
 // Endpoint to create a website
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { website_id, owner, url } = req.body as {
         website_id: string;
         owner: string;
         url: string;
     };
+
+    if (req.user?.userId !== owner) {
+        res.status(403).json({
+            message: 'You are not authorized to create a website for this user.',
+            status: 'error'
+        });
+        return;
+    }
 
     if (!website_id) {
         res.status(400).json({ message: 'Website ID is required' });
@@ -83,8 +92,18 @@ router.post('/', async (req: Request, res: Response) => {
         const newWebsite = await prisma.website.create({
             data: {
                 id: website_id,
-                owner: owner,
+                owner_id: owner,
                 url: url,
+            },
+        });
+
+        // Add the owner as a moderator
+        await prisma.website.update({
+            where: { id: newWebsite.id },
+            data: {
+                moderators: {
+                    connect: { user_id: owner },
+                },
             },
         });
 

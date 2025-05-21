@@ -1,27 +1,159 @@
 @import "tailwindcss";
 
+
+@theme {
+  /* Declare ALL variables you want Tailwind utilities for */
+  --color-primary: #2563eb; /* Blue-600 */
+  --color-background: #ffffff; /* White */
+  --color-foreground: #f9fafb; /* Gray-50 */
+  --color-text-primary: #111827; /* Gray-900 */
+  --color-text-secondary: #6b7280; /* Gray-500 */
+  --color-border: #e5e7eb; /* Gray-200 */
+  --color-accent: #5a2d23; /* Custom Accent */
+  --color-placeholder: #9ca3af;
+  --color-foreground-hover: #f3f4f6;
+  --color-primary-highlight: #DBEAFE66;
+  
+  --color-overlay: #00000099; /* Black @ 60% opacity */
+  --color-popover: var(--color-background); 
+  --color-popover-foreground: var(--color-text-primary); 
+  --color-popover-border: var(--color-border); 
+  --color-popover-hover: var(--color-foreground-hover); 
+  /* For shadows, rgba is often more practical for multiple layers & opacities. 
+     If a single color shadow is needed, hex could be used.
+     Example: --shadow-popover-hex: 0 0 15px #0000001A; (10% opacity black) */
+
+  --color-input: var(--color-background); 
+  --color-input-border: var(--color-border); 
+  --color-input-foreground: var(--color-text-primary); 
+  --color-input-placeholder: var(--color-placeholder); 
+
+  --color-scrollbar-thumb: var(--color-border); 
+  --color-scrollbar-thumb-hover: var(--color-text-secondary); 
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #e0f2fe;    /* Light Sky Blue (approx. hsl(200 100% 97%)) */
+  --color-info-border: #7dd3fc;     /* Lighter Sky Blue (approx. hsl(200 90% 80%)) */
+  --color-info-text-primary: #0c4a6e; /* Darker Sky Blue (approx. hsl(205 70% 40%)) */
+  --color-info-icon: #38bdf8;       /* Sky Blue (approx. hsl(200 80% 55%)) */
+  --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
+  --color-danger: #dc2626;          /* Red 600 */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #ef4444;     /* Red 500 */
+  --color-danger-soft-bg: #fee2e2;  /* Red 100 */
+  --color-danger-soft-border: #fecaca; /* Red 200 */
+  --color-danger-soft-text: #b91c1c; /* Red 700 */
+  --color-danger-border: #f87171;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Default Light Theme Values */
+  --color-primary: #2563eb; /* Blue-600 */
+  --color-background: #ffffff; /* White */
+  --color-foreground: #f9fafb; /* Gray-50 */
+  --color-text-primary: #111827; /* Gray-900 */
+  --color-text-secondary: #6b7280; /* Gray-500 */
+  --color-border: #e5e7eb; /* Gray-200 */
+  --color-accent: #5a2d23; /* Custom Accent */
+  --color-placeholder: #9ca3af;
+  --color-foreground-hover: #f3f4f6;
+  --color-primary-highlight: #DBEAFE66; 
+
+  --color-overlay: #00000099; /* Black @ 60% opacity */
+  --color-popover: #ffffff; /* Matches --color-background */
+  --color-popover-foreground: #111827; /* Matches --color-text-primary */
+  --color-popover-border: #e5e7eb; /* Matches --color-border */
+  --color-popover-hover: #f3f4f6; /* Matches --color-foreground-hover */
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); /* Keeping rgba for complex shadow */
+
+  --color-input: #ffffff; /* Matches --color-background */
+  --color-input-border: #e5e7eb; /* Matches --color-border */
+  --color-input-foreground: #111827; /* Matches --color-text-primary */
+  --color-input-placeholder: #9ca3af; /* Matches --color-placeholder */
+
+  --color-scrollbar-thumb: #e5e7eb; /* Matches --color-border */
+  --color-scrollbar-thumb-hover: #6b7280; /* Matches --color-text-secondary */
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #e0f2fe;
+  --color-info-border: #7dd3fc;
+  --color-info-text-primary: #0c4a6e;
+  --color-info-icon: #38bdf8;
+  --color-primary-foreground: #ffffff;
+
+  --color-danger: #dc2626;          /* Red 600 */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #ef4444;     /* Red 500 */
+  --color-danger-soft-bg: #fee2e2;  /* Red 100 */
+  --color-danger-soft-border: #fecaca; /* Red 200 */
+  --color-danger-soft-text: #b91c1c; /* Red 700 */
+  --color-danger-border: #f87171;
+
+  --color-share-bg-soft: #f5f3ff;    /* Purple 50 */
+  --color-share-border: #c4b5fd;     /* Purple 300 */
+  --color-share-text-primary: #5b21b6; /* Purple 800 */
+  --color-share-icon: #8b5cf6; 
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  /* Dark Theme Overrides */
+  --color-primary: #3b82f6; /* Blue-500 */
+  --color-background: #111827; /* Gray-900 */
+  --color-foreground: #1f2937; /* Gray-800 */
+  --color-text-primary: #f3f4f6; /* Gray-100 */
+  --color-text-secondary: #9ca3af; /* Gray-400 */
+  --color-border: #374151; /* Gray-700 */
+  --color-accent: #aa442e; /* Custom Accent Dark */
+  --color-placeholder: #6b7280;
+  --color-foreground-hover: #374151;
+  --color-primary-highlight: #3B82F633;
+
+  --color-overlay: #000000BF; /* Black @ 75% opacity */
+  --color-popover: #111827; /* Matches --color-background (dark) */
+  --color-popover-foreground: #f3f4f6; /* Matches --color-text-primary (dark) */
+  --color-popover-border: #374151; /* Matches --color-border (dark) */
+  --color-popover-hover: #1f2937; /* Matches --color-foreground (dark) or a slightly lighter gray like --color-foreground-hover (dark) */
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.3); /* Keeping rgba for complex shadow */
+
+  --color-input: #1f2937; /* Matches --color-foreground (dark) */
+  --color-input-border: #374151; /* Matches --color-border (dark) */
+  --color-input-foreground: #f3f4f6; /* Matches --color-text-primary (dark) */
+  --color-input-placeholder: #6b7280; /* Matches --color-placeholder (dark) */
+
+  --color-scrollbar-thumb: #374151; /* Matches --color-border (dark) */
+  --color-scrollbar-thumb-hover: #9ca3af; /* Matches --color-text-secondary (dark) */
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #1e293b;    /* Dark Slate Blue (approx. hsl(205 50% 15%)) */
+  --color-info-border: #3b82f6;     /* Blue (approx. hsl(200 60% 35%)) - using a slightly more vibrant blue for dark mode border */
+  --color-info-text-primary: #bae6fd; /* Light Sky Blue (approx. hsl(200 90% 88%)) */
+  --color-info-icon: #7dd3fc;       /* Lighter Sky Blue (approx. hsl(200 90% 75%)) */
+  --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
+  --color-danger: #dc2626;          /* Keep Red 600 for consistency */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #fca5a5;     /* Red 300 - lighter for dark mode */
+  --color-danger-soft-bg: #451a1a;  /* Dark red bg for dark mode */
+  --color-danger-soft-border: #b91c1c; /* Red 700 */
+  --color-danger-soft-text: #fca5a5; /* Red 300 - lighter text for dark mode */
+  --color-danger-border: #b91c1c;
+
+    --color-share-bg-soft: #2e1065;    /* Dark Purple 900 variant */
+  --color-share-border: #7c3aed;     /* Purple 600 */
+  --color-share-text-primary: #c4b5fd; /* Purple 300 */
+  --color-share-icon: #a78bfa; 
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* Add more theme classes if needed (e.g., .theme-high-contrast) */
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -45,11 +177,13 @@ body {
     outline-color: rgba(59, 130, 246, 0.8);
     transform: scale(1.005);
   }
+
   40% {
     background-color: rgba(59, 130, 246, 0.05);
     outline-color: rgba(59, 130, 246, 0.5);
     transform: scale(1);
   }
+
   100% {
     background-color: rgba(59, 130, 246, 0.05);
     outline-color: rgba(59, 130, 246, 0.5);
@@ -61,6 +195,7 @@ body {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
   }
+
   .comment-active-highlight {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
@@ -72,11 +207,25 @@ body {
   transition: border-color 0.2s ease;
 }
 
-.border-gray-200 { border-color: #e5e7eb; }
-.border-blue-200 { border-color: #bfdbfe; }
-.border-green-200 { border-color: #bbf7d0; }
-.border-purple-200 { border-color: #e9d5ff; }
-.border-orange-200 { border-color: #fed7aa; }
+.border-gray-200 {
+  border-color: #e5e7eb;
+}
+
+.border-blue-200 {
+  border-color: #bfdbfe;
+}
+
+.border-green-200 {
+  border-color: #bbf7d0;
+}
+
+.border-purple-200 {
+  border-color: #e9d5ff;
+}
+
+.border-orange-200 {
+  border-color: #fed7aa;
+}
 
 .markdown-content h1 {
   font-size: 1.5rem;
@@ -119,12 +268,12 @@ body {
   background-color: #f9f9f9;
 }
 
-.markdown-content p, 
-.markdown-content h1, 
-.markdown-content h2, 
-.markdown-content h3, 
-.markdown-content h4, 
-.markdown-content h5, 
+.markdown-content p,
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5,
 .markdown-content h6,
 .markdown-content li,
 .markdown-content pre,
@@ -137,6 +286,7 @@ body {
 }
 
 @media (max-width: 640px) {
+
   .markdown-content pre,
   .markdown-content code {
     max-width: calc(100vw - 4rem);

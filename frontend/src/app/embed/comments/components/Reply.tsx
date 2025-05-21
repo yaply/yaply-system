@@ -1,8 +1,12 @@
-import React from "react";
-import { Comment } from "../types"; // Ensure path is correct
+import React, { useState, useRef, useEffect } from "react"; 
+import { Comment, UserData } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { CommentActions } from "./CommentActions";
+import { RiEyeCloseLine, RiShieldStarLine, RiForbid2Line } from 'react-icons/ri'; 
+import Edit from "./Edit";
+import { ProfilePopout } from './ProfilePopout';
 
 interface ReplyProps {
   reply: Comment;
@@ -20,6 +24,22 @@ interface ReplyProps {
   id?: string; // HTML ID for the element
   isActive?: boolean; // For keyboard navigation highlighting
   isNavigating?: boolean;
+  userData: UserData | null;
+  openImageModal: (imageUrl: string) => void;
+  errorWhenSubmitting?: string | null;
+  editingId: number | null;
+  setEditingId: (value: number | null) => void;
+  sectionId: string;
+  comments: Comment[];
+  setComments: (value: Comment[]) => void;
+  setErrorWhenSubmitting: (value: string | null) => void;
+  whichCommentError: number | null;
+  setWhichCommentError: (value: number | null) => void;
+  setPinnedComment: (value: Comment | null) => void;
+  mods: string[];
+  mentionableUsers: string[];
+  setMentionableUsers: (users: string[]) => void;
+  isCommentSectionLocked: boolean;
 }
 
 export const Reply = ({
@@ -38,8 +58,27 @@ export const Reply = ({
   id,
   isActive = false,
   isNavigating = false,
+  userData,
+  openImageModal,
+  errorWhenSubmitting,
+  editingId,
+  setEditingId,
+  sectionId,
+  comments,
+  setComments,
+  setErrorWhenSubmitting,
+  whichCommentError,
+  setWhichCommentError,
+  setPinnedComment,
+  mods,
+  mentionableUsers,
+  setMentionableUsers,
+  isCommentSectionLocked,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
+
+  console.log("This is section ID from Reply: " + sectionId)
 
   const react = (
     voteType: "up" | "down",
@@ -55,6 +94,7 @@ export const Reply = ({
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
           commentId: commentId,
           userId: userId,
@@ -63,25 +103,170 @@ export const Reply = ({
     );
   };
 
+  const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
+  const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Renamed ref
+  const avatarWrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isPopoutVisible) {
+      return; // Only run if popout is visible
+    }
+
+    const handleScroll = () => {
+      if (avatarWrapperRef.current) {
+        // Recalculate rect on scroll and update state
+        setAvatarRect(avatarWrapperRef.current.getBoundingClientRect());
+      } else {
+        // If ref is lost for some reason, hide popout
+        setIsPopoutVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true); // Use capture phase
+    window.addEventListener('resize', handleScroll, true); // Also update on resize
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll, true);
+    };
+  }, [isPopoutVisible]);
+
+  // --- Detect Touch Device on Mount ---
+  useEffect(() => {
+    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(touch);
+  }, []);
+
+  // --- Desktop Hover Logic ---
+  const startHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    hideTimeoutRef.current = setTimeout(() => {
+      setIsPopoutVisible(false);
+    }, 200);
+  };
+
+  const clearHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+  };
+
+  const handleMouseEnter = () => {
+    if (isTouchDevice) return;
+    clearHideTimeout();
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(true);
+    } else {
+      console.error('Reply Avatar ref not available on mouse enter');
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (isTouchDevice) return;
+    startHideTimeout();
+  };
+
+  // --- Mobile Click/Tap Logic ---
+  const handleClick = () => {
+    if (!isTouchDevice) return;
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(prev => !prev);
+    } else {
+       console.error('Reply Avatar ref not available on click');
+    }
+  };
+
+  // --- Effect for Click Outside (Mobile Only) ---
+  useEffect(() => {
+    if (!isPopoutVisible || !isTouchDevice) {
+      return;
+    }
+    const handleClickOutside = (event: MouseEvent) => {
+      if (avatarWrapperRef.current && !avatarWrapperRef.current.contains(event.target as Node)) {
+        setIsPopoutVisible(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isPopoutVisible, isTouchDevice]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      clearHideTimeout();
+    };
+  }, []);
+
+  // handle formatting mentions back after user clicks edit -> cancel
+  const onCancelEdit = () => {
+    setEditingId(null);
+    if (reply.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@([\w-]+)/g;
+        reply.content = reply.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (reply.mentions) reply.mentions.push(UUID); // Add the UUID to the mentions array
+            else reply.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        });
+    }
+  }
+
   const handleVote = (voteType: "up" | "down") => {
+    if (!userData) return; // Ensure userData is available
+
+    const currentVoteText = reply.upvoted ? "up" : reply.downvoted ? "down" : null;
     // If clicking the same vote type, treat as removing the vote
-    if (currentVote === voteType) {
+    if (currentVoteText === voteType) {
       onVote(reply.id, null);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
 
       if (voteType === "up") {
         reply.relevance -= 1;
+        reply.upvoted = false;
       } else {
         reply.relevance += 1;
+        reply.downvoted = false;
       }
     } else {
       onVote(reply.id, voteType);
       react(voteType, reply.id, reply.commenter_id || "1234567890");
 
-      if (voteType === "up") {
-        reply.relevance += 1;
+      if (!currentVoteText) {
+        if (voteType === "up") {
+          reply.relevance += 1;
+          reply.upvoted = true;
+        } else {
+          reply.relevance -= 1;
+          reply.downvoted = true;
+        }
       } else {
-        reply.relevance -= 1;
+        if (voteType === "up") {
+          reply.relevance += 2;
+          reply.upvoted = true;
+          reply.downvoted = false;
+        } else {
+          reply.relevance -= 2;
+          reply.downvoted = true;
+          reply.upvoted = false;
+        }
       }
     }
   };
@@ -99,7 +284,7 @@ export const Reply = ({
         return (
           <span
             key={index}
-            className="text-blue-600 hover:underline cursor-pointer"
+            className="text-primary hover:underline cursor-pointer"
             onClick={() => {
               // Handle mention click - e.g., navigate to user profile
               console.log(`Clicked mention: @${part}`);
@@ -114,201 +299,352 @@ export const Reply = ({
   };
 
   // Container for border line and hover
-  const containerClassName = `border-l-2 border-gray-100 relative group ${
+  const containerClassName = `border-l-2 border-border relative group ${
     isActive ? "comment-active-highlight" : ""
   }`;
 
   // No more conditional padding logic needed
 
   return (
+
+    
     // Outermost div: No padding/margin. Has border.
     <div id={id} className={containerClassName}>
-      {/* Clickable area to toggle collapse */}
-      <div
-        className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-gray-200 rounded transition-colors"
-        onClick={toggleCollapse}
-        title={isCollapsed ? "Expand thread" : "Collapse thread"}
-      />
+      {editingId === reply.id ? (
+        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+      ) : (
+      <>
+        {/* Clickable area to toggle collapse */}
+        <div
+          className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-foreground-hover rounded transition-colors"
+          onClick={toggleCollapse}
+          title={isCollapsed ? "Expand thread" : "Collapse thread"}
+        />
 
-      {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
-      {/* Content starts immediately after the border line (respecting gap) */}
-      <div
-        className={`flex items-start gap-2 sm:gap-3 ${
-          parentLevel <= 3 ? "pl-8" : ""
-        }`}
-      >
-        {/* --- END CHANGE --- */}
+        {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
+        {/* Content starts immediately after the border line (respecting gap) */}
+        <div
+          className={`flex items-start gap-2 sm:gap-3 ${
+            parentLevel <= 3 ? "pl-8" : ""
+          }`}
+        >
+          {/* --- END CHANGE --- */}
 
-        {/* Main content area */}
-        <div className="flex-1 min-w-0">
-          {/* Header */}
-          <div className="flex items-center gap-1 sm:gap-2 mb-1">
-            {/* Avatar */}
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-1">
-              <span className="text-gray-600 font-semibold text-xs sm:text-sm">
-                {reply.author
-                  ?.split(" ")
-                  .map((n) => n[0])
-                  .join("") || "?"}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                {reply.author || "User"}
-              </span>
-
-              {reply.replying_to && (
-                <>
-                  <span className="text-gray-400 text-xs sm:text-sm">
-                    replying to
-                  </span>
-                  <span className="text-blue-600 hover:underline cursor-pointer text-sm sm:text-base">
-                    @{reply.replying_to}
-                  </span>
-                </>
-              )}
-
-              <span className="text-gray-400 text-xs sm:text-sm">•</span>
-              <span className="text-gray-500 text-xs sm:text-sm">
-                {reply.timestamp || "timestamp"}
-              </span>
-            </div>
-
-            {/* Collapse Button */}
-            <button
-              className="ml-auto text-gray-400 hover:text-gray-600 rounded p-0.5 hover:bg-gray-100"
-              onClick={toggleCollapse}
-              title={isCollapsed ? "Expand" : "Collapse"}
-            >
-              {isCollapsed ? (
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              ) : (
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              )}
-            </button>
-          </div>
-
-          {/* Collapsable area */}
-          <motion.div
-            initial={false}
-            animate={{
-              height: isCollapsed ? 0 : "auto",
-              opacity: isCollapsed ? 0 : 1,
-              marginTop: isCollapsed ? "0px" : "4px",
-            }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="overflow-hidden"
-          >
-            {/* Reply Text */}
-            <MarkdownRenderer content={reply.content || ""} />
-
-            {/* Actions */}
-            <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
-              {/* Voting */}
-              <div className="flex items-center gap-0">
-                <button
-                  onClick={() => handleVote("up")}
-                  className={`p-1 hover:bg-gray-100 rounded ${
-                    currentVote === "up"
-                      ? "text-orange-500"
-                      : "text-gray-400 hover:text-gray-600"
-                  }`}
-                  aria-label="Upvote"
-                >
-                  <svg
-                    className="w-5 h-5"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
-                  </svg>
-                </button>
-                <span
-                  className={`font-medium text-sm w-5 text-center ${
-                    currentVote === "up"
-                      ? "text-orange-500"
-                      : currentVote === "down"
-                      ? "text-blue-500"
-                      : "text-gray-600"
-                  }`}
-                >
-                  {reply.relevance}
-                </span>
-                <button
-                  onClick={() => handleVote("down")}
-                  className={`p-1 hover:bg-gray-100 rounded ${
-                    currentVote === "down"
-                      ? "text-blue-500"
-                      : "text-gray-400 hover:text-gray-600"
-                  }`}
-                  aria-label="Downvote"
-                >
-                  <svg
-                    className="w-5 h-5"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
-                  </svg>
-                </button>
-              </div>
-              {/* Reply/Share */}
-              <button
-                className="text-gray-500 hover:text-blue-600 transition-colors font-medium"
-                onClick={() => setReplyingTo(reply.id)}
+          {/* Main content area */}
+          <div className="flex-1 min-w-0">
+          {errorWhenSubmitting && Number(reply.id) === whichCommentError ? (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                        />
+                      </svg>
+                      <span>{errorWhenSubmitting}</span>
+                    </div>
+                  ) : null}
+            {/* Header */}
+            {/* Add relative positioning context for the absolute button */}
+            <div className="flex items-center gap-1 sm:gap-2 mb-1">
+              {/* --- AVATAR WRAPPER --- */}
+              <div
+                ref={avatarWrapperRef}
+                className="relative flex-shrink-0" 
+                onMouseEnter={handleMouseEnter}
+                  onMouseLeave={handleMouseLeave}
+                  onClick={handleClick}
+                  style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
               >
-                Reply
-              </button>
-              <button className="text-gray-500 hover:text-blue-600 transition-colors font-medium">
-                Share
-              </button>
-            </div>
-            {replyingTo === reply.id && (
-              <div className={`mt-4`}>
-                <ReplyForm
-                  commentId={reply.id}
-                  onSubmit={(text) => onReplySubmit(text, reply.id)}
-                  onCancel={() => setReplyingTo(null)}
-                  insertFormat={insertFormat}
-                />
+                {/* Avatar */}
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-foreground-hover flex items-center justify-center">
+                  {reply.commenter?.user_pfp ? ( // Use snake_case from reply.commenter
+                    <img
+                      src={reply.commenter.user_pfp} // Use snake_case from reply.commenter
+                      alt="User Profile"
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-primary font-semibold text-sm sm:text-base">??</span>
+                  )}
+                </div>
+                {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
+                {isPopoutVisible && reply.commenter && (
+                    <ProfilePopout
+                      userData={{ // Adapt data to camelCase for ProfilePopout
+                        userId: reply.commenter.user_id || '',
+                        userName: reply.commenter.user_name || '',
+                        userDisplayName: reply.commenter.user_display_name,
+                        userPfp: reply.commenter.user_pfp,
+                        userBio: reply.commenter.user_bio // Add if available
+                      }}
+                      avatarRect={avatarRect}
+                      onMouseEnter={clearHideTimeout}
+                      onMouseLeave={startHideTimeout}
+                      isVisible={isPopoutVisible}
+                    />
+                  )}
               </div>
-            )}
+              {/* --- END AVATAR WRAPPER --- */}
+              {/* Name/Timestamp Column */}
+              <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
+                {/* First line: Name and Replying To */}
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* Added flex items-center flex-wrap */}
+                    <span>{reply.commenter?.user_display_name || 'Anonymous'}</span> {/* Wrapped name in span */}
+                    {mods.includes(reply.commenter?.user_id || '') && reply.commenter?.user_display_name && (
+                      <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                        <RiShieldStarLine className="h-3.5 w-3.5" />
+                        Moderator
+                      </span>
+                    )}
+                    {reply.commenter?.bans?.length !== undefined && reply.commenter?.bans?.length > 0 && reply.commenter?.user_display_name && (
+                      <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-danger-text bg-danger rounded-full">
+                        <RiForbid2Line className="h-3.5 w-3.5" />
+                        Banned
+                      </span>
+                    )}
+                  </span>
 
-            {/* Nested Replies */}
-            {!isCollapsed &&
-              reply.replies &&
-              reply.replies.length > 0 &&
-              renderReplies && (
-                <div className="mt-4">
-                  {/* Still need to pass level + 1 for recursive logic */}
-                  {renderReplies(reply.replies, parentLevel + 1)}
+                    {reply.replying_to ? (
+                    <>
+                      <span className="text-text-secondary/80 text-xs sm:text-sm">
+                      replying to
+                      </span>
+                      <span className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
+                      @{reply.replying_to.user_display_name}
+                      </span>
+                    </>
+                    ) : (
+                    <>
+                      <span className="text-text-secondary/80 text-xs sm:text-sm">
+                      replying to
+                      </span>
+                      <span className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
+                      @Anonymous
+                      </span>
+                    </>
+                    )}
+                </div>
+
+                {/* Second line: Timestamp */}
+                <span className="text-text-secondary text-xs sm:text-sm mt-0.5">
+                  {reply.timestamp || "timestamp"}
+                </span>
+                {reply.is_edited ? (
+                    <div>
+                      <span className="text-text-secondary text-xs sm:text-sm">
+                        Edited
+                      </span>
+                    </div>
+                  ) : null}
+              </div> {/* End of Name/Timestamp Column */}
+
+              {/* Collapse Button - Moved here and positioned absolutely */}
+              <button
+                className="absolute top-1 right-0 text-text-secondary/80 hover:text-gray-600 rounded p-0.5 hover:bg-foreground-hover" // Use absolute positioning
+                onClick={toggleCollapse}
+                title={isCollapsed ? "Expand" : "Collapse"}
+              >
+                {isCollapsed ? (
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-4 h-4"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                )}
+              </button>
+            </div> {/* End of Header */}
+
+            {/* Collapsable area */}
+            <motion.div
+              initial={false}
+              animate={{
+                height: isCollapsed ? 0 : "auto",
+                opacity: isCollapsed ? 0 : 1,
+                marginTop: isCollapsed ? "0px" : "4px",
+              }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="overflow-hidden"
+            >
+              <div className="pl-11.5">
+              {/* Reply Text */}
+              {reply.content ? (
+                        <MarkdownRenderer content={reply.content} />
+                        ) : (
+                        <div className="text-red-400 italic pb-2">
+                          This comment has been deleted.
+                        </div>
+                        )}
+              {/* Render the image if it exists */}
+              {reply.attachment && (
+            <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
+              {/* Spoiler Overlay */}
+              {reply.attachment_is_spoiler && !isSpoilerRevealed && ( // Conditionally render based on state
+                <motion.div
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: isSpoilerRevealed ? 0 : 1 }} 
+                  transition={{ duration: 0.3 }}
+                  className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsSpoilerRevealed(true);
+                  }}
+                  style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }}
+                >
+                  <div className="text-center p-4 flex flex-col items-center">
+                    <RiEyeCloseLine className="text-white w-8 h-8 mb-2" />
+                    <span className="text-white font-semibold text-lg sm:text-xl block">
+                      Spoiler
+                    </span>
+                    <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                      Click to reveal
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+              {/* Image */}
+              <img
+                    src={reply.attachment}
+                    alt="Attachment"
+                    className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                      reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+                    } ${
+                      // Add cursor pointer if not spoiler OR if spoiler is revealed
+                      !reply.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
+                    }`}
+                    style={{
+                      objectFit: "contain",
+                    }}
+                    // Allow opening if not spoiler OR if spoiler is revealed
+                    onClick={() => {
+                      if (reply.attachment && (!reply.attachment_is_spoiler || isSpoilerRevealed)) {
+                        openImageModal(reply.attachment);
+                      }
+                    }}
+                  />
+            </div>
+          )}
+        </div>
+              <div className="pl-9">
+              {/* Actions */}
+              <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
+                {/* Voting */}
+                <div className="flex items-center gap-0">
+                  <button
+                    onClick={() => handleVote("up")}
+                    className={`p-1 hover:bg-foreground-hover rounded ${
+                      reply.upvoted
+                        ? "text-orange-500"
+                        : "text-text-secondary/80 hover:text-gray-600"
+                    }`}
+                    aria-label="Upvote"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                    </svg>
+                  </button>
+                  <span
+                    className={`font-medium text-sm w-5 text-center ${
+                      reply.upvoted
+                        ? "text-orange-500"
+                        : reply.downvoted
+                        ? "text-blue-500"
+                        : "text-gray-600"
+                    }`}
+                  >
+                    {reply.relevance}
+                  </span>
+                  <button
+                    onClick={() => handleVote("down")}
+                    className={`p-1 hover:bg-foreground-hover rounded ${
+                      reply.downvoted
+                        ? "text-blue-500"
+                        : "text-text-secondary/80 hover:text-gray-600"
+                    }`}
+                    aria-label="Downvote"
+                  >
+                    <svg
+                      className="w-5 h-5"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
+                    </svg>
+                  </button>
+                </div>
+                {/* Reply/Share */}
+                {userData?.isBanned || (isCommentSectionLocked && !userData?.isModerator) ? (
+                      null
+                    ) : (
+                      <button
+                      className="text-text-secondary hover:text-primary transition-colors font-medium"
+                      onClick={() => setReplyingTo(reply.id)}
+                      >
+                        Reply
+                      </button>
+                    )}
+                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} />
+                </div>
+              </div>
+              {replyingTo === reply.id && (
+                <div className={`mt-4`}>
+                  <ReplyForm
+                    commentId={reply.id}
+                    onSubmit={(text) => onReplySubmit(text, reply.id)}
+                    onCancel={() => setReplyingTo(null)}
+                    insertFormat={insertFormat}
+                    userData={userData}
+                    mentionableUsers={mentionableUsers}
+                    setMentionableUsers={setMentionableUsers}
+                  />
                 </div>
               )}
-          </motion.div>
-        </div>
-      </div>
 
+              {/* Nested Replies */}
+              {!isCollapsed &&
+                reply.replies &&
+                reply.replies.length > 0 &&
+                renderReplies && (
+                  <div className="mt-4">
+                    {/* Still need to pass level + 1 for recursive logic */}
+                    {renderReplies(reply.replies, parentLevel + 1)}
+                  </div>
+                )}
+            </motion.div>
+          </div>
+        </div>
+      </>
+      )}
       {/* Reply Form */}
       {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
 
