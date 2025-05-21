@@ -579,7 +579,7 @@ export const Reply = ({
                         ? "text-orange-500"
                         : reply.downvoted
                         ? "text-blue-500"
-                        : "text-gray-600"
+                        : "text-secondary"
                     }`}
                   >
                     {reply.relevance}
