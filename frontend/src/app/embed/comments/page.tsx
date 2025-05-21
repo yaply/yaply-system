@@ -339,6 +339,15 @@ useEffect(() => {
         if (data.data.pinned_comment) {
           setPinnedComment(data.data.pinned_comment);
         }
+
+        // hide "fetching more comments"
+        if (data.data.comments_count < 100) {
+            // Select the div with id loadingMoreComments and hide it
+            const loadingDiv = document.getElementById("loadingMoreComments");
+            if (loadingDiv) {
+            loadingDiv.style.display = "none";
+            }
+        }
       } catch (error) {
         console.error("Error fetching comments:", error);
       } finally {
