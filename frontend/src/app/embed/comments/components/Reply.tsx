@@ -103,6 +103,32 @@ export const Reply = ({
     );
   };
 
+    const borderColorPalette = [
+    'border-sky-400/30',
+    'border-emerald-400/30',
+    'border-amber-400/30',
+    'border-rose-400/30', 
+    'border-violet-400/30',
+    'border-teal-400/30',
+  ];
+
+    const hoverBgColorPalette = [
+    'hover:bg-sky-400/40',
+    'hover:bg-emerald-400/40',
+    'hover:bg-amber-400/40',
+    'hover:bg-rose-400/40',
+    'hover:bg-violet-400/40',
+    'hover:bg-teal-400/40',
+  ];
+
+  // Determine the color for the current reply based on its parentLevel
+  // parentLevel is 0-indexed for depth (e.g., first direct replies are level 0)
+  const colorIndex = parentLevel % borderColorPalette.length;
+  const dynamicBorderColor = borderColorPalette[colorIndex];
+  const dynamicHoverBgColor = hoverBgColorPalette[colorIndex];
+
+
+
   const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
   const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
   const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
@@ -298,8 +324,9 @@ export const Reply = ({
     });
   };
 
+
   // Container for border line and hover
-  const containerClassName = `border-l-2 border-border relative group ${
+  const containerClassName = `border-l-2 ${dynamicBorderColor} relative group ${ // MODIFIED: Replaced border-border
     isActive ? "comment-active-highlight" : ""
   }`;
 
@@ -316,7 +343,7 @@ export const Reply = ({
       <>
         {/* Clickable area to toggle collapse */}
         <div
-          className="absolute -left-px top-0 w-2 h-full cursor-pointer hover:bg-foreground-hover rounded transition-colors"
+          className={`absolute -left-px top-0 w-1 h-full cursor-pointer ${dynamicHoverBgColor} transition-colors`} // MODIFIED
           onClick={toggleCollapse}
           title={isCollapsed ? "Expand thread" : "Collapse thread"}
         />
@@ -325,7 +352,7 @@ export const Reply = ({
         {/* Content starts immediately after the border line (respecting gap) */}
         <div
           className={`flex items-start gap-2 sm:gap-3 ${
-            parentLevel <= 3 ? "pl-8" : ""
+            parentLevel <= 3 ? "pl-6" : (parentLevel <= 10 ? "pl-1.5" : "pl-0")
           }`}
         >
           {/* --- END CHANGE --- */}
@@ -353,23 +380,37 @@ export const Reply = ({
                   ) : null}
             {/* Header */}
             {/* Add relative positioning context for the absolute button */}
-            <div className="flex items-center gap-1 sm:gap-2 mb-1">
+                        {reply.replying_to && (
+              <div className="mb-1.5 text-xs text-text-secondary items-center max-[549px]:flex hidden"> {/* Flex on screens <550px, hidden otherwise */}
+                {/* Optional: You can add a small icon/arrow here if desired for mobile, e.g., 
+                    <span className="mr-1.5 text-gray-400" aria-hidden="true">↳</span> 
+                */}
+                <span>
+                  Replying to <a href={`/u/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">@{reply.replying_to.user_display_name || 'Anonymous'}</a>
+                </span>
+              </div>
+            )}
+
+            {/* Header */}
+            {/* Add relative positioning context for the absolute button */}
+            <div className="flex items-center gap-1 sm:gap-2 mb-1"> {/* This is the parent of Avatar and Name/Timestamp column */}
               {/* --- AVATAR WRAPPER --- */}
               <div
                 ref={avatarWrapperRef}
                 className="relative flex-shrink-0" 
                 onMouseEnter={handleMouseEnter}
-                  onMouseLeave={handleMouseLeave}
-                  onClick={handleClick}
-                  style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
+                onMouseLeave={handleMouseLeave}
+                onClick={handleClick}
+                style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
               >
                 {/* Avatar */}
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-foreground-hover flex items-center justify-center">
-                  {reply.commenter?.user_pfp ? ( // Use snake_case from reply.commenter
+                  {reply.commenter?.user_pfp ? (
                     <img
-                      src={reply.commenter.user_pfp} // Use snake_case from reply.commenter
+                      src={reply.commenter.user_pfp}
                       alt="User Profile"
                       className="w-full h-full rounded-full object-cover"
+                      onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
                     />
                   ) : (
                     <span className="text-primary font-semibold text-sm sm:text-base">??</span>
@@ -378,12 +419,12 @@ export const Reply = ({
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
                 {isPopoutVisible && reply.commenter && (
                     <ProfilePopout
-                      userData={{ // Adapt data to camelCase for ProfilePopout
+                      userData={{
                         userId: reply.commenter.user_id || '',
                         userName: reply.commenter.user_name || '',
                         userDisplayName: reply.commenter.user_display_name,
                         userPfp: reply.commenter.user_pfp,
-                        userBio: reply.commenter.user_bio // Add if available
+                        userBio: reply.commenter.user_bio
                       }}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}
@@ -393,16 +434,18 @@ export const Reply = ({
                   )}
               </div>
               {/* --- END AVATAR WRAPPER --- */}
+
               {/* Name/Timestamp Column */}
-              <div className="flex flex-col flex-1 min-w-0"> {/* This div remains unchanged */}
-                {/* First line: Name and Replying To */}
+              <div className="flex flex-col flex-1 min-w-0">
+                {/* First line: Name and (conditional inline) Replying To */}
                 <div className="flex flex-wrap items-center gap-1">
-                  <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* Added flex items-center flex-wrap */}
-                    <span>{reply.commenter?.user_display_name || 'Anonymous'}</span> {/* Wrapped name in span */}
+                  <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
+                    <span>{reply.commenter?.user_display_name || 'Anonymous'}</span>
                     {mods.includes(reply.commenter?.user_id || '') && reply.commenter?.user_display_name && (
-                      <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
-                        <RiShieldStarLine className="h-3.5 w-3.5" />
-                        Moderator
+                      <span className="ml-1.5 sm:ml-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                        <RiShieldStarLine className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                        <span className="hidden sm:inline">Moderator</span> {/* Hide text on very small screens, show on sm and up */}
+                        <span className="sm:hidden">Mod</span> {/* Show "Mod" on very small screens */}
                       </span>
                     )}
                     {reply.commenter?.bans?.length !== undefined && reply.commenter?.bans?.length > 0 && reply.commenter?.user_display_name && (
@@ -413,25 +456,17 @@ export const Reply = ({
                     )}
                   </span>
 
-                    {reply.replying_to ? (
-                    <>
+                  {/* INLINE "REPLYING TO" - VISIBLE ON DESKTOP (>=550px) */}
+                  {reply.replying_to && (
+                    <div className="items-center gap-1 min-[550px]:flex hidden"> {/* Flex on screens >=550px, hidden otherwise */}
                       <span className="text-text-secondary/80 text-xs sm:text-sm">
-                      replying to
+                        replying to
                       </span>
-                      <span className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
-                      @{reply.replying_to.user_display_name}
-                      </span>
-                    </>
-                    ) : (
-                    <>
-                      <span className="text-text-secondary/80 text-xs sm:text-sm">
-                      replying to
-                      </span>
-                      <span className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
-                      @Anonymous
-                      </span>
-                    </>
-                    )}
+                      <a href={`/u/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
+                        @{reply.replying_to.user_display_name || 'Anonymous'}
+                      </a>
+                    </div>
+                  )}
                 </div>
 
                 {/* Second line: Timestamp */}
@@ -492,7 +527,7 @@ export const Reply = ({
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="overflow-hidden"
             >
-              <div className="pl-11.5">
+              <div className="pl-9 sm:pl-11.5">
               {/* Reply Text */}
               {reply.content ? (
                         <MarkdownRenderer content={reply.content} />
@@ -551,9 +586,9 @@ export const Reply = ({
             </div>
           )}
         </div>
-              <div className="pl-9">
+              <div className="sm:pl-9">
               {/* Actions */}
-              <div className="flex items-center gap-4 sm:gap-5 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4 text-xs sm:text-sm">
                 {/* Voting */}
                 <div className="flex items-center gap-0">
                   <button

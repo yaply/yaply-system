@@ -514,14 +514,16 @@ useEffect(() => {
 
     console.log("parentId:", parentId);
   
-    let parentCommentUserIdForThreads: string;
-    let parentCommentUserDisplayNameForThreads: string;
+    let parentCommentUserIdForThreads: string | null = null;
+    let parentCommentUserDisplayNameForThreads: string | null = null;
+    let parentCommentUserNameForThreads: string | null = null; // <-- Add this
     console.log("Comments from thread:", commentsFromThread);
     commentsFromThread.forEach(element => {
-      if (element.id === parentId && element.commenter.user_id && element.commenter.user_display_name) {
+      if (element.id === parentId && element.commenter) { // Ensure commenter object exists
         console.log("Found comment from thread...");
         parentCommentUserIdForThreads = element.commenter.user_id;
         parentCommentUserDisplayNameForThreads = element.commenter.user_display_name;
+        parentCommentUserNameForThreads = element.commenter.user_name; // <-- Extract user_name
       }
     });
 
@@ -641,6 +643,7 @@ useEffect(() => {
                 replying_to: {
                   user_id: c.commenter?.user_id || null,
                   user_display_name: c.commenter?.user_display_name || null,
+                  user_name: c.commenter?.user_name || null, // <-- Add this
                 }
               };
 
@@ -682,10 +685,17 @@ useEffect(() => {
       try {
 
         console.log("Checking if replying_to is null...");
-        if (!parentAuthor || parentAuthor === "") {
+        if (!parentAuthor || parentAuthor === "") { // This logic might need review if parentAuthor is only a UUID
           console.log("It is... Setting new replying to...");
-          newComment.replying_to = { user_id: parentCommentUserIdForThreads || "", user_display_name: parentCommentUserDisplayNameForThreads };
-          parentAuthor = parentCommentUserIdForThreads;
+          newComment.replying_to = { 
+            user_id: parentCommentUserIdForThreads, // Already potentially null from extraction
+            user_display_name: parentCommentUserDisplayNameForThreads, // Already potentially null
+            user_name: parentCommentUserNameForThreads // <-- Add this
+          };
+          // Ensure parentAuthor is set correctly if it's just the ID
+          if (parentCommentUserIdForThreads) {
+            parentAuthor = parentCommentUserIdForThreads;
+          }
           console.log("New replying to: ", newComment.replying_to);
         }
 

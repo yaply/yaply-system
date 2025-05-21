@@ -30,6 +30,7 @@ export interface Comment {
     replying_to?: {
         user_id: string | null,
         user_display_name: string | null
+        user_name: string | null;
     }
     commenter_id?: string | null;
     relevance: number;

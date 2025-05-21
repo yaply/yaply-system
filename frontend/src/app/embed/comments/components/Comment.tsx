@@ -1140,12 +1140,13 @@ export const Comment = ({
                     {/* Username and Timestamp/Edited Block */}
                     <div className="flex-1 min-w-0">
                       {/* Username */}
-                      <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* MODIFIED: Added flex, items-center, flex-wrap. Removed 'block' if you want them inline */}
+                      <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
                           <span>{comment.commenter?.user_display_name || "Anonymous"}</span> {/* Wrapped name in span */}
                           {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
-                            <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
-                              <RiShieldStarLine className="h-3.5 w-3.5" />
-                              Moderator
+                            <span className="ml-1.5 sm:ml-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                              <RiShieldStarLine className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                              <span className="hidden sm:inline">Moderator</span> {/* Hide text on very small screens, show on sm and up */}
+                              <span className="sm:hidden">Mod</span> {/* Show "Mod" on very small screens */}
                             </span>
                           )}
                         {comment.commenter?.bans?.length !== undefined && comment.commenter?.bans?.length > 0 && comment.commenter?.user_display_name && (
@@ -1215,7 +1216,7 @@ export const Comment = ({
                   }}
                   className="overflow-hidden w-full max-w-full"
                 >
-                      <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                      <div className="pl-10 sm:pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
                       {comment.content ? (
                           <MarkdownRenderer content={comment.content} />
                         ) : comment.is_deleted && comment.is_deleted === true ? (

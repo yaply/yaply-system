@@ -540,18 +540,18 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                             <span> to submit</span>
                         </div>
                         
-                        <div className="flex gap-2 justify-end">
+                        <div className="flex flex-wrap gap-2 justify-end">
                             <button 
                                 type="button"
                                 onClick={onCancel}
-                                className="px-2 sm:px-4 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-sm"
+                                className="sm:px-4 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-xs sm:text-sm"
                             >
                                 Cancel
                             </button>
                             <button 
                                 onClick={handleSubmit}
                                 className="px-2 sm:px-4 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
-                                font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                font-medium text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={(!replyText.trim() && !hasAttachmentReply) || !userData}
                             >
                                 Reply
