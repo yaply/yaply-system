@@ -37,15 +37,23 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     const [banDuration, setBanDuration] = useState<keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null>("1 day");
     const [deleteComments, setDeleteComments] = useState<"1 day" | "7 days" | "14 days" | "Don't delete comments" | null>("Don't delete comments")
 
-    const [showReportPopup, setShowReportPopup] = useState<boolean>(false);
-    const reportPopupRef = useRef<HTMLDivElement>(null);
+/*     const [showReportPopup, setShowReportPopup] = useState<boolean>(false); */
+    const [reportModalState, setReportModalState] = useState<{
+        isOpen: boolean;
+        step: 'initial' | 'website_reason' | 'yaply_reason';
+        targetComment: Comment | null;
+    }>({ isOpen: false, step: 'initial', targetComment: null });
+
+    const reportPopupRef = useRef<HTMLDivElement>(null); // This ref can be reused for the new unified modal
     const [reported, setReported] = useState<string[]>([]); // uuid$$$<<<>>>...website/yaply
 
-    const [showReportYaplyPopup, setShowReportYaplyPopup] = useState<boolean>(false);
-    const [showReportWebsitePopup, setShowReportWebsitePopup] = useState<boolean>(false);
+/*     const [showReportYaplyPopup, setShowReportYaplyPopup] = useState<boolean>(false); */
+/*     const [showReportWebsitePopup, setShowReportWebsitePopup] = useState<boolean>(false); */
 
-    const reportYaplyPopupRef = useRef<HTMLDivElement>(null);
-    const reportWebsitePopupRef = useRef<HTMLDivElement>(null);
+
+
+/*     const reportYaplyPopupRef = useRef<HTMLDivElement>(null);
+    const reportWebsitePopupRef = useRef<HTMLDivElement>(null); */
 
     const [reportReason, setReportReason] = useState<string | null>(null);
     const [reportDetails, setReportDetails] = useState<string | null>(null);
@@ -184,35 +192,40 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         }
     }, [activeDropdown]);
     
-    useEffect(() => {
+ useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node) &&
                 buttonRef.current && !buttonRef.current.contains(event.target as Node)) {
                 setActiveDropdown(false);
             }
 
-            if (unbanPopupRef.current && !unbanPopupRef.current.contains(event.target as Node)) {
+            if (unbanPopupRef.current && !unbanPopupRef.current.contains(event.target as Node) && showUnbanPopup) { // check showUnbanPopup
                 setShowUnbanPopup(false);
             }
-
-            if (reportPopupRef.current && !reportPopupRef.current.contains(event.target as Node)) {
-                setShowReportPopup(false);
+            
+            if (banPopupRef.current && !banPopupRef.current.contains(event.target as Node) && showBanPopup) { // check showBanPopup
+                setShowBanPopup(false);
             }
 
-            if (reportYaplyPopupRef.current && !reportYaplyPopupRef.current.contains(event.target as Node)) {
-                closeReportPopup("yaply");
+            // Updated for the new unified report modal
+            if (reportModalState.isOpen && reportPopupRef.current && !reportPopupRef.current.contains(event.target as Node)) {
+                closeReportModal();
             }
 
-            if (reportWebsitePopupRef.current && !reportWebsitePopupRef.current.contains(event.target as Node)) {
-                closeReportPopup("website");
-            }
+            // REMOVE THESE (as they are replaced by the unified modal logic):
+            // if (reportYaplyPopupRef.current && !reportYaplyPopupRef.current.contains(event.target as Node)) {
+            //     closeReportPopup("yaply"); // This function is removed
+            // }
+            // if (reportWebsitePopupRef.current && !reportWebsitePopupRef.current.contains(event.target as Node)) {
+            //     closeReportPopup("website"); // This function is removed
+            // }
         };
 
         document.addEventListener('mousedown', handleClickOutside);
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
         };
-    }, []);
+    }, [activeDropdown, showUnbanPopup, showBanPopup, reportModalState.isOpen]); // Add dependencies
 
     const copyLink = () => {
         if (commentObj.is_deleted) {
@@ -396,7 +409,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         }
     }
 
-    const handleReportPopup = () => {
+/*     const handleReportPopup = () => {
         setActiveDropdown(false);
         setShowReportPopup((prev) => !prev)
     }
@@ -418,34 +431,59 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         }
         setReportReason(null);
         setReportDetails(null);
-    }
+    } */
 
-    const handleSubmitReport = async (type: string) => {
-        let report_reason_if_null;
+const openReportModal = (commentToReport: Comment) => {
+        if (commentToReport.is_deleted) return;
+        // Set default reason based on the first step if needed, or clear them
+        setReportReason(null); // Clear previous reason
+        setReportDetails(''); // Clear previous details
+        setReportModalState({ isOpen: true, step: 'initial', targetComment: commentToReport });
+    };
 
-        if (type === "yaply") {
-            setReported((prev) => [...prev, commentObj.commenter_id + "$$$<<<>>>..." + "yaply"]);
-            closeReportPopup(type);
+    const closeReportModal = () => {
+        setReportModalState({ isOpen: false, step: 'initial', targetComment: null });
+        // Optionally reset reason and details here too if not done elsewhere
+        setReportReason(null);
+        setReportDetails('');
+    };
 
-            if (!reportReason) {
-                report_reason_if_null = "User is not following Yaply's Terms of Service or Guidelines."
-            }
-        } else if (type === "website") {
-            setReported((prev) => [...prev, commentObj.commenter_id + "$$$<<<>>>..." + "website"]);
-            closeReportPopup(type);
+    const navigateReportStep = (nextStep: 'initial' | 'website_reason' | 'yaply_reason') => {
+        // Set default reason when navigating to a reason step
+        if (nextStep === 'website_reason' && reportReason === null) {
+            setReportReason("User is spamming.");
+        } else if (nextStep === 'yaply_reason' && reportReason === null) {
+            setReportReason("User is not following Yaply's Terms of Service or Guidelines.");
+        }
+        setReportModalState(prev => ({ ...prev, step: nextStep }));
+    };
 
-            if (!reportReason) {
+
+    const handleSubmitReport = async (reportType: 'website' | 'yaply') => {
+        // Ensure targetComment is available from the modal state
+        if (!reportModalState.targetComment) {
+            toast.error("Error: No comment selected for reporting.");
+            return;
+        }
+        const currentTargetComment = reportModalState.targetComment;
+
+        let report_reason_if_null = reportReason;
+
+        if (!reportReason) { // If reportReason is still null, set default based on type
+            if (reportType === "yaply") {
+                report_reason_if_null = "User is not following Yaply's Terms of Service or Guidelines.";
+            } else if (reportType === "website") {
                 report_reason_if_null = "User is spamming.";
             }
         }
 
         const payload = {
-            reported_uuid: commentObj.commenter_id,
-            selected_reason: reportReason || report_reason_if_null,
-            type_report: type,
+            reported_uuid: currentTargetComment.commenter_id,
+            selected_reason: report_reason_if_null,
+            type_report: reportType,
             details: reportDetails || "No additional details provided.",
-            comment_section_id: commentObj.comment_section_id,
-            comment_id: commentObj.id.toString(),
+            comment_section_id: currentTargetComment.comment_section_id,
+            comment_id: currentTargetComment.id.toString(),
         };
 
         try {
@@ -461,47 +499,18 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
             const data = await response.json();
 
             if (response.ok) {
-                toast.success('Report sent successfully.', {
-                    position: "bottom-right",
-                    autoClose: 5000,
-                    hideProgressBar: false,
-                    closeOnClick: false,
-                    pauseOnHover: true,
-                    draggable: true,
-                    progress: undefined,
-                    theme: "light",
-                    transition: Bounce,
-                });
+                setReported((prev) => [...prev, currentTargetComment.commenter_id + "$$$<<<>>>..." + reportType]);
+                toast.success('Report sent successfully.');
             } else {
-                toast.error(`Error while submitting report: ${data.message}`, {
-                    position: "bottom-right",
-                    autoClose: 5000,
-                    hideProgressBar: false,
-                    closeOnClick: false,
-                    pauseOnHover: true,
-                    draggable: true,
-                    progress: undefined,
-                    theme: "light",
-                    transition: Bounce,
-                });
+                toast.error(`Error while submitting report: ${data.message}`);
             }
         } catch (error) {
             console.error('Error while submitting report:', error);
-
-            toast.error('An unexpected error occurred while submitting the report.', {
-                position: "bottom-right",
-                autoClose: 5000,
-                hideProgressBar: false,
-                closeOnClick: false,
-                pauseOnHover: true,
-                draggable: true,
-                progress: undefined,
-                theme: "light",
-                transition: Bounce,
-            });
+            toast.error('An unexpected error occurred while submitting the report.');
         }
-
-    }
+        closeReportModal(); // Close modal after submission attempt
+    };
+    
 
 
     return (
@@ -527,7 +536,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                 }}
                 >
                 {!commentObj.is_deleted && userData && (
-                    <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={handleReportPopup}>
+                    <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={() => openReportModal(commentObj)}>
                         Report
                     </button>
                 )}
@@ -735,330 +744,183 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
             </motion.div>
             )}
 
-            {showReportPopup && (
-            <motion.div 
-                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onAnimationStart={() => document.body.style.overflow = 'hidden'}
-                onAnimationComplete={() => document.body.style.overflow = ''}
-            >
-                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={reportPopupRef}>
-                    <button 
-                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
-                        onClick={() => setShowReportPopup(false)}
-                    >
-                        ✕
-                    </button>
-                    <div className="text-center">
-                        <img 
-                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
-                            alt="User Profile" 
-                            className="w-16 h-16 rounded-full mx-auto"
-                        />
-                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
-                    </div>
-                    <div className="mt-4 bg-background p-4 rounded-md border border-border">
-                        {commentObj.content && (
-                            <p className="text-text-primary mb-2">{commentObj.content}</p>
-                        )}
-                        {commentObj.attachment && (
-                        <img 
-                            src={commentObj.attachment} 
-                            alt="Attachment" 
-                            className="max-w-full rounded-md"
-                        />
-                        )}
-                    </div>
-                    <div className="mt-6 space-y-4">
-                        <button 
-                            className={`px-4 py-2 rounded w-full text-white ${
-                                reported.some(item => {
-                                    const parts = item.split("$$$<<<>>>...");
-                                    return parts[0] === commentObj.commenter_id && parts[1] === "website";
-                                })
-                                    ? "bg-gray-400 cursor-not-allowed"
-                                    : "bg-blue-500 hover:bg-blue-600"
-                            }`}
-                            onClick={() => handleReportPagination("website")}
-                            disabled={reported.some(item => {
-                                const parts = item.split("$$$<<<>>>...");
-                                return parts[0] === commentObj.commenter_id && parts[1] === "website";
-                            })}
-                            title={
-                                reported.some(item => {
-                                    const parts = item.split("$$$<<<>>>...");
-                                    return parts[0] === commentObj.commenter_id && parts[1] === "website";
-                                })
-                                    ? "You've already submitted a report. Please wait patiently."
-                                    : undefined
-                            }
-                        >
-                            Report to Website Moderators
-                        </button>
-                        <button 
-                            className={`px-4 py-2 rounded w-full text-white ${
-                                reported.some(item => {
-                                    const parts = item.split("$$$<<<>>>...");
-                                    return parts[0] === commentObj.commenter_id && parts[1] === "yaply";
-                                })
-                                    ? "bg-gray-400 cursor-not-allowed"
-                                    : "bg-purple-500 hover:bg-purple-600"
-                            }`}
-                            onClick={() => handleReportPagination("yaply")}
-                            disabled={reported.some(item => {
-                                const parts = item.split("$$$<<<>>>...");
-                                return parts[0] === commentObj.commenter_id && parts[1] === "yaply";
-                            })}
-                            title={
-                                reported.some(item => {
-                                    const parts = item.split("$$$<<<>>>...");
-                                    return parts[0] === commentObj.commenter_id && parts[1] === "yaply";
-                                })
-                                    ? "You've already submitted a report. Please wait patiently."
-                                    : undefined
-                            }
-                        >
-                            Report to Yaply's team
-                        </button>
-                    </div>
-                    <div className="mt-4 text-center">
-                        <a 
-                            href="/help/difference-in-reports" 
-                            target="_blank" 
-                            rel="noopener noreferrer" 
-                            className="text-primary hover:underline text-sm"
-                        >
-                            What's the difference?
-                        </a>
-                    </div>
-                </div>
-            </motion.div>
-            )}
+            {reportModalState.isOpen && reportModalState.targetComment && typeof window !== 'undefined' && createPortal(
+                <motion.div
+                    className="fixed inset-0 flex items-center justify-center bg-overlay z-[60] p-4" // Ensure z-index is high enough
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    onAnimationStart={() => document.body.style.overflow = 'hidden'}
+                    onAnimationComplete={() => { if (!reportModalState.isOpen) document.body.style.overflow = ''; }}
+                >
+                    <div className="bg-popover rounded-lg shadow-xl border border-popover-border p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col" ref={reportPopupRef}>
+                        <div className="flex justify-between items-center mb-4 shrink-0">
+                            <h2 className="text-xl font-semibold text-popover-foreground">
+                                {reportModalState.step === 'initial' && 'Report Comment'}
+                                {reportModalState.step === 'website_reason' && 'Report to Website Moderators'}
+                                {reportModalState.step === 'yaply_reason' && "Report to Yaply's Team"}
+                            </h2>
+                            <button
+                                onClick={closeReportModal}
+                                className="text-popover-foreground/70 hover:text-popover-foreground transition-colors p-1 rounded hover:bg-popover-hover"
+                                aria-label="Close report dialog"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                            </button>
+                        </div>
 
-            {showReportYaplyPopup && (
-            <motion.div 
-                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onAnimationStart={() => document.body.style.overflow = 'hidden'}
-                onAnimationComplete={() => document.body.style.overflow = ''}
-            >
-                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={reportYaplyPopupRef}>
-                    <button 
-                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
-                        onClick={() => closeReportPopup("yaply")}
-                    >
-                        ✕
-                    </button>
-                    <div className="text-center">
-                        <img 
-                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
-                            alt="User Profile" 
-                            className="w-16 h-16 rounded-full mx-auto"
-                        />
-                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
-                    </div>
-                    <div className="mt-4 bg-background p-4 rounded-md border border-border">
-                        {commentObj.content && (
-                            <p className="text-text-primary mb-2">{commentObj.content}</p>
-                        )}
-                        {commentObj.attachment && (
-                        <img 
-                            src={commentObj.attachment} 
-                            alt="Attachment" 
-                            className="max-w-full rounded-md"
-                        />
-                        )}
-                    </div>
-                    <div className="mt-6 space-y-4">
-                        <label className="block text-sm font-medium text-text-secondary">
-                            Reason for reporting (required):
-                        </label>
-                        <div className="space-y-2">
-                            <div>
-                                <input 
-                                    type="radio" 
-                                    id="reason1" 
-                                    name="reportReason" 
-                                    value="User is not following Yaply's Terms of Service or Guidelines." 
-                                    onChange={(e) => setReportReason(e.target.value)} 
-                                    checked={reportReason === "User is not following Yaply's Terms of Service or Guidelines." || reportReason === null}
+                        {/* User and Comment Preview - Common to all steps */}
+                        <div className="mb-4 p-3 bg-background border border-border rounded-md shrink-0">
+                            <div className="flex items-center mb-2">
+                                <img
+                                    src={reportModalState.targetComment.commenter.user_pfp || '/default-avatar.png'}
+                                    alt={`${reportModalState.targetComment.commenter.user_display_name || 'User'}'s profile picture`}
+                                    className="w-8 h-8 rounded-full mr-2 object-cover"
+                                    onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
+                                />
+                                <div>
+                                    <p className="text-sm font-medium text-text-primary">{reportModalState.targetComment.commenter.user_display_name || 'Unknown User'}</p>
+                                    <p className="text-xs text-text-secondary">@{reportModalState.targetComment.commenter.user_name || 'unknown'}</p>
+                                </div>
+                            </div>
+                            {reportModalState.targetComment.content && (
+                                <p className="text-sm text-text-primary mb-1 whitespace-pre-wrap break-words max-h-24 overflow-y-auto">{reportModalState.targetComment.content}</p>
+                            )}
+                            {reportModalState.targetComment.attachment && (
+                                <img
+                                    src={reportModalState.targetComment.attachment}
+                                    alt="Comment attachment"
+                                    className="max-w-full rounded-md max-h-32 object-contain mt-1"
+                                />
+                            )}
+                        </div>
 
-                                />
-                                <label htmlFor="reason1" className="ml-2 text-text-primary">
-                                    User is not following Yaply's Terms of Service or Guidelines.
-                                </label>
-                            </div>
-                            <div>
-                                <input 
-                                    type="radio" 
-                                    id="reason2" 
-                                    name="reportReason" 
-                                    value="User is under the age of 13." 
-                                    onChange={(e) => setReportReason(e.target.value)} 
-                                    checked={reportReason === "User is under the age of 13."}
-                                />
-                                <label htmlFor="reason2" className="ml-2 text-text-primary">
-                                    User is under the age of 13.
-                                </label>
-                            </div>
-                            <div>
-                                <input 
-                                    type="radio" 
-                                    id="reason3" 
-                                    name="reportReason" 
-                                    value="I do not agree with this user." 
-                                    onChange={(e) => setReportReason(e.target.value)} 
-                                    checked={reportReason === "I do not agree with this user."}
-                                />
-                                <label htmlFor="reason3" className="ml-2 text-text-primary">
-                                    I do not agree with this user.
-                                </label>
-                            </div>
+                        <div className="overflow-y-auto flex-grow">
+                            {/* Step 1: Initial Selection */}
+                            {reportModalState.step === 'initial' && (
+                                <div className="space-y-3">
+                                    <p className="text-sm text-text-secondary mb-3">Please select who you want to report this comment to:</p>
+                                    <button
+                                        className={`w-full px-4 py-2.5 rounded-md font-medium transition-opacity text-sm
+                                            ${reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("website"))
+                                            ? "bg-text-secondary/30 text-text-secondary cursor-not-allowed"
+                                            : "bg-primary text-primary-foreground hover:opacity-90"
+                                        }`}
+                                        onClick={() => navigateReportStep('website_reason')}
+                                        disabled={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("website"))}
+                                        title={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("website")) ? "You've already reported this to website moderators." : ""}
+                                    >
+                                        Report to Website Moderators
+                                    </button>
+                                    <button
+                                        className={`w-full px-4 py-2.5 rounded-md font-medium transition-opacity text-sm
+                                            ${reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply"))
+                                            ? "bg-text-secondary/30 text-text-secondary cursor-not-allowed"
+                                            : "bg-accent text-primary-foreground hover:opacity-90"
+                                        }`}
+                                        onClick={() => navigateReportStep('yaply_reason')}
+                                        disabled={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply"))}
+                                        title={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply")) ? "You've already reported this to Yaply's team." : ""}
+                                    >
+                                        Report to Yaply's Team
+                                    </button>
+                                    <div className="text-center mt-3">
+                                        <a
+                                            href="/help/difference-in-reports"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-sm text-primary hover:underline"
+                                        >
+                                            What's the difference?
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Step 2: Reason and Details (Website or Yaply) */}
+                            {(reportModalState.step === 'website_reason' || reportModalState.step === 'yaply_reason') && (
+                                <form onSubmit={(e) => { e.preventDefault(); handleSubmitReport(reportModalState.step === 'website_reason' ? 'website' : 'yaply'); }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigateReportStep('initial')}
+                                        className="text-sm text-primary hover:underline mb-3 inline-flex items-center"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 mr-1">
+                                            <path fillRule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clipRule="evenodd" />
+                                        </svg>
+                                        Back
+                                    </button>
+
+                                    <div className="space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-text-secondary mb-1">
+                                                Reason for reporting (required):
+                                            </label>
+                                            <div className="space-y-1">
+                                                {(reportModalState.step === 'website_reason' ? [
+                                                    { value: "User is spamming.", label: "User is spamming." },
+                                                    { value: "User is breaking website rules.", label: "User is breaking website rules." },
+                                                    { value: "I do not agree with this user.", label: "I do not agree with this user." }
+                                                ] : [
+                                                    { value: "User is not following Yaply's Terms of Service or Guidelines.", label: "User is not following Yaply's Terms of Service or Guidelines." },
+                                                    { value: "User is under the age of 13.", label: "User is under the age of 13." },
+                                                    { value: "I do not agree with this user.", label: "I do not agree with this user." }
+                                                ]).map((reasonOpt, index) => (
+                                                    <label htmlFor={`reason-${reportModalState.step}-${index}`} key={reasonOpt.value} className="flex items-center p-2.5 rounded-md hover:bg-foreground-hover cursor-pointer border border-border has-[:checked]:bg-primary-highlight has-[:checked]:border-primary transition-colors">
+                                                        <input
+                                                            type="radio"
+                                                            id={`reason-${reportModalState.step}-${index}`}
+                                                            name="reportReason"
+                                                            value={reasonOpt.value}
+                                                            onChange={(e) => setReportReason(e.target.value)}
+                                                            checked={reportReason === reasonOpt.value}
+                                                            className="h-4 w-4 text-primary border-border focus:ring-primary shrink-0"
+                                                        />
+                                                        <span className="ml-2.5 text-sm text-text-primary">{reasonOpt.label}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="reportDetails" className="block text-sm font-medium text-text-secondary mb-1">
+                                                Additional details (optional, max 300 characters):
+                                            </label>
+                                            <textarea
+                                                id="reportDetails"
+                                                className="mt-1 block w-full border-input-border bg-input text-input-foreground rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2 text-sm"
+                                                rows={3}
+                                                maxLength={300}
+                                                value={reportDetails || ''}
+                                                onChange={(e) => setReportDetails(e.target.value)}
+                                                placeholder="Provide more context if necessary..."
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-6">
+                                        <button
+                                            type="submit"
+                                            className="w-full bg-danger hover:bg-danger-hover text-danger-text px-4 py-2.5 rounded-md font-medium text-sm"
+                                            disabled={!reportReason} // Disable if no reason is selected
+                                        >
+                                            Submit Report
+                                        </button>
+                                        <p className="mt-2 text-xs text-center text-danger">
+                                            (!) False reports may lead to restrictions on your ability to report.
+                                        </p>
+                                    </div>
+                                </form>
+                            )}
                         </div>
                     </div>
-                    <div className="mt-4">
-                        <label className="block text-sm font-medium text-text-secondary">
-                            Additional details (optional, max 300 characters):
-                        </label>
-                        <textarea
-                            className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                            rows={3}
-                            maxLength={300}
-                            value={reportDetails || ''}
-                            onChange={(e) => setReportDetails(e.target.value)}
-                        />
-                    </div>
-                    <div className="mt-6">
-                        <button 
-                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded w-full"
-                            onClick={() => handleSubmitReport("yaply")}
-                        >
-                            Submit Report
-                        </button>
-                        <p className="mt-2 text-sm text-red-600">
-                            (!) False reports will lead to losing your ability to report.
-                        </p>
-                    </div>
-                </div>
-            </motion.div>
+                </motion.div>,
+                document.body
             )}
-
-            {showReportWebsitePopup && (
-            <motion.div 
-                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onAnimationStart={() => document.body.style.overflow = 'hidden'}
-                onAnimationComplete={() => document.body.style.overflow = ''}
-            >
-                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={reportWebsitePopupRef}>
-                    <button 
-                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
-                        onClick={() => closeReportPopup("website")}
-                    >
-                        ✕
-                    </button>
-                    <div className="text-center">
-                        <img 
-                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
-                            alt="User Profile" 
-                            className="w-16 h-16 rounded-full mx-auto"
-                        />
-                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
-                    </div>
-                    <div className="mt-4 bg-background p-4 rounded-md border border-border">
-                        {commentObj.content && (
-                            <p className="text-text-primary mb-2">{commentObj.content}</p>
-                        )}
-                        {commentObj.attachment && (
-                        <img 
-                            src={commentObj.attachment} 
-                            alt="Attachment" 
-                            className="max-w-full rounded-md"
-                        />
-                        )}
-                    </div>
-                    <div className="mt-6 space-y-4">
-                        <label className="block text-sm font-medium text-text-secondary">
-                            Reason for reporting (required):
-                        </label>
-                        <div className="space-y-2">
-                            <div>
-                                <input 
-                                    type="radio" 
-                                    id="reason1" 
-                                    name="reportReason" 
-                                    value="User is spamming." 
-                                    onChange={(e) => setReportReason(e.target.value)} 
-                                    checked={reportReason === "User is spamming." || reportReason === null}
-
-                                />
-                                <label htmlFor="reason1" className="ml-2 text-text-primary">
-                                    User is spamming.
-                                </label>
-                            </div>
-                            <div>
-                                <input 
-                                    type="radio" 
-                                    id="reason2" 
-                                    name="reportReason" 
-                                    value="User is breaking website rules." 
-                                    onChange={(e) => setReportReason(e.target.value)} 
-                                    checked={reportReason === "User is breaking website rules."}
-                                />
-                                <label htmlFor="reason2" className="ml-2 text-text-primary">
-                                    User is breaking website rules.
-                                </label>
-                            </div>
-                            <div>
-                                <input 
-                                    type="radio" 
-                                    id="reason3" 
-                                    name="reportReason" 
-                                    value="I do not agree with this user." 
-                                    onChange={(e) => setReportReason(e.target.value)} 
-                                    checked={reportReason === "I do not agree with this user."}
-                                />
-                                <label htmlFor="reason3" className="ml-2 text-text-primary">
-                                    I do not agree with this user.
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="mt-4">
-                        <label className="block text-sm font-medium text-text-secondary">
-                            Additional details (optional, max 300 characters):
-                        </label>
-                        <textarea
-                            className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                            rows={3}
-                            maxLength={300}
-                            value={reportDetails || ''}
-                            onChange={(e) => setReportDetails(e.target.value)}
-                        />
-                    </div>
-                    <div className="mt-6">
-                        <button 
-                            className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded w-full"
-                            onClick={() => handleSubmitReport("website")}
-                        >
-                            Submit Report
-                        </button>
-                        <p className="mt-2 text-sm text-red-600">
-                            (!) False reports will lead to losing your ability to report.
-                        </p>
-                    </div>
-                </div>
-            </motion.div>
-            )}
+            {/* Unified Report Modal END */}
         </div>
     );
 };
