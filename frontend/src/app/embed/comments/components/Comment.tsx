@@ -1053,7 +1053,7 @@ export const Comment = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className={`group border-b border-border pb-6 last:border-0 ${
+          className={`group border-b border-border pb-4 last:border-0 ${
             isActive && isKeyboardNavigating ? "comment-active" : ""
           }`}
         >
@@ -1068,7 +1068,7 @@ export const Comment = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className={`group border-b border-border pb-6 last:border-0 ${
+            className={`group border-b border-border pb-4 last:border-0 ${
               isActive && isKeyboardNavigating ? "comment-active" : ""
             }`}
           >

@@ -555,7 +555,7 @@ const Edit: React.FC<EditProps> = ({
     return (
         <div className="mt-4 w-full" style={{ maxWidth: '100%', boxSizing: 'border-box' }}>
             <div className="flex items-start gap-2 sm:gap-3" style={{ maxWidth: '100%', flexWrap: 'nowrap' }}>
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
                     {userData && userData.userPfp ? (
                             <img 
                                 src={userData.userPfp} 
@@ -563,7 +563,7 @@ const Edit: React.FC<EditProps> = ({
                                 className="w-full h-full rounded-full object-cover" 
                             />
                         ) : (
-                            <span className="text-blue-600 font-semibold text-sm sm:text-base">??</span>
+                            <span className="text-primary font-semibold text-sm sm:text-base">??</span>
                         )}
                 </div>
                 <div className="flex-1" style={{ minWidth: 0, maxWidth: '100%' }}>
@@ -573,9 +573,9 @@ const Edit: React.FC<EditProps> = ({
                             ref={textareaRef}
                             autoFocus
                             placeholder="Write your edit..."
-                            className="w-full p-2 sm:p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 
+                            className="w-full p-2 sm:p-3 border border-border rounded-lg focus:ring-2 focus:ring-primary 
                             focus:border-transparent resize-none text-sm sm:text-base
-                            text-gray-800 placeholder-gray-400
+                            text-text-primary placeholder-placeholder
                             min-h-[80px]"
                             style={{ 
                                 width: '100%', 
@@ -592,31 +592,31 @@ const Edit: React.FC<EditProps> = ({
                             maxLength={1000}
                         />
                         {currentMentionList.length > 0 && (
-                            <div className="absolute bg-white border border-gray-300 rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                            <div className="absolute bg-popover border border-popover-border rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
                                 {currentMentionList.map((user, index) => {
                                     const [displayName, userName, profilePic] = user.split(":::");
                                     return (
                                         <div
                                             key={index}
                                             onMouseDown={() => handleMentionClick(user)}
-                                            className="px-3 py-2 cursor-pointer hover:bg-gray-100 flex items-center gap-2"
+                                            className="px-3 py-2 cursor-pointer hover:bg-background flex items-center gap-2"
                                         >
                                             {profilePic && (
                                                 <img
                                                     src={profilePic}
                                                     alt={"??"}
-                                                    className="w-6 h-6 rounded-full text-gray-400 font-semibold text-sm sm:text-base"
+                                                    className="w-6 h-6 rounded-full text-text-secondary font-semibold text-sm sm:text-base"
                                                 />
                                             )}
                                             <span className="font-medium">{displayName}</span>{" "}
-                                            <span className="text-gray-500">@{userName.slice(0, 10)}{userName.length > 10 ? '...' : null}</span>
+                                            <span className="text-text-secondary">@{userName.slice(0, 10)}{userName.length > 10 ? '...' : null}</span>
                                         </div>
                                     );
                                 })}
                             </div>
                         )}
                         {iseditTextareaFocused && (
-                            <div className="absolute bottom-2 right-2 text-xs text-gray-400">
+                            <div className="absolute bottom-2 right-2 text-xs text-text-secondary">
                                 {editText.length}/1000
                             </div>
                         )}
@@ -634,7 +634,7 @@ const Edit: React.FC<EditProps> = ({
                                     <button
                                         onClick={toggleSpoilerImage}
                                         type="button"
-                                        className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                        className="p-1 text-primary-foreground hover:bg-popover/20 rounded transition-colors"
                                         title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
                                     >
                                         {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
@@ -642,7 +642,7 @@ const Edit: React.FC<EditProps> = ({
                                     {/* Remove Button */}
                                     <button
                                         onClick={removeImage}
-                                        className="p-1 text-white hover:bg-white/20 rounded transition-colors" // Keep red color
+                                        className="p-1 text-primary-foreground hover:bg-popover/20 rounded transition-colors" // Keep red color
                                         title="Remove attachment"
                                     >
                                         <RiDeleteBinLine size={16} />
@@ -662,7 +662,7 @@ const Edit: React.FC<EditProps> = ({
                                 <button
                                     onClick={toggleSpoilerImage}
                                     type="button"
-                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    className="p-1 text-primary-foreground hover:bg-popover/20 rounded transition-colors"
                                     title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}
                                 >
                                     {/* Show different icon based on state */}
@@ -671,7 +671,7 @@ const Edit: React.FC<EditProps> = ({
                                 {/* Remove Button */}
                                 <button
                                     onClick={removeGif}
-                                    className="p-1 text-white hover:bg-white/20 rounded transition-colors"
+                                    className="p-1 text-primary-foreground hover:bg-popover/20 rounded transition-colors"
                                     title="Remove attachment"
                                 >
                                     <RiDeleteBinLine size={16} />
@@ -697,11 +697,11 @@ const Edit: React.FC<EditProps> = ({
 
                     <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
                         {/* Add keyboard shortcut hint - only visible on sm screens and up */}
-                        <div className="hidden sm:flex text-xs text-gray-500 items-center">
+                        <div className="hidden sm:flex text-xs text-text-secondary items-center">
                             <span>Press </span>
-                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Shift</kbd>
+                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-popover-border rounded">Shift</kbd>
                             <span>+</span>
-                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-gray-100 border border-gray-300 rounded">Enter</kbd>
+                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-popover-border rounded">Enter</kbd>
                             <span> to edit</span>
                         </div>
                         
@@ -709,13 +709,13 @@ const Edit: React.FC<EditProps> = ({
                             <button 
                                 type="button"
                                 onClick={onCancelEdit}
-                                className="px-2 sm:px-4 py-1 sm:py-2 text-gray-600 hover:text-gray-800 font-medium text-sm"
+                                className="px-2 sm:px-4 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-sm"
                             >
                                 Cancel
                             </button>
                             <button 
                                 onClick={handleSubmit}
-                                className="px-2 sm:px-4 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
+                                className="px-2 sm:px-4 py-1 sm:py-2 bg-primary text-primary-foreground rounded-lg hover:bg-blue-600 transition-colors 
                                 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={(!editText.trim() && !hasAttachmentEdit) || !userData}
                             >
