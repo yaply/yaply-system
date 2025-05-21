@@ -21,6 +21,18 @@ const {
 
 // OAuth Provider -> Google
 router.get('/', (req, res) => {
+  let state = 'google'; // fallback/default
+
+  if (req.query.state) {
+    const rawState = Array.isArray(req.query.state)
+      ? req.query.state[0]
+      : req.query.state;
+
+    if (typeof rawState === 'string') {
+      state = rawState; // already encoded JSON string
+    }
+  }
+
   const redirectUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + qs.stringify({
     client_id: GOOGLE_CLIENT_ID,
     redirect_uri: GOOGLE_REDIRECT_URI,
@@ -28,6 +40,7 @@ router.get('/', (req, res) => {
     scope: 'openid email profile',
     access_type: 'offline',
     prompt: 'consent',
+    state: state,
   });
 
   return res.redirect(redirectUrl);
@@ -36,6 +49,28 @@ router.get('/', (req, res) => {
 // OAuth Provider -> Google Callback
 router.get('/callback', async (req, res) => {
   const { code } = req.query;
+
+  const stateParam = req.query.state;
+  let stateData: { from?: string } = {};
+
+  if (stateParam && typeof stateParam === 'string') {
+    try {
+      stateData = JSON.parse(decodeURIComponent(stateParam));
+    } catch (err) {
+      console.error('Failed to parse state param:', err);
+    }
+  }
+
+  console.log(stateData);
+
+  const redirectUrl: string =
+    stateData.from === 'landing'
+      ? process.env.LANDING_PAGE_URL!
+      : stateData.from === 'embed'
+        ? process.env.FRONTEND_URL!
+        : process.env.LANDING_PAGE_URL!; // fallback
+
+  console.log(redirectUrl);
 
   if (!code || typeof code !== 'string') {
     res.status(400).json({ message: 'Missing authorization code.' });
@@ -92,7 +127,7 @@ router.get('/callback', async (req, res) => {
         maxAge: 60 * 60 * 1000 // 1 hour
       });
 
-      res.redirect(`${FRONTEND_URL}/auth/success?message=login-success`);
+      res.redirect(`${redirectUrl}/auth/success?message=login-success`);
       return;
     }
 
@@ -102,7 +137,7 @@ router.get('/callback', async (req, res) => {
     });
 
     if (emailTaken) {
-      res.redirect(`${FRONTEND_URL}/auth/error?message=email-taken`);
+      res.redirect(`${redirectUrl}/auth/error?message=email-taken`);
       return;
     }
 
@@ -113,11 +148,11 @@ router.get('/callback', async (req, res) => {
       { expiresIn: '15m' }
     );
 
-    res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}&provider=google`);
+    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=google`);
     return;
   } catch (err) {
     console.error('[GOOGLE OAUTH ERROR]', err);
-    res.redirect(`${FRONTEND_URL}/auth/error?message=oauth-failed`);
+    res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);
     return;
   }
 });

@@ -20,12 +20,25 @@ const {
 
 // OAuth Provider -> Discord
 router.get('/', (req, res) => {
+  let state = 'discord'; // fallback/default
+
+  if (req.query.state) {
+    const rawState = Array.isArray(req.query.state)
+      ? req.query.state[0]
+      : req.query.state;
+
+    if (typeof rawState === 'string') {
+      state = rawState; // already encoded JSON string
+    }
+  }
+
   const discordUrl = 'https://discord.com/api/oauth2/authorize?' + qs.stringify({
     client_id: DISCORD_CLIENT_ID,
     redirect_uri: DISCORD_REDIRECT_URI,
     response_type: 'code',
     scope: 'identify email',
-    prompt: 'consent'
+    prompt: 'consent',
+    state: state,
   });
 
   return res.redirect(discordUrl);
@@ -34,6 +47,24 @@ router.get('/', (req, res) => {
 // OAuth Provider -> Discord Callback
 router.get('/callback', async (req, res) => {
   const { code } = req.query;
+
+  const stateParam = req.query.state;
+  let stateData: { from?: string } = {};
+
+  if (stateParam && typeof stateParam === 'string') {
+    try {
+      stateData = JSON.parse(decodeURIComponent(stateParam));
+    } catch (err) {
+      console.error('Failed to parse state param:', err);
+    }
+  }
+
+  const redirectUrl: string =
+    stateData.from === 'landing'
+      ? process.env.LANDING_PAGE_URL!
+      : stateData.from === 'embed'
+        ? process.env.FRONTEND_URL!
+        : process.env.LANDING_PAGE_URL!; // fallback
 
   if (!code || typeof code !== 'string') {
     return res.redirect(`${FRONTEND_URL}/auth/error?message=missing-code`);
@@ -69,7 +100,7 @@ router.get('/callback', async (req, res) => {
     const { id, email, username, avatar } = userRes.data;
 
     if (!email) {
-      return res.redirect(`${FRONTEND_URL}/auth/error?message=email-not-available`);
+      return res.redirect(`${redirectUrl}/auth/error?message=email-not-available`);
     }
 
     // Check if OAuth record exists
@@ -97,7 +128,7 @@ router.get('/callback', async (req, res) => {
         maxAge: 60 * 60 * 1000 // 1 hour
       });
 
-      res.redirect(`${FRONTEND_URL}/auth/success?message=login-success`);
+      res.redirect(`${redirectUrl}/auth/success?message=login-success`);
       return;
     }
 
@@ -107,7 +138,7 @@ router.get('/callback', async (req, res) => {
     });
 
     if (emailTaken) {
-      res.redirect(`${FRONTEND_URL}/auth/error?message=email-taken`);
+      res.redirect(`${redirectUrl}/auth/error?message=email-taken`);
       return;
     }
 
@@ -126,10 +157,10 @@ router.get('/callback', async (req, res) => {
       { expiresIn: '15m' }
     );
 
-    return res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}&provider=discord`);
+    return res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=discord`);
   } catch (err) {
     console.error('[DISCORD OAUTH ERROR]', err);
-    return res.redirect(`${FRONTEND_URL}/auth/error?message=oauth-failed`);
+    return res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);
   }
 });
 

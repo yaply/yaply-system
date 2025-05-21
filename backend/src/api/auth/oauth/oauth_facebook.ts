@@ -21,12 +21,24 @@ const {
 
 // OAuth Provider -> Facebook
 router.get('/', (req, res) => {
+  let state = 'facebook'; // fallback/default
+
+  if (req.query.state) {
+    const rawState = Array.isArray(req.query.state)
+      ? req.query.state[0]
+      : req.query.state;
+
+    if (typeof rawState === 'string') {
+      state = rawState; // already encoded JSON string
+    }
+  }
+
   const redirectUrl = 'https://www.facebook.com/v12.0/dialog/oauth?' + qs.stringify({
     client_id: FACEBOOK_CLIENT_ID,
     redirect_uri: FACEBOOK_REDIRECT_URI,
     scope: 'email',
     response_type: 'code',
-    state: 'facebook'
+    state: state // Pass state from query or default to 'facebook'
   });
 
   return res.redirect(redirectUrl);
@@ -36,10 +48,30 @@ router.get('/', (req, res) => {
 router.get('/callback', async (req, res) => {
   const { code } = req.query;
 
+  const stateParam = req.query.state;
+  let stateData: { from?: string } = {};
+
+  if (stateParam && typeof stateParam === 'string') {
+    try {
+      stateData = JSON.parse(decodeURIComponent(stateParam));
+    } catch (err) {
+      console.error('Failed to parse state param:', err);
+    }
+  }
+
+  const redirectUrl: string =
+    stateData.from === 'landing'
+      ? process.env.LANDING_PAGE_URL!
+      : stateData.from === 'embed'
+        ? process.env.FRONTEND_URL!
+        : process.env.LANDING_PAGE_URL!; // fallback  
+
   if (!code || typeof code !== 'string') {
     res.status(400).json({ message: 'Missing authorization code.' });
     return;
   }
+
+
 
   try {
     // Exchange code for access token
@@ -89,7 +121,7 @@ router.get('/callback', async (req, res) => {
         maxAge: 60 * 60 * 1000 // 1 hour
       });
 
-      res.redirect(`${FRONTEND_URL}/auth/success?message=login-success`);
+      res.redirect(`${redirectUrl}/auth/success?message=login-success`);
       return;
     }
 
@@ -99,7 +131,7 @@ router.get('/callback', async (req, res) => {
     });
 
     if (emailTaken) {
-      res.redirect(`${FRONTEND_URL}/auth/error?message=email-taken`);
+      res.redirect(`${redirectUrl}/auth/error?message=email-taken`);
       return;
     }
 
@@ -110,11 +142,11 @@ router.get('/callback', async (req, res) => {
       { expiresIn: '15m' }
     );
 
-    res.redirect(`${FRONTEND_URL}/auth/oauth-register?token=${tempToken}&provider=google`);
+    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=google`);
     return;
   } catch (err) {
     console.error('[FACEBOOK OAUTH ERROR]', err);
-    res.redirect(`${FRONTEND_URL}/auth/error?message=oauth-failed`);
+    res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);
     return;
   }
 });
