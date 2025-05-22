@@ -527,7 +527,7 @@ export const Reply = ({
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="overflow-hidden"
             >
-              <div className="pl-9 sm:pl-11.5">
+              <div className="pl-9 sm:pl-11">
               {/* Reply Text */}
               {reply.content ? (
                         <MarkdownRenderer content={reply.content} />

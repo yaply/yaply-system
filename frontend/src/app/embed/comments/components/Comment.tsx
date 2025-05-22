@@ -1216,7 +1216,7 @@ export const Comment = ({
                   }}
                   className="overflow-hidden w-full max-w-full"
                 >
-                      <div className="pl-10 sm:pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                      <div className="pl-10 sm:pl-13"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
                       {comment.content ? (
                           <MarkdownRenderer content={comment.content} />
                         ) : comment.is_deleted && comment.is_deleted === true ? (

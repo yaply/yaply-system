@@ -121,11 +121,9 @@ export const CommentPreview = ({
           transition={{ duration: 0.15 }}
           className={`group border-b border-border last:border-0`}
         >
-          <div className="flex gap-2 sm:gap-3">
+          <div className="flex gap-2 sm:gap-3 py-3 sm:py-4"> {/* Adjusted padding to py if needed */}
 
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
               {comment.commenter && comment.commenter.user_pfp ? (
                         <img 
                             src={comment.commenter.user_pfp} 
@@ -136,8 +134,12 @@ export const CommentPreview = ({
                         <span className="text-text-primary font-semibold text-sm sm:text-base">??</span>
                     )}
             </div>
-            <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap"> {/* Added flex and items-center here */}
-                  <span>{comment.commenter?.user_display_name}</span> {/* Wrapped name in span for better flex behavior */}
+
+            <div className="flex-1 min-w-0">
+              {/* Container for Name and Badge */}
+              <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
+                  <span>{comment.commenter?.user_display_name || 'Unknown User'}</span>
                   {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                     <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
                       <RiShieldStarLine className="h-3.5 w-3.5" />
@@ -145,17 +147,18 @@ export const CommentPreview = ({
                     </span>
                   )}
                 </span>
-                <span className="text-text-secondary/70 text-xs sm:text-sm">•</span>
-                <span className="text-text-secondary text-xs sm:text-sm">
-                  {isNaN(Number(comment.commented_time)) ? formatTimestamp(comment.commented_time) : formatTimestamp__unix(Number(comment.commented_time))}
-                </span>
               </div>
 
+              {/* Timestamp on a new line */}
+              <span className="text-text-secondary text-xs sm:text-sm block mt-0.5 mb-1.5"> {/* Added block, mt-0.5 and mb-1.5 */}
+                {isNaN(Number(comment.commented_time)) ? formatTimestamp(comment.commented_time) : formatTimestamp__unix(Number(comment.commented_time))}
+              </span>
+              
               <motion.div
                 initial={false}
                 className="overflow-hidden w-full max-w-full"
               >
-                  <div className="pl-12.5"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                  <div className="pl-0"> {/* Adjusted padding: Original was pl-12.5, review if this still makes sense or should be 0 or smaller */}
                   <MarkdownRenderer content={formatMentions() || ""} />
                     {/* Render the image if it exists */}
                     {comment.attachment && (
