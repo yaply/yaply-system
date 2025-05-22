@@ -118,7 +118,7 @@ router.get('/callback', async (req, res) => {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'strict',
-        maxAge: 60 * 60 * 1000 // 1 hour
+        maxAge: 6 * 60 * 60 * 1000 // 6 hours
       });
 
       res.redirect(`${redirectUrl}/auth/success?message=login-success`);
