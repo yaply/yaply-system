@@ -1094,7 +1094,7 @@ export const Comment = ({
                     </div>
                   ) : null}
                 <div className="relative mb-1"> {/* Use relative for positioning the button */}
-                  <div className="flex items-start gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
+                  <div className="flex items-center gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
                     {/* Avatar */}
                     <div
                 ref={avatarWrapperRef}
@@ -1214,7 +1214,7 @@ export const Comment = ({
                     height: isCollapsed ? 0 : "auto",
                     opacity: isCollapsed ? 0 : 1,
                   }}
-                  className="overflow-hidden w-full max-w-full"
+                  className="overflow-hidden w-full max-w-full pb-1"
                 >
                       <div className="pl-10 sm:pl-13"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
                       {comment.content ? (
@@ -1275,7 +1275,7 @@ export const Comment = ({
                       </div>
                       )}
                       </div>
-                  <div className="pl-7.5 sm:pl-11">
+                  <div className="pl-7.5 sm:pl-11 -mt-1.5">
                   <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
                   <div className="flex items-center gap-0"> {/* Use gap-0 */}
                       <button
@@ -1288,7 +1288,7 @@ export const Comment = ({
                         aria-label="Upvote"
                       >
                         <svg
-                          className="w-5 h-5"
+                          className="w-4.5 h-4.5"
                           viewBox="0 0 24 24"
                           fill="currentColor" // <<< Use fill="currentColor"
                         >
@@ -1298,7 +1298,7 @@ export const Comment = ({
                       </button>
                       <span
                         // Use the exact classes from Reply.tsx for the score
-                        className={`font-medium text-sm w-5 text-center ${
+                        className={`font-medium text-xs w-5 text-center ${
                           comment.upvoted
                             ? "text-orange-500"
                             : comment.downvoted
@@ -1318,7 +1318,7 @@ export const Comment = ({
                         aria-label="Downvote"
                       >
                         <svg
-                          className="w-5 h-5"
+                          className="w-4.5 h-4.5"
                           viewBox="0 0 24 24"
                           fill="currentColor" // <<< Use fill="currentColor"
                         >
@@ -1331,10 +1331,25 @@ export const Comment = ({
                       null
                     ) : (
                       <button
-                      className="text-text-secondary hover:text-primary transition-colors font-medium"
-                      onClick={() => setReplyingTo(comment.id)}
+                        className="flex items-center gap-1 text-text-secondary hover:text-primary transition-colors font-medium group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background p-1 rounded-md hover:bg-foreground-hover"
+                        onClick={() => setReplyingTo(comment.id)}
+                        aria-label="Reply to this comment"
                       >
-                        Reply
+                        <svg 
+                          xmlns="http://www.w3.org/2000/svg" 
+                          className="h-4 w-4 group-hover:text-primary transition-colors" // Icon size and color
+                          fill="none" 
+                          viewBox="0 0 24 24" 
+                          stroke="currentColor" 
+                          strokeWidth={2}
+                        >
+                          <path 
+                            strokeLinecap="round" 
+                            strokeLinejoin="round" 
+                            d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" 
+                          />
+                        </svg>
+                        <span>Reply</span>
                       </button>
                     )}
 
