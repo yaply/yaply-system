@@ -1,12 +1,10 @@
 import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import authMiddleware from '../../middleware/authMiddleware';
 
 const prisma = new PrismaClient();
 const router = express.Router();
 
-// Protect this route with the authMiddleware
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', async (req: Request, res: Response) => {
     try {
         const { username } = req.body as {
             username: string;
@@ -14,18 +12,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
         if (!username) {
             res.status(400).json({ message: 'Missing required arguments.', status: 'error' })
-        }
-
-        const { userId, userName, userDisplayName, userPfp } = req.user as {
-            userId: string;
-            userName: string;
-            userDisplayName: string | null;
-            userPfp: string | null;
-        } || {};
-
-        if (!userId) {
-            res.status(400).json({ message: 'Tokens not found.', status: 'error' });
-            return
         }
 
         // Select user info
