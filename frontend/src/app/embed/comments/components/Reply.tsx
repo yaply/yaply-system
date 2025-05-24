@@ -592,7 +592,7 @@ export const Reply = ({
               {/* Actions */}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4 text-xs sm:text-sm">
                 {/* Voting */}
-                <div className="flex items-center gap-0">
+                <div className="flex items-center gap-0 pl-6.5 sm:pl-0">
                   <button
                     onClick={() => handleVote("up")}
                     className={`p-1 hover:bg-foreground-hover rounded ${

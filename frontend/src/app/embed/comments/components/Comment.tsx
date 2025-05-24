@@ -1275,7 +1275,7 @@ export const Comment = ({
                       </div>
                       )}
                       </div>
-                  <div className="pl-10">
+                  <div className="pl-7.5 sm:pl-11">
                   <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
                   <div className="flex items-center gap-0"> {/* Use gap-0 */}
                       <button
