@@ -78,6 +78,8 @@ export const Reply = ({
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
 
+  const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
+
   console.log("This is section ID from Reply: " + sectionId)
 
   const react = (
@@ -247,7 +249,7 @@ export const Reply = ({
             const [displayName, userName, , UUID] = user.split(":::");
             if (reply.mentions) reply.mentions.push(UUID); // Add the UUID to the mentions array
             else reply.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+            return `<a href="${landing_page_url}/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
           }
 
           return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
@@ -386,7 +388,7 @@ export const Reply = ({
                     <span className="mr-1.5 text-gray-400" aria-hidden="true">↳</span> 
                 */}
                 <span>
-                  Replying to <a href={`/u/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">@{reply.replying_to.user_display_name || 'Anonymous'}</a>
+                  Replying to <a href={`${landing_page_url}/user/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">@{reply.replying_to.user_display_name || 'Anonymous'}</a>
                 </span>
               </div>
             )}
@@ -462,7 +464,7 @@ export const Reply = ({
                       <span className="text-text-secondary/80 text-xs sm:text-sm">
                         replying to
                       </span>
-                      <a href={`/u/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
+                      <a href={`${landing_page_url}/user/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
                         @{reply.replying_to.user_display_name || 'Anonymous'}
                       </a>
                     </div>

@@ -107,6 +107,7 @@ export const Comment = ({
   } | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
   console.log("This is section ID from Comment: " + commentSectionId);
   console.log("This is comment.content:", comment.content);
@@ -646,8 +647,7 @@ export const Comment = ({
             const [displayName, userName, , UUID] = user.split(":::");
             if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
             else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`)
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+            return `<a href="/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
           }
 
           return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
@@ -808,7 +808,7 @@ export const Comment = ({
             const [displayName, userName, , UUID] = user.split(":::");
             if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
             else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+            return `<a href="/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
           }
 
           return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown</a>`; // If no match, keep the original mention
