@@ -8,11 +8,11 @@ const router = express.Router();
 // Protect this route with the authMiddleware
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
     try {
-        const { UserName } = req.body as {
-            UserName: string;
+        const { username } = req.body as {
+            username: string;
         }
 
-        if (!UserName) {
+        if (!username) {
             res.status(400).json({ message: 'Missing required arguments.', status: 'error' })
         }
 
@@ -31,7 +31,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         // Select user info
         const userInfo = await prisma.users.findFirst({
             where: {
-                user_name: UserName
+                user_name: username
             },
             select: {
                 user_bio: true,
@@ -39,6 +39,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 user_id: true,
                 user_pfp: true,
                 user_display_name: true,
+                registered_at: true
             }
         })
 
@@ -73,6 +74,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 attachment: true,
                 attachment_is_spoiler: true,
                 is_edited: true,
+                is_deleted: true,
                 commentSection: {
                     select: {
                         id: true,
@@ -82,10 +84,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             },
         });
 
-        res.status(200).json({
+        console.log(latestComments);
+
+        res.status(200).json(JSON.parse(JSON.stringify({
             userInfo: userInfo,
             latestComments: latestComments
-        });
+        }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
     } catch (err) {
         console.error('[ERROR]', err);
         res.status(500).json({ message: 'Internal server error.', status: 'error' })
