@@ -6,12 +6,17 @@ const router = express.Router();
 
 router.post('/', async (req: Request, res: Response) => {
     try {
+        console.log("BODY:", req.body);
+
         const { username } = req.body as {
             username: string;
         }
 
+        console.log("USERNAME:", username);
+
         if (!username) {
             res.status(400).json({ message: 'Missing required arguments.', status: 'error' })
+            return;
         }
 
         // Select user info
