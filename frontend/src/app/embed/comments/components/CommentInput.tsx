@@ -383,7 +383,7 @@ useEffect(() => {
                                     >
                                         {/* Settings Button */}
                                         <a
-                                            href={`${NEXT_PUBLIC_LANDING_PAGE_URL}settings`}
+                                            href={`${NEXT_PUBLIC_LANDING_PAGE_URL}/settings`}
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             onClick={() => setIsDropdownOpen(false)}

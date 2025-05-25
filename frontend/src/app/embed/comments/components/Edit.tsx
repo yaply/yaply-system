@@ -483,7 +483,7 @@ const Edit: React.FC<EditProps> = ({
                                 const [displayName, userName, , UUID] = user.split(":::");
                                 if (c.mentions) c.mentions.push(UUID); // Add the UUID to the mentions array
                                 else c.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-                                return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+                                return `<a href="${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
                               }
                     
                               return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown-user</a>`; // If no match, keep the original mention

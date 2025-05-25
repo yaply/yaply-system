@@ -656,7 +656,7 @@ const openReportModal = (commentToReport: Comment) => {
                     <div className="mt-4">
                         <p className="text-sm text-text-primary">
                             Banned by: <a 
-                            href={`/u/${commentObj.commenter.bans?.[0].issued_by.user_name}`} 
+                            href={`${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${commentObj.commenter.bans?.[0].issued_by.user_name}`} 
                             target="_blank" 
                             rel="noopener noreferrer" 
                             className="text-primary hover:underline"

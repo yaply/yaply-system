@@ -99,8 +99,7 @@ export const CommentPreview = ({
           const [displayName, userName, , UUID] = user.split(":::");
           if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
           else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-          console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`)
-          return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+          return `<a href="${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
         }
 
         return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
