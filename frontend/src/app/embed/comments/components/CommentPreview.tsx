@@ -123,7 +123,7 @@ export const CommentPreview = ({
         >
           <div className="flex gap-2 sm:gap-3 py-3 sm:py-4"> {/* Adjusted padding to py if needed */}
 
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
+            <div className="w-8 h-8 mt-1 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
               {comment.commenter && comment.commenter.user_pfp ? (
                         <img 
                             src={comment.commenter.user_pfp} 

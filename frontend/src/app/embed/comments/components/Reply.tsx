@@ -406,7 +406,7 @@ export const Reply = ({
                 style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
               >
                 {/* Avatar */}
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-foreground-hover flex items-center justify-center">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
                   {reply.commenter?.user_pfp ? (
                     <img
                       src={reply.commenter.user_pfp}
@@ -527,9 +527,9 @@ export const Reply = ({
                 marginTop: isCollapsed ? "0px" : "4px",
               }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="overflow-hidden"
+              className="overflow-hidden pb-1"
             >
-              <div className="pl-9 sm:pl-11">
+              <div className="pl-9 sm:pl-12">
               {/* Reply Text */}
               {reply.content ? (
                         <MarkdownRenderer content={reply.content} />
@@ -588,11 +588,11 @@ export const Reply = ({
             </div>
           )}
         </div>
-              <div className="sm:pl-9">
+              <div className="sm:pl-10 -mt-1.5">
               {/* Actions */}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4 text-xs sm:text-sm">
                 {/* Voting */}
-                <div className="flex items-center gap-0">
+                <div className="flex items-center gap-0 pl-6.5 sm:pl-0">
                   <button
                     onClick={() => handleVote("up")}
                     className={`p-1 hover:bg-foreground-hover rounded ${
@@ -603,7 +603,7 @@ export const Reply = ({
                     aria-label="Upvote"
                   >
                     <svg
-                      className="w-5 h-5"
+                      className="w-4.5 h-4.5"
                       viewBox="0 0 24 24"
                       fill="currentColor"
                     >
@@ -611,7 +611,7 @@ export const Reply = ({
                     </svg>
                   </button>
                   <span
-                    className={`font-medium text-sm w-5 text-center ${
+                    className={`font-medium text-xs w-5 text-center ${
                       reply.upvoted
                         ? "text-orange-500"
                         : reply.downvoted
@@ -631,7 +631,7 @@ export const Reply = ({
                     aria-label="Downvote"
                   >
                     <svg
-                      className="w-5 h-5"
+                      className="w-4.5 h-4.5"
                       viewBox="0 0 24 24"
                       fill="currentColor"
                     >
@@ -644,10 +644,25 @@ export const Reply = ({
                       null
                     ) : (
                       <button
-                      className="text-text-secondary hover:text-primary transition-colors font-medium"
-                      onClick={() => setReplyingTo(reply.id)}
+                        className="flex items-center gap-1 text-text-secondary hover:text-primary transition-colors font-medium group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background p-1 rounded-md hover:bg-foreground-hover" // Applied new styles
+                        onClick={() => setReplyingTo(reply.id)}
+                        aria-label="Reply to this comment" // Added aria-label
                       >
-                        Reply
+                        <svg 
+                          xmlns="http://www.w3.org/2000/svg" 
+                          className="h-4 w-4 group-hover:text-primary transition-colors" // Icon size and color
+                          fill="none" 
+                          viewBox="0 0 24 24" 
+                          stroke="currentColor" 
+                          strokeWidth={2}
+                        >
+                          <path 
+                            strokeLinecap="round" 
+                            strokeLinejoin="round" 
+                            d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" 
+                          />
+                        </svg>
+                        <span>Reply</span>
                       </button>
                     )}
                 <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} />

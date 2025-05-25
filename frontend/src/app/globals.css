@@ -149,12 +149,14 @@
   --color-share-icon: #a78bfa; 
 }
 
+
+
 /* Add more theme classes if needed (e.g., .theme-high-contrast) */
 
 body {
   background-color: var(--color-background);
   color: var(--color-text-primary);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: geist;
 }
 
 .comment-active {
