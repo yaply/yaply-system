@@ -566,7 +566,7 @@ const Edit: React.FC<EditProps> = ({
                             <span className="text-primary font-semibold text-sm sm:text-base">??</span>
                         )}
                 </div>
-                <div className="flex-1" style={{ minWidth: 0, maxWidth: '100%' }}>
+                <div className="flex-1 pr-1" style={{ minWidth: 0, maxWidth: '100%' }}>
                     <div className="relative w-full" style={{ maxWidth: '100%' }}>
                         <textarea
                             id={`editTextarea-${commentObj?.id}`}
@@ -705,18 +705,17 @@ const Edit: React.FC<EditProps> = ({
                             <span> to edit</span>
                         </div>
                         
-                        <div className="flex gap-2 justify-end">
+                                                <div className="flex flex-wrap gap-2 justify-end pr-1"> 
                             <button 
                                 type="button"
                                 onClick={onCancelEdit}
-                                className="px-2 sm:px-4 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-sm"
+                                className="px-2 sm:px-3 py-1 sm:py-2 text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background transition-colors"
                             >
                                 Cancel
                             </button>
                             <button 
                                 onClick={handleSubmit}
-                                className="px-2 sm:px-4 py-1 sm:py-2 bg-primary text-primary-foreground rounded-lg hover:bg-blue-600 transition-colors 
-                                font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:brightness-95 hover:scale-105 transition-all font-medium text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={(!editText.trim() && !hasAttachmentEdit) || !userData}
                             >
                                 Edit

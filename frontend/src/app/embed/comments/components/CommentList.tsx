@@ -267,25 +267,6 @@ function CommentList({
 
             <ImageModal imageUrl={modalImage} onClose={closeImageModal} />
 
-            <style jsx global>{`
-                .comment-sort-transition {
-                    transition: all 0.25s ease; 
-                    /* Use foreground-hover variable with opacity */
-                    background-color: var(--color-foreground-hover); 
-                    opacity: 0.7; /* Adjust opacity if needed, or remove if base color is distinct enough */
-                    border-radius: 0.375rem;
-                }
-                
-                @keyframes highlight-fade {
-                    /* Use primary-highlight variable (which now holds hex) */
-                    0% { background-color: var(--color-primary-highlight); } 
-                    100% { background-color: transparent; }
-                }
-                
-                .comment-active {
-                    animation: highlight-fade 0.6s ease-out; 
-                }
-            `}</style>
             
             <CommentFooter />
         </div>

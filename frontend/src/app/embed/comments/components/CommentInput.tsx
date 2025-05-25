@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine } from 'react-icons/ri';
+import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
@@ -33,6 +33,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const NEXT_PUBLIC_LANDING_PAGE_URL = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
     const [isDropdownOpen, setIsDropdownOpen] = useState(false); // State for logout dropdown
     const dropdownRef = useRef<HTMLDivElement>(null); // Ref for the dropdown menu
@@ -378,14 +379,26 @@ useEffect(() => {
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -5 }}
                                         transition={{ duration: 0.15 }}
-                                        className="absolute top-full left-0 mt-1 w-36 bg-foreground rounded-md shadow-lg border border-border z-10 overflow-hidden"
+                                        className="absolute top-full left-0 mt-1 w-26 bg-foreground rounded-md shadow-lg border border-border z-10 overflow-hidden"
                                     >
+                                        {/* Settings Button */}
+                                        <a
+                                            href={`${NEXT_PUBLIC_LANDING_PAGE_URL}settings`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            onClick={() => setIsDropdownOpen(false)}
+                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-primary hover:bg-foreground-hover transition-colors cursor-default" // Changed to cursor-default
+                                        >
+                                            <RiSettings3Line />
+                                            <span>Settings</span>
+                                        </a>
+                                        {/* Logout Button */}
                                         <button
                                             onClick={() => {
                                                 handleLogout();
-                                                setIsDropdownOpen(false); // Close dropdown on click
+                                                setIsDropdownOpen(false);
                                             }}
-                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover transition-colors"
+                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover transition-colors cursor-default" // Changed to cursor-default
                                         >
                                             <RiLogoutBoxRLine />
                                             <span>Logout</span>
@@ -499,21 +512,29 @@ useEffect(() => {
                             animate={{
                                 height: isTextareaFocused ? 'auto' : 0,
                                 opacity: isTextareaFocused ? 1 : 0,
-                                marginTop: isTextareaFocused ? '8px' : '0px' // Add margin when visible
+                                marginTop: isTextareaFocused ? '8px' : '0px'
                             }}
                             transition={{ duration: 0.2 }}
-                            className="overflow-hidden" // Changed from visible
+                            className="overflow-hidden"
                         >
-                            {/* REMOVED old login/logout buttons from here */}
-                            <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2">
+                            <div className="flex flex-col sm:flex-row sm:justify-between pt-2 pb-1 gap-2">
                                 <div className="hidden sm:flex text-xs text-text-secondary items-center">
                                     <span>Press </span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border rounded">Shift</kbd><span>+</span><kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border rounded">Enter</kbd><span> to submit</span>
                                 </div>
-                                <div className="flex gap-2 justify-end">
-                                    <button type="button" onClick={() => { setIsTextareaFocused(false); setNewComment(''); }} className="px-2 sm:px-3 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-sm">
+                                {/* Add padding to the right of this container */}
+                                <div className="flex gap-2 justify-end pr-1"> {/* <--- Added pr-1 (or pr-2 if needed) */}
+                                    <button
+                                        type="button"
+                                        onClick={() => { setIsTextareaFocused(false); setNewComment(''); }}
+                                        className="px-2 sm:px-3 py-1 sm:py-2 text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md font-medium text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background transition-colors"
+                                    >
                                         Cancel
                                     </button>
-                                    <button type="submit" className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:opacity-90 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}>
+                                    <button
+                                        type="submit"
+                                        className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:brightness-95 hover:scale-103 transition-all font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                        disabled={(!newComment.trim() && !hasAttachmentMainComment) || !userData}
+                                    >
                                         Post Comment
                                     </button>
                                 </div>

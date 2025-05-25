@@ -534,24 +534,24 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
                         {/* Add keyboard shortcut hint - only visible on sm screens and up */}
                         <div className="hidden sm:flex text-xs text-text-secondary items-center">
                             <span>Press </span>
-                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border border border-popover-border rounded">Shift</kbd>
+                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border rounded">Shift</kbd> {/* Simplified kbd border */}
                             <span>+</span>
-                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border border border-popover-border rounded">Enter</kbd>
+                            <kbd className="px-1.5 py-0.5 mx-1 text-xs font-mono bg-background border border-border rounded">Enter</kbd> {/* Simplified kbd border */}
                             <span> to submit</span>
                         </div>
                         
-                        <div className="flex flex-wrap gap-2 justify-end">
+                        {/* Added pr-1 (or pr-2 if needed) to this div for Reply button scale */}
+                        <div className="flex flex-wrap gap-2 justify-end pr-1"> 
                             <button 
                                 type="button"
                                 onClick={onCancel}
-                                className="sm:px-4 py-1 sm:py-2 text-text-secondary hover:text-text-primary font-medium text-xs sm:text-sm"
+                                className="px-2 sm:px-3 py-1 sm:py-2 text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background transition-colors"
                             >
                                 Cancel
                             </button>
                             <button 
                                 onClick={handleSubmit}
-                                className="px-2 sm:px-4 py-1 sm:py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors 
-                                font-medium text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:brightness-95 hover:scale-105 transition-all font-medium text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                 disabled={(!replyText.trim() && !hasAttachmentReply) || !userData}
                             >
                                 Reply
