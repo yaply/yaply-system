@@ -46,6 +46,18 @@
   --color-danger-soft-border: #fecaca; /* Red 200 */
   --color-danger-soft-text: #b91c1c; /* Red 700 */
   --color-danger-border: #f87171;
+
+  --color-success-bg: #22c55e; /* Example: Green-500 */
+  --color-success-text: #ffffff;
+  --color-success-progress: #16a34a; /* Example: Green-600 */
+  --color-success-icon: #22c55e;
+
+  --color-warning-bg: #f59e0b; /* Example: Amber-500 */
+  --color-warning-text: #ffffff; /* Or a dark text like #78350f (Amber-800) if bg is lighter */
+  --color-warning-progress: #d97706; /* Example: Amber-600 */
+  --color-warning-icon: #f59e0b;
+
+  --color-info-progress: var(--color-info-icon);
 }
 
 :root {
@@ -97,6 +109,18 @@
   --color-share-border: #c4b5fd;     /* Purple 300 */
   --color-share-text-primary: #5b21b6; /* Purple 800 */
   --color-share-icon: #8b5cf6; 
+
+  --color-success-bg: #22c55e; /* Example: Green-500 */
+  --color-success-text: #ffffff;
+  --color-success-progress: #16a34a; /* Example: Green-600 */
+  --color-success-icon: #22c55e;
+
+  --color-warning-bg: #f59e0b; /* Example: Amber-500 */
+  --color-warning-text: #ffffff; /* Or a dark text like #78350f (Amber-800) if bg is lighter */
+  --color-warning-progress: #d97706; /* Example: Amber-600 */
+  --color-warning-icon: #f59e0b;
+
+  --color-info-progress: var(--color-info-icon);
 }
 
 .dark {
@@ -143,10 +167,24 @@
   --color-danger-soft-text: #fca5a5; /* Red 300 - lighter text for dark mode */
   --color-danger-border: #b91c1c;
 
-    --color-share-bg-soft: #2e1065;    /* Dark Purple 900 variant */
+  --color-share-bg-soft: #2e1065;    /* Dark Purple 900 variant */
   --color-share-border: #7c3aed;     /* Purple 600 */
   --color-share-text-primary: #c4b5fd; /* Purple 300 */
   --color-share-icon: #a78bfa; 
+
+  --color-success-bg: #22c55e; /* Keep vibrant for dark mode or adjust */
+  --color-success-text: #ffffff;
+  --color-success-progress: #16a34a;
+  --color-success-icon: #86efac; /* Lighter green for dark mode icon */
+
+
+  --color-warning-bg: #f59e0b; /* Keep vibrant for dark mode or adjust */
+  --color-warning-text: #ffffff; /* Or a light text if bg is darker */
+  --color-warning-progress: #d97706;
+  --color-warning-icon: #fcd34d; /* Lighter amber for dark mode icon */
+
+
+  --color-info-progress: var(--color-info-icon);
 }
 
 
@@ -294,4 +332,183 @@ body {
     max-width: calc(100vw - 4rem);
     overflow-x: auto;
   }
+}
+
+.Toastify__toast-container {
+  padding: 0.75rem; /* Add some padding around the container itself */
+  width: auto; /* Allow it to size based on content or max-width */
+  max-width: 380px; /* Adjust as needed */
+  z-index: 9999; /* Ensure it's on top */
+}
+
+.Toastify__toast {
+  font-family: geist, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  background-color: var(--color-popover);
+  color: var(--color-popover-foreground);
+  padding: 0.75rem 1rem; /* 12px 16px */
+  margin-bottom: 0.75rem; /* Spacing between toasts */
+  border-radius: 0.5rem; /* 8px */
+  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--color-popover-border); /* Base border */
+  border-left-width: 4px; /* Thicker left border for accent */
+  border-left-color: var(--color-border); /* Default left border color, overridden by type */
+  display: flex;
+  align-items: center;
+  min-height: 56px; /* Ensure a decent minimum height */
+  position: relative; /* For progress bar positioning */
+  overflow: hidden; /* To contain the progress bar if it's inside */
+}
+
+.Toastify__toast-body {
+  font-size: 0.875rem; /* 14px */
+  line-height: 1.5;
+  padding: 0;
+  margin: 0;
+  flex-grow: 1;
+}
+
+.Toastify__toast-icon {
+  margin-right: 0.875rem; /* 14px space */
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  /* Default icon color will be overridden by type */
+}
+.Toastify__toast-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.Toastify__close-button {
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+  background: transparent;
+  border: none;
+  padding: 0.25rem;
+  margin-left: 0.75rem;
+  align-self: center; /* Changed from center to flex-start for top alignment */
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.2s, color 0.2s;
+}
+.Toastify__close-button > svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.Toastify__close-button:hover,
+.Toastify__close-button:focus {
+  color: var(--color-text-primary);
+  opacity: 1;
+}
+
+.Toastify__progress-bar {
+  height: 3px; /* Slightly thinner */
+  background: var(--color-primary); /* Default, overridden by type */
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  /* Remove border-radius from progress bar if it's inside and flush */
+}
+
+/* --- Type-Specific Accent Styles --- */
+
+/* Success Toasts */
+.Toastify__toast--success {
+  border-left-color: var(--color-success-bg, #22c55e);
+}
+.Toastify__toast--success .Toastify__toast-icon svg {
+  fill: var(--color-success-icon, #22c55e);
+}
+.Toastify__toast--success .Toastify__progress-bar {
+  background: var(--color-success-progress, var(--color-success-bg, #16a34a));
+}
+
+/* Error Toasts */
+.Toastify__toast--error {
+  border-left-color: var(--color-danger, #dc2626);
+}
+.Toastify__toast--error .Toastify__toast-icon svg {
+  fill: var(--color-danger-icon, var(--color-danger, #dc2626));
+}
+.Toastify__toast--error .Toastify__progress-bar {
+  background: var(--color-danger-hover, var(--color-danger, #b91c1c));
+}
+
+/* Info Toasts */
+.Toastify__toast--info {
+  /* For info, we can use the softer background with its own border style */
+  background-color: var(--color-info-bg-soft);
+  color: var(--color-info-text-primary);
+  border: 1px solid var(--color-info-border); /* Override base border */
+  border-left-width: 4px;
+  border-left-color: var(--color-info-icon, #38bdf8);
+}
+.Toastify__toast--info .Toastify__toast-icon svg {
+  fill: var(--color-info-icon, #38bdf8);
+}
+.Toastify__toast--info .Toastify__progress-bar {
+  background: var(--color-info-progress, var(--color-info-icon, #38bdf8));
+}
+.Toastify__toast--info .Toastify__close-button { /* Adjust close button for info bg */
+  color: var(--color-info-text-primary);
+  opacity: 0.7;
+}
+.Toastify__toast--info .Toastify__close-button:hover {
+  opacity: 1;
+}
+
+
+/* Warning Toasts */
+.Toastify__toast--warning {
+  border-left-color: var(--color-warning-bg, #f59e0b);
+}
+.Toastify__toast--warning .Toastify__toast-icon svg {
+  fill: var(--color-warning-icon, #f59e0b);
+}
+.Toastify__toast--warning .Toastify__progress-bar {
+  background: var(--color-warning-progress, var(--color-warning-bg, #d97706));
+}
+
+/* Default toast (if no type is specified) */
+.Toastify__toast--default {
+   border-left-color: var(--color-primary); /* Or a neutral like --color-border */
+}
+.Toastify__toast--default .Toastify__toast-icon svg {
+  fill: var(--color-text-secondary); /* Neutral icon color */
+}
+.Toastify__toast--default .Toastify__progress-bar {
+  background: var(--color-primary);
+}
+
+
+/* --- End React Toastify Redesign --- */
+
+.markdown-content .spoiler {
+  background-color: var(--color-text-primary); /* Or a specific spoiler background like var(--color-border) */
+  color: var(--color-text-primary); /* Text color same as background to hide it */
+  padding: 0.1em 0.3em;
+  border-radius: 0.25rem; /* Consistent with your other rounded elements */
+  cursor: pointer;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  outline: none; /* Remove default focus outline if you handle focus differently */
+}
+
+.markdown-content .spoiler:hover,
+.markdown-content .spoiler:focus {
+  color: var(--color-popover-foreground); /* Revealed text color */
+  background-color: var(--color-popover); /* Revealed background color, or transparent */
+}
+
+/* Dark theme adjustments if needed, assuming .dark is on a parent */
+.dark .markdown-content .spoiler {
+  background-color: var(--color-text-primary); /* Dark theme: text color is light, so this hides it */
+  color: var(--color-text-primary);
+}
+
+.dark .markdown-content .spoiler:hover,
+.dark .markdown-content .spoiler:focus {
+  color: var(--color-popover-foreground);
+  background-color: var(--color-popover);
 }

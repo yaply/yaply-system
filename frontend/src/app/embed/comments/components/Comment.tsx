@@ -1157,19 +1157,19 @@ export const Comment = ({
                         )}
                         </span>
                       {/* Timestamp & Edited Status Row */}
-                      <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm text-text-secondary mt-0.5">
+                      <div className="flex items-center flex-wrap gap-x-1.5 sm:gap-x-2 text-xs sm:text-sm text-text-secondary mt-0.5">
                         {/* Timestamp */}
                         <span>
                           {timestamp}
                         </span>
                         {/* Edited Status */}
                         {comment.is_edited ? (
-                          <div className="flex items-center">
-                            <span className="text-text-secondary/70">•</span>
-                            <span className="ml-1">
+                          <>
+                            <span className="text-text-secondary/70" aria-hidden="true">•</span>
+                            <span>
                               Edited
                             </span>
-                          </div>
+                          </>
                         ) : null}
                       </div>
                     </div>
@@ -1276,7 +1276,7 @@ export const Comment = ({
                       )}
                       </div>
                   <div className="pl-7.5 sm:pl-11 -mt-1.5">
-                  <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2 sm:gap-2 text-xs sm:text-sm">
                   <div className="flex items-center gap-0"> {/* Use gap-0 */}
                       <button
                         onClick={() => handleVote("up")}

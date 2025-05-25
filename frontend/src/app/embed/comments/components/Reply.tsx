@@ -472,16 +472,19 @@ export const Reply = ({
                 </div>
 
                 {/* Second line: Timestamp */}
-                <span className="text-text-secondary text-xs sm:text-sm mt-0.5">
-                  {reply.timestamp || "timestamp"}
-                </span>
-                {reply.is_edited ? (
-                    <div>
-                      <span className="text-text-secondary text-xs sm:text-sm">
-                        Edited
-                      </span>
-                    </div>
-                  ) : null}
+                <div className="flex items-center flex-wrap gap-x-1.5 text-xs sm:text-sm text-text-secondary mt-0.5">
+                    <span>
+                        {reply.timestamp || "timestamp"}
+                    </span>
+                    {reply.is_edited ? (
+                        <>
+                            <span className="text-text-secondary/70" aria-hidden="true">•</span>
+                            <span>
+                                Edited
+                            </span>
+                        </>
+                    ) : null}
+                </div>
               </div> {/* End of Name/Timestamp Column */}
 
               {/* Collapse Button - Moved here and positioned absolutely */}
@@ -590,7 +593,7 @@ export const Reply = ({
         </div>
               <div className="sm:pl-10 -mt-1.5">
               {/* Actions */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4 text-xs sm:text-sm">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-2 text-xs sm:text-sm">
                 {/* Voting */}
                 <div className="flex items-center gap-0 pl-6.5 sm:pl-0">
                   <button

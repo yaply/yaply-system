@@ -4,6 +4,15 @@ import { createPortal } from 'react-dom';
 import { Comment, UserData } from '../types';
 
 import { Bounce, toast } from 'react-toastify';
+import { 
+    RiFlagLine, 
+    RiShareLine, 
+    RiPencilLine, 
+    RiDeleteBinLine, 
+    RiPushpinLine, 
+    RiUserFollowLine, 
+    RiUserForbidLine 
+} from 'react-icons/ri';
 
 interface CommentActionsProps {
     commentId: number;
@@ -517,8 +526,11 @@ const openReportModal = (commentToReport: Comment) => {
         <div className="comment-actions">
             <button 
                 ref={buttonRef}
-                className="text-text-secondary/70 hover:text-text-primary transition-all px-2"
+                className="p-1 rounded-md text-text-secondary/70 hover:text-text-primary hover:bg-foreground-hover focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background transition-all px-2"
                 onClick={() => setActiveDropdown(!activeDropdown)}
+                aria-label="More actions"
+                aria-expanded={activeDropdown}
+                aria-haspopup="menu"
             >
                 •••
             </button>
@@ -526,75 +538,94 @@ const openReportModal = (commentToReport: Comment) => {
             {activeDropdown && typeof window !== 'undefined' && createPortal(
                 <motion.div 
                     ref={dropdownRef}
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="absolute bg-foreground border border-border rounded-lg shadow-lg py-1 z-50"
+                    initial={{ opacity: 0, y: -5, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -5, scale: 0.95 }}
+                    transition={{ duration: 0.1 }}
+                    className="absolute bg-popover border border-popover-border rounded-md shadow-lg py-1.5 z-50 min-w-[110px]"
                     style={{ 
-                    top: `${dropdownPosition.top}px`,
-                    left: `${dropdownPosition.left}px`,
-                }}
+                        top: `${dropdownPosition.top}px`,
+                        left: `${dropdownPosition.left}px`,
+                    }}
+                    role="menu"
                 >
-                {!commentObj.is_deleted && userData && (
-                    <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={() => openReportModal(commentObj)}>
-                        Report
-                    </button>
-                )}
-                {!commentObj.is_deleted && (
-                    <button className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" onClick={copyLink}>
-                        Share
-                    </button>
-                )}
-                {
-                    !commentObj.is_deleted &&
-                    userData &&
-                    commentObj.commenter_id === userData.userId &&
-                    !userData.isBanned &&
-                    (
-                    !isCommentSectionLocked ||
-                    (isCommentSectionLocked && userData.isModerator)
-                ) && (
-                <button 
-                    className="block text-left px-4 py-2 text-sm text-text-primary hover:bg-foreground-hover w-full" 
-                    onClick={handleEdit}
-                >
-                    Edit
-                </button>
-                )}
-                {!commentObj.is_deleted && ((userData && commentObj.commenter_id === userData.userId && !userData?.isBanned) || userData?.isModerator) && (
-                    <button 
-                        className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
-                        onClick={handleDelete}
-                    >
-                        Delete
-                    </button>
-                )}
-                {userData?.isModerator && !commentObj.is_deleted && (
-                    <button 
-                        className="block text-left px-4 py-2 text-sm text-cyan-600 dark:text-cyan-500 hover:bg-foreground-hover w-full" 
-                        onClick={handlePin}
-                    >
-                        Pin
-                    </button>
-                )}
-                {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
-                    <button 
-                        className="block text-left px-4 py-2 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover w-full" 
-                        onClick={handleUnbanPopup}
-                    >
-                        Unban
-                    </button>
-                )}
-                {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
-                    <button 
-                        className="block text-left px-4 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover w-full" 
-                        onClick={handleBanPopup}
-                    >
-                        Ban
-                    </button>
-                )}
-            </motion.div>,
-            document.body
+                    {!commentObj.is_deleted && userData && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-popover-foreground hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={() => openReportModal(commentObj)}
+                            role="menuitem"
+                        >
+                            <RiFlagLine size={16} className="text-text-secondary" />
+                            <span>Report</span>
+                        </button>
+                    )}
+                    {!commentObj.is_deleted && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-popover-foreground hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={copyLink}
+                            role="menuitem"
+                        >
+                            <RiShareLine size={16} className="text-text-secondary" />
+                            <span>Share</span>
+                        </button>
+                    )}
+                    {
+                        !commentObj.is_deleted &&
+                        userData &&
+                        commentObj.commenter_id === userData.userId &&
+                        !userData.isBanned &&
+                        (!isCommentSectionLocked || (isCommentSectionLocked && userData.isModerator)) && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-popover-foreground hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={handleEdit}
+                            role="menuitem"
+                        >
+                            <RiPencilLine size={16} className="text-text-secondary" />
+                            <span>Edit</span>
+                        </button>
+                    )}
+                    {!commentObj.is_deleted && ((userData && commentObj.commenter_id === userData.userId && !userData?.isBanned) || userData?.isModerator) && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={handleDelete}
+                            role="menuitem"
+                        >
+                            <RiDeleteBinLine size={16} /> {/* Icon will inherit text color */}
+                            <span>Delete</span>
+                        </button>
+                    )}
+                    {userData?.isModerator && !commentObj.is_deleted && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-cyan-600 dark:text-cyan-500 hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={handlePin}
+                            role="menuitem"
+                        >
+                            <RiPushpinLine size={16} /> {/* Icon will inherit text color */}
+                            <span>Pin</span>
+                        </button>
+                    )}
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={handleUnbanPopup}
+                            role="menuitem"
+                        >
+                            <RiUserFollowLine size={16} /> {/* Icon will inherit text color */}
+                            <span>Unban</span>
+                        </button>
+                    )}
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
+                        <button 
+                            className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover rounded transition-colors" 
+                            onClick={handleBanPopup}
+                            role="menuitem"
+                        >
+                            <RiUserForbidLine size={16} /> {/* Icon will inherit text color */}
+                            <span>Ban</span>
+                        </button>
+                    )}
+                </motion.div>,
+                document.body
             )}
 
             {showUnbanPopup && (
