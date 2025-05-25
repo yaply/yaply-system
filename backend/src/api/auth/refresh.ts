@@ -1,10 +1,12 @@
 import jwt from 'jsonwebtoken';
 import { Request, Response, Router } from 'express';
 import { generateAccessToken, verifyRefreshToken } from './token';
+import { PrismaClient } from '@prisma/client';
 
 const router = Router();
+const prisma = new PrismaClient();
 
-router.post('/', (req: Request, res: Response) => {
+router.post('/', async (req: Request, res: Response) => {
   const token = req.cookies?.refresh_token;
 
   if (!token) {
@@ -14,6 +16,22 @@ router.post('/', (req: Request, res: Response) => {
 
   try {
     const payload = verifyRefreshToken(token) as { userId: string, userName: string, userDisplayName: string, userPfp: string };
+
+    // Fetch updated user details from the database
+    const user = await prisma.users.findUnique({
+      where: { user_id: payload.userId },
+      select: { user_name: true, user_display_name: true, user_pfp: true }
+    });
+
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    // Update the payload with the latest user details
+    payload.userName = user.user_name;
+    payload.userDisplayName = user.user_display_name || "";
+    payload.userPfp = user.user_pfp || "";
+
     const newAccessToken = generateAccessToken(payload.userId, payload.userName, payload.userDisplayName, payload.userPfp);
 
     res.cookie('access_token', newAccessToken, {
