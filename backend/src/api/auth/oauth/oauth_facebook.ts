@@ -122,6 +122,12 @@ router.get('/callback', async (req, res) => {
         },
       });
 
+      // updated on user oauth_provider set it to facebook
+      await prisma.users.update({
+        where: { user_id: user.user_id },
+        data: { oauth_provider: 'facebook' }
+      });
+
       res.redirect(`${redirectUrl}/auth/success?message=account-linked`);
       return;
     }
