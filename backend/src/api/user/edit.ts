@@ -12,7 +12,8 @@ const prisma = new PrismaClient();
 const router = Router();
 
 router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
-    const { password, displayName, bio } = req.body;
+    console.log(req.body);
+    const { password, currentPassword, displayName, bio } = req.body;
     const attachment = req.file;
 
     // Verify display name
@@ -20,6 +21,33 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     if (displayName && !displayNameRegex.test(displayName)) {
         res.status(400).json({ message: 'Invalid display name format.', status: 'error' });
         return;
+    }
+
+
+    // Verify current password (if provided)
+    console.log("Current password:", currentPassword);
+    if (currentPassword) {
+        const user = await prisma.users.findUnique({
+            where: { user_id: req.user?.userId },
+            select: { user_password: true }
+        });
+
+        console.log("User password:", user?.user_password);
+        const hashed_password = await bcrypt.hash(password, 12);
+        console.log("Hashed password:", hashed_password);
+        console.log("Req.user.userId", req.user?.userId);
+
+        if (user && user.user_password) {
+            const isPasswordCorrect = await bcrypt.compare(hashed_password, user?.user_password);
+
+            if (isPasswordCorrect) {
+                res.status(400).json({ message: 'Current password is incorrect.', status: 'error' });
+                return;
+            }
+        } else {
+            res.status(400).json({ message: 'Current password is incorrect.', status: 'error' });
+            return;
+        }
     }
 
     // Verify password
@@ -72,6 +100,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         if (password) {
             // Hash the password
             const hashedPassword = await bcrypt.hash(password, 12);
+            console.log("Hashed password:", hashedPassword);
             updateData.user_password = hashedPassword;
         }
 

@@ -51,7 +51,7 @@ router.get('/callback', async (req, res) => {
   const { code } = req.query;
 
   const stateParam = req.query.state;
-  let stateData: { from?: string } = {};
+  let stateData: { from?: string, link_account?: string } = {};
 
   if (stateParam && typeof stateParam === 'string') {
     try {
@@ -107,6 +107,30 @@ router.get('/callback', async (req, res) => {
       where: { external_id: id },
       include: { user: true }
     });
+
+    if (existingOAuth && stateData.link_account) {
+      // Link account to existing user
+      const user = await prisma.users.findUnique({
+        where: { user_email: stateData.link_account }
+      });
+
+      if (!user) {
+        res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);
+        return;
+      }
+
+      await prisma.oAuth.create({
+        data: {
+          provider: "discord",
+          user_id: user.user_id,
+          external_id: id,
+          email,
+        },
+      });
+
+      res.redirect(`${redirectUrl}/auth/success?message=account-linked`);
+      return;
+    }
 
     if (existingOAuth) {
       // User already registered, just issue JWT
