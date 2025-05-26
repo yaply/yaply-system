@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from "rehype-raw";
 import { Element } from 'hast'; 
+import { sanitizeComment } from '../hooks/useSanitizeComment';
 
 interface MarkdownRendererProps {
   content: string;
@@ -18,6 +19,10 @@ const preprocessInlineSpoilers = (markdown: string): string => {
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) => {
   const processedContent = preprocessInlineSpoilers(content);
+
+  const sanitized = sanitizeComment(
+    processedContent.replace(/\/u\//g, `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/`)
+  ); 
 
   return (
       <div className="markdown-content text-text-primary/80  mb-3 whitespace-pre-wrap break-words text-sm sm:text-base overflow-x-auto max-w-full">
@@ -73,7 +78,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
           }
         }}
       >
-        {processedContent}
+        {sanitized}
       </ReactMarkdown>
     </div>
   );
