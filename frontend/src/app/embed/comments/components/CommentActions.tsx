@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Comment, UserData } from '../types';
+import { sanitizeComment } from "../hooks/useSanitizeComment";
 
 import { Bounce, toast } from 'react-toastify';
 import { 
@@ -818,7 +819,10 @@ const openReportModal = (commentToReport: Comment) => {
                                 </div>
                             </div>
                             {reportModalState.targetComment.content && (
-                                <p className="text-sm text-text-primary mb-1 whitespace-pre-wrap break-words max-h-24 overflow-y-auto">{reportModalState.targetComment.content}</p>
+                                <p
+                                    className="text-sm text-text-primary mb-1 whitespace-pre-wrap break-words max-h-24 overflow-y-auto"
+                                    dangerouslySetInnerHTML={{ __html: sanitizeComment(reportModalState.targetComment.content.replace("/u/", `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/`)) }}
+                                />
                             )}
                             {reportModalState.targetComment.attachment && (
                                 <img
