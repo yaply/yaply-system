@@ -33,6 +33,9 @@ router.get('/', (req, res) => {
     }
   }
 
+  console.log("signing in with google");
+  console.log("state", state);
+
   const redirectUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' + qs.stringify({
     client_id: GOOGLE_CLIENT_ID,
     redirect_uri: GOOGLE_REDIRECT_URI,
@@ -60,6 +63,8 @@ router.get('/callback', async (req, res) => {
       console.error('Failed to parse state param:', err);
     }
   }
+
+  console.log("callback on google, state data below");
 
   console.log(stateData);
 
@@ -108,7 +113,10 @@ router.get('/callback', async (req, res) => {
       include: { user: true }
     });
 
-    if (existingOAuth && stateData.link_account) {
+    console.log("existing oauth", existingOAuth);
+
+    if (!existingOAuth && stateData.link_account) {
+      console.log("linking account to existing user");
       // Link account to existing user
       const user = await prisma.users.findUnique({
         where: { user_email: stateData.link_account }
@@ -128,6 +136,7 @@ router.get('/callback', async (req, res) => {
         },
       });
 
+      console.log("linked successfully");
       res.redirect(`${redirectUrl}/auth/success?message=account-linked`);
       return;
     }
