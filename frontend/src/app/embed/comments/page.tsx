@@ -822,128 +822,149 @@ useEffect(() => {
   }
 
 
-  const insertFormat = (format: string, parentId: number | null = null, fileInputRef?: React.RefObject<HTMLInputElement | null>, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>) => {
-    if (format === "mention" && textAreaRef) {
-      // Add @ to the end of the text area (or wherever the current cursor is)
-      const start = textAreaRef.current?.selectionStart || 0;
-      const end = textAreaRef.current?.selectionEnd || 0;
-      const text = textAreaRef.current?.value || "";
+  const insertFormat = (
+    formatOrMarkdown: string,
+    parentId: number | null = null,
+    customFileInputRef?: React.RefObject<HTMLInputElement | null>,
+    customTextAreaRef?: React.RefObject<HTMLTextAreaElement | null>,
+    isRawMarkdown: boolean = false // New parameter
+  ) => {
+    // Use the refs passed from the specific component (CommentInput or ReplyForm)
+    // These refs are passed through FormattingToolbar
+    const currentFileInputRef = customFileInputRef;
+    const currentTextAreaRef = customTextAreaRef;
 
-      const newText = text.substring(0, start) + "@" + text.substring(end);
+    if (!currentTextAreaRef?.current) {
+      console.warn("Text area ref not found for insertFormat. Ensure it's passed correctly from the calling component.");
+      return;
+    }
+    const textArea = currentTextAreaRef.current;
+    const start = textArea.selectionStart;
+    const end = textArea.selectionEnd;
+    const selectedText = textArea.value.substring(start, end);
+    let prefix = "";
+    let suffix = "";
+    let replacement = ""; // Renamed from finalTextToInsert for clarity before switch
 
-      // Update the textarea value
-      if (textAreaRef.current) {
-        textAreaRef.current.value = newText;
-
-        // Trigger input event to ensure React components update
-        const event = new Event("input", { bubbles: true });
-        textAreaRef.current.dispatchEvent(event);
-
-        // Set cursor position after the inserted @
-        const newPosition = start + 1;
-        textAreaRef.current.focus();
-        textAreaRef.current.setSelectionRange(newPosition, newPosition);
+    if (isRawMarkdown) { // If raw markdown is provided
+      replacement = formatOrMarkdown;
+    } else {
+      switch (formatOrMarkdown) {
+        case "bold":
+          prefix = "**";
+          suffix = "**";
+          break;
+        case "italic":
+          prefix = "_";
+          suffix = "_";
+          break;
+        case "underline":
+          prefix = "++";
+          suffix = "++";
+          break;
+        case "strikethrough":
+          prefix = "~~";
+          suffix = "~~";
+          break;
+        case "code":
+          if (selectedText.includes("\n")) { // Block code
+            prefix = "```\n";
+            suffix = "\n```";
+          } else { // Inline code
+            prefix = "`";
+            suffix = "`";
+          }
+          break;
+        case "quote": // Assuming 'quote' is for blockquote
+          prefix = "> ";
+          suffix = "";
+          // If selected text spans multiple lines, prefix each line
+          if (selectedText.includes("\n")) {
+            replacement = selectedText.split("\n").map(line => prefix + line).join("\n");
+          } else {
+            // For single line, we'll use prefix and selectedText later
+          }
+          break;
+        case "ul":
+          prefix = "- ";
+          suffix = "";
+          if (selectedText.includes("\n")) {
+            replacement = selectedText.split("\n").map(line => prefix + line).join("\n");
+          }
+          break;
+        case "ol":
+          // For OL, prefixing each line with "1. " might not be ideal if the user selects existing numbers.
+          // A more robust solution would parse and re-number, or simply add "1. " to the first line.
+          // For simplicity here, we'll apply to each line if multi-line.
+          prefix = "1. ";
+          suffix = "";
+          if (selectedText.includes("\n")) {
+            replacement = selectedText.split("\n").map((line, index) => `${index + 1}. ${line}`).join("\n");
+          }
+          break;
+        case "spoiler":
+          prefix = "||";
+          suffix = "||";
+          break;
+        // Cases for "image", "gif", "mention" are handled by FormattingToolbar directly
+        // or need specific logic here if they manipulate text.
+        // For now, assuming they don't fall into this text manipulation.
+        default:
+          console.warn("Unknown format type for text manipulation:", formatOrMarkdown);
+          // If it's an action like 'image' that doesn't manipulate text here, just return.
+          // The FormattingToolbar should handle those actions (e.g., opening file dialog).
+          if (["image", "gif", "mention"].includes(formatOrMarkdown)) {
+            return;
+          }
+          return; // Or handle as an error
       }
     }
 
-    if (format === "image" && fileInputRef) {
-      fileInputRef.current?.click()
-    } // for images
-
-    if (format === "gif") {
-      setSelectedImage(null);
-      setIsGifPickerOpen(true);
-      fetchGifs(""); // Load trending GIFs initially  
+    let finalTextToInsert;
+    if (replacement) { // If replacement was determined by a special case (blockquote, lists, raw markdown)
+      finalTextToInsert = replacement;
+    } else { // Standard prefix/suffix application
+      finalTextToInsert = prefix + selectedText + suffix;
     }
 
-    // Find the correct state and setter based on parentId
-    let textValue = parentId !== null ? replyText : "";
-    let setTextValue = parentId !== null ? setReplyText : null;
-
-    // Get the textarea element to access selection
-    let textarea: HTMLTextAreaElement | null = null;
-
-    if (parentId !== null) {
-      textarea =
-        document.querySelector(`textarea[data-reply-id="${parentId}"]`) ||
-        (document.querySelector(
-          `#replyTextarea-${parentId}`
-        ) as HTMLTextAreaElement);
-    } else {
-      textarea = document.querySelector("#mainTextarea") as HTMLTextAreaElement;
-    }
-
-    // If no textarea found, log warning and return
-    if (!textarea) {
-      console.warn(
-        "Textarea not found for",
-        parentId ? `reply ${parentId}` : "main comment"
-      );
-      return;
-    }
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    // Use the current value from the DOM element
-    const text = textarea.value;
-
-    let prefix = "";
-    let suffix = "";
-
-    switch (format) {
-      case "bold":
-        prefix = "**";
-        suffix = "**";
-        break;
-      case "italic":
-        prefix = "_";
-        suffix = "_";
-        break;
-      case "underline":
-        prefix = "__";
-        suffix = "__";
-        break;
-      case "strikethrough":
-        prefix = "~~";
-        suffix = "~~";
-        break;
-      case "code":
-        prefix = "`";
-        suffix = "`";
-        break;
-      case "quote":
-        prefix = "> ";
-        break;
-      case "spoiler":
-        prefix = "||";
-        suffix = "||";
-        break;
-    }
 
     const newText =
-      text.substring(0, start) +
-      prefix +
-      text.substring(start, end) +
-      suffix +
-      text.substring(end);
+      textArea.value.substring(0, start) +
+      finalTextToInsert +
+      textArea.value.substring(end);
 
-    // For replies, update the React state
-    if (parentId !== null && setTextValue) {
-      setTextValue(newText);
+    // Update the correct state
+    // The `CommentInput` component should manage its own state for `commentText`.
+    // `insertFormat` should ideally not directly call `setCommentText`.
+    // Instead, `CommentInput` should pass a callback that updates its state.
+    // However, to fix the immediate error and assuming `setCommentText` is for the main input:
+    if (parentId) {
+      // For replies, the textarea value is updated directly.
+      // The respective ReplyForm should manage its own state and update it.
+      // This direct manipulation is okay if the ReplyForm's textarea is uncontrolled
+      // or if you manually trigger an update to its controlled state.
+      textArea.value = newText;
+      const event = new Event('input', { bubbles: true });
+      textArea.dispatchEvent(event); // Helps if it's a controlled component listening to 'onInput' or 'onChange'
     } else {
-      // For main comment, rely on the component's internal state management
-      textarea.value = newText;
-      // Trigger input event to ensure React components update
-      const event = new Event("input", { bubbles: true });
-      textarea.dispatchEvent(event);
+      // For the main comment input:
+      // CommentInput.tsx should be a controlled component.
+      // By setting textArea.value and dispatching an 'input' event,
+      // CommentInput's onChange handler will be triggered, updating its internal state.
+      textArea.value = newText;
+      const event = new Event('input', { bubbles: true });
+      textArea.dispatchEvent(event);
     }
 
-    // Set cursor position after React has updated the DOM
-    setTimeout(() => {
-      const newPosition = start + prefix.length + (end - start) + suffix.length;
-      textarea.focus();
-      textarea.setSelectionRange(newPosition, newPosition);
-    }, 0);
+    textArea.focus();
+    // Adjust cursor position
+    if (isRawMarkdown || replacement) { // For raw markdown or when replacement string was used
+        textArea.setSelectionRange(start + finalTextToInsert.length, start + finalTextToInsert.length);
+    } else if (selectedText) { // Text was selected and wrapped
+        textArea.setSelectionRange(start + prefix.length, start + prefix.length + selectedText.length);
+    } else { // No text selected, just inserted prefix/suffix, cursor in middle
+        textArea.setSelectionRange(start + prefix.length, start + prefix.length);
+    }
   };
 
   return (

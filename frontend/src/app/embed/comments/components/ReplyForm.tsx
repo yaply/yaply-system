@@ -9,13 +9,21 @@ interface ReplyFormProps {
     commentId: number;
     onSubmit: (text: string) => void;
     onCancel: () => void;
-    insertFormat: (format: string, parentId?: number | null) => void;
+    // This is the function provided by Comment.tsx, which is correctly wired
+    // to call page.tsx's insertFormat with the right context (commentId and refs).
+    insertFormat: (
+        formatOrMarkdown: string,
+        parentIdFromToolbar?: number | null, // Will be commentId, passed by FormattingToolbar
+        fileInputRefFromToolbar?: React.RefObject<HTMLInputElement | null>, // ReplyForm's fileInputRef
+        textAreaRefFromToolbar?: React.RefObject<HTMLTextAreaElement | null>, // ReplyForm's textAreaRef
+        isRawMarkdown?: boolean
+    ) => void;
     userData: UserData | null;
     mentionableUsers: string[];
     setMentionableUsers: (users: string[]) => void;
 }
 
-export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userData, mentionableUsers, setMentionableUsers }: ReplyFormProps) => {
+export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propInsertFormat, userData, mentionableUsers, setMentionableUsers }: ReplyFormProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
@@ -35,6 +43,65 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
     const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
+
+    const handleToolbarAction = (
+        formatOrMarkdown: string,
+        // These arguments are passed by FormattingToolbar:
+        toolbarParentId: number | null, // This will be commentId
+        toolbarFileInputRef: React.RefObject<HTMLInputElement | null>, // This will be ReplyForm's fileInputRef
+        toolbarTextAreaRef: React.RefObject<HTMLTextAreaElement | null>, // This will be ReplyForm's textareaRef
+        isRawMarkdownParam: boolean = false
+    ) => {
+        if (formatOrMarkdown === "image") {
+            // Use ReplyForm's fileInputRef directly
+            if (fileInputRef.current) {
+                fileInputRef.current.click();
+            }
+            return;
+        }
+
+        if (formatOrMarkdown === "gif") {
+            setSelectedImage(null); // Clear image if GIF is selected
+            setIsGifPickerOpen(true);
+            fetchGifs(""); // Load trending GIFs initially
+            return;
+        }
+
+        if (formatOrMarkdown === "mention") {
+            if (!textareaRef.current) return;
+            const textarea = textareaRef.current;
+            const start = textarea.selectionStart || 0;
+            const currentText = replyText; // Use state variable
+
+            // Insert "@" at the current cursor position
+            const newText = currentText.substring(0, start) + "@" + currentText.substring(start);
+            setReplyText(newText);
+
+            // Set cursor position after "@" and trigger mention list
+            setTimeout(() => {
+                if (textareaRef.current) {
+                    const newPosition = start + 1;
+                    textareaRef.current.focus();
+                    textareaRef.current.setSelectionRange(newPosition, newPosition);
+                    setForceMentionList(true); // To trigger mention list immediately
+                }
+            }, 0);
+            return;
+        }
+
+        // For all other standard formatting commands (bold, italic, links, etc.)
+        // call the insertFormat prop passed from Comment.tsx.
+        // This prop is already correctly configured to call page.tsx's insertFormat
+        // with the correct parentId (commentId) and the refs (toolbarTextAreaRef, toolbarFileInputRef).
+        propInsertFormat(
+            formatOrMarkdown,
+            toolbarParentId,    // This is commentId
+            toolbarFileInputRef,// This is ReplyForm's fileInputRef
+            toolbarTextAreaRef, // This is ReplyForm's textareaRef
+            isRawMarkdownParam
+        );
+    };
+
     useEffect(() => {
         const handleMentionList = () => {
             if (!textareaRef.current) return;
@@ -235,105 +302,151 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat, userDat
     }, [popupClosed]);
 
     // Add a custom format handler that updates the React state
-    const handleFormat = (format: string) => {
-        if (format === "image" && fileInputRef) {
-            fileInputRef.current?.click()
-          }
+    const handleFormat = (
+        formatOrMarkdown: string, // First argument from FormattingToolbar
+        // The following arguments are also passed by FormattingToolbar positionally.
+        // We might not use all of them if relying on scoped refs/state,
+        // but the signature needs to accept them so `isRawMarkdownParam` is correctly received.
+        _parentIdFromToolbar?: number | null,
+        _fileInputRefFromToolbar?: React.RefObject<HTMLInputElement | null>,
+        _textAreaRefFromToolbar?: React.RefObject<HTMLTextAreaElement | null>,
+        isRawMarkdownParam: boolean = false // Fifth argument from FormattingToolbar
+    ) => {
+        if (formatOrMarkdown === "image" && fileInputRef.current) {
+            fileInputRef.current.click();
+            return; 
+        }
 
-          if (format === "gif") {
+        if (formatOrMarkdown === "gif") {
             setSelectedImage(null);
             setIsGifPickerOpen(true);
-            fetchGifs(""); // Load trending GIFs initially  
-          }
-      
+            fetchGifs(""); 
+            return; 
+        }
 
         if (!textareaRef.current) return;
         
-        const textarea = textareaRef.current;
+        const textarea = textareaRef.current; // Using scoped ref
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
-        const text = replyText;
+        const currentTextValue = replyText; // Using state value
+        const selectedText = currentTextValue.substring(start, end);
 
-        if (format === "mention" && textareaRef) {
-            console.log("Mention format triggered");
-            // Add @ to the end of the text area (or wherever the current cursor is)
-            const start = textareaRef.current.selectionStart || 0;
-            const end = textarea.selectionEnd || 0;
-            const text = replyText;
-      
-            const newText = text.substring(0, start) + "@" + text.substring(end);
-      
-            // Update the textarea value
-            if (textarea) {
-      
-              // Trigger input event to ensure React components update
-              const event = new Event("input", { bubbles: true });
-              textarea.dispatchEvent(event);
-      
-              // Update the replyText state and set cursor position after React updates the DOM
-              const newPosition = start + 1;
-              console.log("New position:", newPosition);
-              setReplyText(newText);
-              textareaRef.current.focus();
-              setTimeout(() => {
-                  if (textareaRef.current) {
-                      textareaRef.current.focus();
-                      textareaRef.current.setSelectionRange(newPosition, newPosition);
-                      setForceMentionList(true);
-                  }
-              }, 0);
-            }
-          }
+        if (formatOrMarkdown === "mention") { 
+            const newText = currentTextValue.substring(0, start) + "@" + currentTextValue.substring(start);
+            setReplyText(newText);
+            
+            setTimeout(() => {
+                if (textareaRef.current) {
+                    const newPosition = start + 1;
+                    textareaRef.current.focus();
+                    textareaRef.current.setSelectionRange(newPosition, newPosition);
+                    setForceMentionList(true);
+                }
+            }, 0);
+            return; 
+        }
         
         let prefix = '';
         let suffix = '';
+        let replacement = ""; // Used for multi-line replacements or special formats
+
+        if (isRawMarkdownParam) { // If raw markdown is provided (e.g., for links)
+            replacement = formatOrMarkdown;
+        } else {
+            switch(formatOrMarkdown) {
+                case 'bold':
+                    prefix = '**';
+                    suffix = '**';
+                    break;
+                case 'italic':
+                    prefix = '_';
+                    suffix = '_';
+                    break;
+                case 'underline': // Matches page.tsx
+                    prefix = '++';
+                    suffix = '++';
+                    break;
+                case 'strikethrough':
+                    prefix = '~~';
+                    suffix = '~~';
+                    break;
+                case 'code':
+                    if (selectedText.includes("\n")) { // Block code
+                        prefix = "```\n";
+                        suffix = "\n```";
+                    } else { // Inline code
+                        prefix = "`";
+                        suffix = "`";
+                    }
+                    break;
+                case 'quote': 
+                    prefix = "> ";
+                    suffix = ""; // Suffix is empty for quote
+                    if (selectedText.includes("\n")) {
+                        replacement = selectedText.split("\n").map(line => prefix + line).join("\n");
+                    }
+                    // For single line, prefix + selectedText + suffix will be used by finalTextToInsert logic
+                    break;
+                case 'ul': // Unordered list
+                    prefix = "- ";
+                    suffix = "";
+                    if (selectedText.includes("\n")) {
+                        replacement = selectedText.split("\n").map(line => prefix + line).join("\n");
+                    }
+                    // For single line or no selection, prefix + selectedText + suffix handles it
+                    break;
+                case 'ol': // Ordered list
+                    prefix = "1. "; 
+                    suffix = "";
+                    if (selectedText.includes("\n")) {
+                        replacement = selectedText.split("\n").map((line, index) => `${index + 1}. ${line}`).join("\n");
+                    }
+                    // For single line or no selection, prefix + selectedText + suffix handles it
+                    break;
+                case 'spoiler':
+                    prefix = '||';
+                    suffix = '||';
+                    break;
+                default:
+                    console.warn("Unknown format type in ReplyForm handleFormat:", formatOrMarkdown);
+                    return; 
+            }
+        }
         
-        switch(format) {
-            case 'bold':
-                prefix = '**';
-                suffix = '**';
-                break;
-            case 'italic':
-                prefix = '_';
-                suffix = '_';
-                break;
-            case 'underline':
-                prefix = '__';
-                suffix = '__';
-                break;
-            case 'strikethrough':
-                prefix = '~~';
-                suffix = '~~';
-                break;
-            case 'code':
-                prefix = '`';
-                suffix = '`';
-                break;
-            case 'quote':
-                prefix = '> ';
-                break;
-            case 'spoiler':
-                prefix = '||';
-                suffix = '||';
-                break;
+        let finalTextToInsert;
+        if (replacement) { // If replacement was determined by a special case (raw markdown, multi-line quote/list)
+          finalTextToInsert = replacement;
+        } else { // Standard prefix/suffix application
+          finalTextToInsert = prefix + selectedText + suffix;
         }
         
         const newText = 
-            text.substring(0, start) + 
-            prefix + 
-            text.substring(start, end) + 
-            suffix + 
-            text.substring(end);
+            currentTextValue.substring(0, start) + 
+            finalTextToInsert + 
+            currentTextValue.substring(end);
         
-        // Update React state
         setReplyText(newText);
         
-        // Set cursor position after React has updated the DOM
         setTimeout(() => {
-            if (textarea) {
-                const newPosition = start + prefix.length + (end - start) + suffix.length;
-                textarea.focus();
-                textarea.setSelectionRange(newPosition, newPosition);
+            if (textareaRef.current) {
+                textareaRef.current.focus();
+                let newCursorPositionStart;
+                let newCursorPositionEnd;
+
+                // This cursor logic already handles the 'replacement' case,
+                // which now includes raw markdown.
+                if (replacement) { 
+                    newCursorPositionStart = start + finalTextToInsert.length;
+                    newCursorPositionEnd = newCursorPositionStart;
+                } else if (selectedText) { 
+                    newCursorPositionStart = start + prefix.length;
+                    newCursorPositionEnd = start + prefix.length + selectedText.length;
+                } else { 
+                    newCursorPositionStart = start + prefix.length;
+                    newCursorPositionEnd = newCursorPositionStart;
+                }
+                textareaRef.current.setSelectionRange(newCursorPositionStart, newCursorPositionEnd);
             }
         }, 0);
     };

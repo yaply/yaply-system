@@ -28,7 +28,8 @@ export function sanitizeComment(rawHtml: string): string {
       "br", // Line breaks
       "span", // Often used by Markdown processors or for styling
       "div",  // Sometimes used for structure
-      "inline-spoiler" // Your custom tag
+      "inline-spoiler",
+      "custom-underline" // Your custom tag
     ],
     ALLOWED_ATTR: [
       "href", 
