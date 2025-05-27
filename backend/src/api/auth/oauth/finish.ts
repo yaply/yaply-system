@@ -81,7 +81,7 @@ router.post('/', async (req, res) => {
         user_pfp: picture,
         user_password: hashedPassword,
         oauth_provider: provider,
-        user_bio: null,
+        user_bio: "I am a very cool person.",
         user_comments: 0,
       },
     });

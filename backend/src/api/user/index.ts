@@ -5,6 +5,7 @@ import infoRouter from './info';
 import editRouter from './edit';
 import bioRouter from './bio';
 import accountPageRouter from './account_page';
+import deleteRouter from './delete';
 
 const router = express.Router();
 
@@ -14,5 +15,6 @@ router.use('/info', infoRouter);
 router.use('/edit', editRouter);
 router.use('/bio', bioRouter);
 router.use('/account_page', accountPageRouter);
+router.use('/delete', deleteRouter);
 
 export default router;

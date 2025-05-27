@@ -69,7 +69,7 @@ router.post('/', async (req: Request, res: Response) => {
         user_name: username,
         user_display_name: displayName || username,
         user_password: hashedPassword,
-        user_bio: null,
+        user_bio: "I am a very cool person.",
         user_comments: 0,
         user_pfp: null,
       }

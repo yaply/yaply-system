@@ -535,12 +535,12 @@ export const Reply = ({
               <div className="pl-9 sm:pl-12">
               {/* Reply Text */}
               {reply.content ? (
-                        <MarkdownRenderer content={reply.content} />
-                        ) : (
-                        <div className="text-red-400 italic pb-2">
-                          This comment has been deleted.
-                        </div>
-                        )}
+                <MarkdownRenderer content={reply.content} />
+              ) : reply.is_deleted === true && !reply.attachment ? (
+                <div className="text-red-400 italic pb-2">
+                  This comment has been deleted.
+                </div>
+              ) : null}
               {/* Render the image if it exists */}
               {reply.attachment && (
             <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">

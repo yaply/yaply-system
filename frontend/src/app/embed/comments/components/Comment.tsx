@@ -1219,7 +1219,7 @@ export const Comment = ({
                       <div className="pl-10 sm:pl-13"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
                       {comment.content ? (
                           <MarkdownRenderer content={comment.content} />
-                        ) : comment.is_deleted && comment.is_deleted === true ? (
+                        ) : comment.is_deleted && comment.is_deleted === true && !comment.attachment ? (
                           <div className="text-red-400 italic pb-2">
                             This comment has been deleted.
                           </div>
