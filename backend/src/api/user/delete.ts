@@ -77,8 +77,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 status: 'error'
             });
         }
-        res.status(200).json({
-        })
     } catch (err) {
         console.error('[ERROR]', err);
         res.status(500).json({ message: 'Internal server error.', status: 'error' })
