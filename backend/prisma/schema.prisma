@@ -100,6 +100,8 @@ model Comment {
   reply_count              Int       @default(0)
 
   pinned_in_section CommentSection? @relation("PinnedComment")
+
+  message_in_notifications Notification[] @relation("CommentForNotification")
 }
 
 model Reports {
@@ -163,6 +165,30 @@ model Users {
   moderatedWebsites Website[] @relation("WebsiteModerators") // This line completes the many-to-many
   bans          WebsiteBan[]   @relation("UserBans")       // bans this user has received
   issued_bans   WebsiteBan[]   @relation("IssuedBans")     // bans this user has issued
+  user_notifications  Notification[]  @relation("UserNotifications")
+  notification_sources Notification[] @relation("NotificationSourceUser")
+}
+
+enum NotificationTypes {
+  mentioned
+  replied
+}
+
+model Notification {
+  id            Int       @id @default(autoincrement())
+  user_id       String
+  user          Users     @relation("UserNotifications", fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  source_user_id String
+  source_user    Users     @relation("NotificationSourceUser", fields: [source_user_id], references: [user_id], onDelete: Cascade)
+
+  comment_id     Int
+  comment        Comment   @relation("CommentForNotification", fields: [comment_id], references: [id], onDelete: Cascade)
+
+  type           NotificationTypes
+
+  created_at     BigInt    @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  read           Boolean   @default(false)
 }
 
 enum Provider {

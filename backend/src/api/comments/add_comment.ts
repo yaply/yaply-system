@@ -273,6 +273,75 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         },
     });
 
+
+    // Handle notifications sending
+    // for user whos being replied to
+    if (replying_to) {
+        // Check if the replying_to user exists
+        const replyingToUser = await prisma.users.findUnique({
+            where: { user_id: replying_to },
+        });
+
+        if (replyingToUser && replyingToUser.user_id !== req.user.userId) {
+            // Create a notification for the user being replied to
+            await prisma.notification.create({
+                data: {
+                    user_id: replying_to,
+                    source_user_id: req.user.userId,
+                    type: 'replied',
+                    read: false,
+                    comment_id: comment.id,
+                },
+            });
+        }
+    }
+    // for any mentions in the comment
+    if (comment_content) {
+        const mentionRegex = /@(\w+)/g; // Matches @username
+        let match;
+        while ((match = mentionRegex.exec(comment_content)) !== null) {
+            const mentionedUsername = match[1];
+            // Find the user by username
+            const mentionedUser = await prisma.users.findUnique({
+                where: { user_name: mentionedUsername },
+            });
+
+            if (mentionedUser && mentionedUser.user_id !== req.user.userId) { // Don't notify self
+                // Create a notification for the mentioned user
+                await prisma.notification.create({
+                    data: {
+                        user_id: mentionedUser.user_id,
+                        source_user_id: req.user.userId,
+                        type: 'mentioned',
+                        read: false,
+                        comment_id: comment.id,
+                    },
+                });
+
+                // Check if user has more than 250 notifications, and remove oldest if so
+                const notifCount = await prisma.notification.count({
+                    where: { user_id: mentionedUser.user_id },
+                });
+                if (notifCount > 250) {
+                    // Find the oldest notifications exceeding the 250 most recent
+                    const excessNotifs = await prisma.notification.findMany({
+                        where: { user_id: mentionedUser.user_id },
+                        orderBy: { created_at: 'asc' },
+                        skip: 250,
+                        select: { id: true },
+                    });
+                    if (excessNotifs.length > 0) {
+                        await prisma.notification.deleteMany({
+                            where: {
+                                id: { in: excessNotifs.map(n => n.id) },
+                            },
+                        });
+                    }
+                }
+            }
+        }
+    }
+
     res.json({
         message: 'Comment added successfully',
         status: 'success',
