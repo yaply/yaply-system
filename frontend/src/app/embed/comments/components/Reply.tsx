@@ -355,6 +355,7 @@ export const Reply = ({
         <div
           className={`flex items-start gap-2 sm:gap-3 ${
             parentLevel <= 3 ? "pl-6" : (parentLevel <= 10 ? "pl-1.5" : "pl-0")
+          /* parentLevel <= 10 ? `pl-${Math.max(0, 8 - parentLevel)}` : "pl-0" */
           }`}
         >
           {/* --- END CHANGE --- */}
