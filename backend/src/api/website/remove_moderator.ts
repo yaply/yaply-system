@@ -34,6 +34,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
+        // DO NOT ALLOW owner to remove themselves as a moderator
+        if (userName === req.user.userName) {
+            res.status(400).json({ error: 'You cannot remove yourself as a moderator, as you are the website owner.' });
+            return;
+        }
+
         // Find the user by userName
         const user = await prisma.users.findUnique({
             where: { user_name: userName },

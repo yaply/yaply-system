@@ -1,0 +1,75 @@
+import { PrismaClient } from '@prisma/client';
+import { Request, Response, Router } from 'express';
+import authMiddleware from '../../middleware/authMiddleware';
+
+const prisma = new PrismaClient();
+const router = Router();
+
+router.post('/', authMiddleware, async (req: Request, res: Response) => {
+    const { websiteId, userName, moderators } = req.body;
+
+    if (!req.user) {
+        res.status(400).json({ message: 'You must be logged in to add moderators.', status: 'error' });
+        return
+    }
+
+    if (!websiteId || !userName || !moderators) {
+        res.status(400).json({ message: 'websiteId and userName are required fields, but are missing or invalid.', status: 'error' });
+        return;
+    }
+
+    if (typeof moderators !== 'object' || !Array.isArray(moderators)) {
+        res.status(400).json({ message: 'Moderators must be an array.', status: 'error' });
+        return;
+    }
+
+    try {
+        // first check if the req.user.userId is the owner of the website
+        const website = await prisma.website.findUnique({
+            where: { id: websiteId },
+        });
+
+        if (!website) {
+            res.status(404).json({ message: 'Website not found', status: 'error' });
+            return;
+        }
+
+        console.log("owner id:", website.owner_id);
+        console.log("req.user.userId:", req.user?.userId);
+
+        if (website.owner_id !== req.user?.userId) {
+            res.status(403).json({ message: 'You are not authorized to search for moderators.', status: 'error' });
+            return;
+        }
+
+        // Search for users whose user_name matches or contains the provided userName (case-insensitive)
+        // and exclude users whose user_id is in the moderators array
+        const moderatorIds: string[] = (moderators?.map((mod: { user_id?: string }) => mod.user_id).filter((id): id is string => typeof id === 'string')) || [];
+
+        const users = await prisma.users.findMany({
+            where: {
+                user_name: {
+                    contains: userName,
+                    mode: 'insensitive',
+                },
+                user_id: {
+                    notIn: moderatorIds,
+                },
+            },
+            select: {
+                user_id: true,
+                user_name: true,
+                user_display_name: true,
+                user_pfp: true,
+            },
+            take: 3,
+        });
+
+        res.json({ results: users });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'An error occurred while searching for moderators', status: 'error' });
+    }
+});
+
+export default router;

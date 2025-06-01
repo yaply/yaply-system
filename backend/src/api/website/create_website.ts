@@ -7,32 +7,23 @@ const router = Router();
 
 // Endpoint to create a website
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { website_id, owner, url } = req.body as {
+    const { website_id, url } = req.body as {
         website_id: string;
-        owner: string;
         url: string;
     };
-
-    if (req.user?.userId !== owner) {
-        res.status(403).json({
-            message: 'You are not authorized to create a website for this user.',
-            status: 'error'
-        });
-        return;
-    }
 
     if (!website_id) {
         res.status(400).json({ message: 'Website ID is required' });
         return;
     }
 
-    if (!owner) {
-        res.status(400).json({ message: 'Owner ID is required' });
+    if (!url) {
+        res.status(400).json({ message: 'Website URL is required' });
         return;
     }
 
-    if (!url) {
-        res.status(400).json({ message: 'Website URL is required' });
+    if (!req.user) {
+        res.status(400).json({ message: 'You must be logged in to create a website.', status: 'error' });
         return;
     }
 
@@ -92,7 +83,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         const newWebsite = await prisma.website.create({
             data: {
                 id: website_id,
-                owner_id: owner,
+                owner_id: req.user.userId,
                 url: url,
             },
         });
@@ -102,7 +93,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             where: { id: newWebsite.id },
             data: {
                 moderators: {
-                    connect: { user_id: owner },
+                    connect: { user_id: req.user.userId },
                 },
             },
         });
