@@ -25,6 +25,7 @@ interface CommentActionsProps {
     comments: Comment[];
     setPinnedComment: (value: Comment | null) => void;
     isCommentSectionLocked: boolean;
+    mods: string[]
 }
 
 const DATE_MAPPINGS_UNIX_TIMESTAMP = {
@@ -34,7 +35,7 @@ const DATE_MAPPINGS_UNIX_TIMESTAMP = {
     "28 days": 2_419_200
 }
 
-export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment, isCommentSectionLocked }: CommentActionsProps) => {
+export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment, isCommentSectionLocked, mods }: CommentActionsProps) => {
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -342,52 +343,19 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
 
 
     const handleBanUser = async (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: boolean) => {
-    try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/moderator/ban-user`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
-            },
-            body: JSON.stringify({
-                user_id: commentObj.commenter.user_id,
-                ban_type: banType,
-                duration: duration,
-                reason: reason,
-                delete_comments: deleteComments,
-                section_id: commentObj.section_id
-            })
-        });
-
-        if (response.ok) {
-            // Fix: Use the correct setter function pattern
-            setComments((prevComments: Comment[]) => 
-                prevComments.map(comment => 
-                    comment.commenter.user_id === commentObj.commenter.user_id 
-                        ? { ...comment, commenter: { ...comment.commenter, bans: [{ reason, duration, ban_type: banType }] } }
-                        : comment
-                )
-            );
-            setShowBanModal(false);
-            setActiveDropdown(false); // Changed from null to false
-        }
-    } catch (error) {
-        console.error('Error banning user:', error);
-    }
-};
-
-    const handleBan = async () => {
         if (commentObj.is_deleted) {
             return; // Do not allow banning if the comment is deleted
         }
+
+        alert(duration);
 
         const payload = {
             website_id: commentObj.comment_section_id.split("$$$<<<>>>...")[0],
             user_id: userData?.userId,
             banned_user_id: commentObj.commenter?.user_id,
-            ban_reason: banReason ? banReason : "No reason provided.",
-            ban_permanent: banDuration === "Forever" ? true : false,
-            ban_for_time: banDuration && banDuration !== "Forever" ? DATE_MAPPINGS_UNIX_TIMESTAMP[banDuration] : null,
+            ban_reason: reason ? reason : "No reason provided.",
+            ban_permanent: duration === "Forever" ? true : false,
+            ban_for_time: duration && duration !== "Forever" ? DATE_MAPPINGS_UNIX_TIMESTAMP[duration.replace("-", " ") as keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP] : null,
             delete_comments: deleteComments,
         };
 
@@ -449,7 +417,7 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
                 transition: Bounce,
             });
         }
-    }
+    };
 
 /*     const handleReportPopup = () => {
         setActiveDropdown(false);
@@ -637,7 +605,8 @@ const openReportModal = (commentToReport: Comment) => {
                             <span>Pin</span>
                         </button>
                     )}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
+                    {/* Only show Unban and Ban if commenter_id is NOT in mods */}
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
                         <button 
                             className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover rounded transition-colors" 
                             onClick={handleUnbanPopup}
@@ -647,7 +616,7 @@ const openReportModal = (commentToReport: Comment) => {
                             <span>Unban</span>
                         </button>
                     )}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
                         <button 
                             className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover rounded transition-colors" 
                             onClick={() => setShowBanModal(true)} // Changed this line
@@ -726,7 +695,6 @@ const openReportModal = (commentToReport: Comment) => {
                 isOpen={showBanModal}
                 onOpenChange={setShowBanModal}
                 username={commentObj.commenter.user_name || 'Unknown'}
-                email={commentObj.commenter.email} // Add if available
                 onBanUser={handleBanUser}
             />
 

@@ -1363,6 +1363,7 @@ export const Comment = ({
                       comments={comments}
                       setPinnedComment={setPinnedComment}
                       isCommentSectionLocked={isCommentSectionLocked}
+                      mods={mods}
                     />
                     </div>
                   </div>

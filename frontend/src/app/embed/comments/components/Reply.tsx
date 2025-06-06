@@ -739,7 +739,7 @@ export const Reply = ({
                         <span>Reply</span>
                       </button>
                     )}
-                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} />
+                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} mods={mods} />
                 </div>
               </div>
               {replyingTo === reply.id && (
