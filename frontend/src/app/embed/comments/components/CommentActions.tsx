@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Comment, UserData } from '../types';
 import { sanitizeComment } from "../hooks/useSanitizeComment";
-
+import BanUserModal from './BanUserModal';
 import { Bounce, toast } from 'react-toastify';
 import { 
     RiFlagLine, 
@@ -338,11 +338,43 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
         }
     }
 
+    const [showBanModal, setShowBanModal] = useState(false);
 
-    const handleBanPopup = () => {
-        setActiveDropdown(false);
-        setShowBanPopup((prev) => !prev)
+
+    const handleBanUser = async (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: boolean) => {
+    try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/moderator/ban-user`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('token')}`
+            },
+            body: JSON.stringify({
+                user_id: commentObj.commenter.user_id,
+                ban_type: banType,
+                duration: duration,
+                reason: reason,
+                delete_comments: deleteComments,
+                section_id: commentObj.section_id
+            })
+        });
+
+        if (response.ok) {
+            // Fix: Use the correct setter function pattern
+            setComments((prevComments: Comment[]) => 
+                prevComments.map(comment => 
+                    comment.commenter.user_id === commentObj.commenter.user_id 
+                        ? { ...comment, commenter: { ...comment.commenter, bans: [{ reason, duration, ban_type: banType }] } }
+                        : comment
+                )
+            );
+            setShowBanModal(false);
+            setActiveDropdown(false); // Changed from null to false
+        }
+    } catch (error) {
+        console.error('Error banning user:', error);
     }
+};
 
     const handleBan = async () => {
         if (commentObj.is_deleted) {
@@ -618,10 +650,10 @@ const openReportModal = (commentToReport: Comment) => {
                     {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
                         <button 
                             className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover rounded transition-colors" 
-                            onClick={handleBanPopup}
+                            onClick={() => setShowBanModal(true)} // Changed this line
                             role="menuitem"
                         >
-                            <RiUserForbidLine size={16} /> {/* Icon will inherit text color */}
+                            <RiUserForbidLine size={16} />
                             <span>Ban</span>
                         </button>
                     )}
@@ -690,91 +722,13 @@ const openReportModal = (commentToReport: Comment) => {
             </motion.div>
             )}
 
-            {showBanPopup && (
-            <motion.div 
-                className="fixed inset-0 flex items-center justify-center bg-black/60 dark:bg-black/70 z-50 overflow-hidden"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onAnimationStart={() => document.body.style.overflow = 'hidden'}
-                onAnimationComplete={() => document.body.style.overflow = ''}
-            >
-                <div className="bg-foreground rounded-lg shadow-lg border border-border p-6 relative" ref={banPopupRef}> 
-                    <button 
-                        className="absolute top-2 right-2 text-text-secondary/70 hover:text-text-primary"
-                        onClick={() => setShowBanPopup(false)}
-                    >
-                        ✕
-                    </button>
-                    <div className="text-center">
-                    <img 
-                        src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
-                        alt="User Profile" 
-                        className="w-16 h-16 rounded-full mx-auto"
-                    />
-                    <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                    <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
-                    </div>
-                    <div className="mt-4">
-                    <label className="block text-sm font-medium text-text-secondary">
-                        Reason (optional, max 300 characters):
-                    </label>
-                    <textarea
-                        className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                        rows={3}
-                        maxLength={300}
-                        value={banReason || ''}
-                        onChange={(e) => setBanReason(e.target.value)}
-                    />
-                    </div>
-                    <div className="mt-4">
-                    <label className="block text-sm font-medium text-text-secondary">
-                        Ban Duration (required):
-                    </label>
-                    <select
-                        className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                        value={banDuration || '1 day'}
-                        onChange={(e) => setBanDuration(e.target.value as keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null)}
-                    >
-                        <option value="1 day">1 day</option>
-                        <option value="7 days">7 days</option>
-                        <option value="14 days">14 days</option>
-                        <option value="28 days">28 days</option>
-                        <option value="Forever">Forever</option>
-                    </select>
-                    </div>
-                    <div className="mt-4">
-                    <label className="block text-sm font-medium text-text-secondary">
-                        Delete comments (optional):
-                    </label>
-                    <select
-                        className="mt-1 block w-full border-border bg-background text-text-primary rounded-md shadow-sm focus:ring-primary focus:border-primary sm:text-sm"
-                        value={deleteComments || 'Don\'t delete comments'}
-                        onChange={(e) => setDeleteComments(e.target.value as "1 day" | "7 days" | "14 days" | "Don't delete comments" | null)}
-                    >
-                        <option value="Don't delete comments">Don't delete comments</option>
-                        <option value="1 day">1 day</option>
-                        <option value="7 days">7 days</option>
-                        <option value="14 days">14 days</option>
-                    </select>
-                    </div>
-                    <div className="mt-6 flex justify-between">
-                    <button 
-                        className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded"
-                        onClick={handleBan}
-                    >
-                        Ban
-                    </button>
-                    <button 
-                        className="bg-background hover:bg-foreground-hover border border-border text-text-primary px-4 py-2 rounded"
-                        onClick={() => setShowBanPopup(false)}
-                    >
-                        Cancel
-                    </button>
-                    </div>
-                </div>
-            </motion.div>
-            )}
+            <BanUserModal
+                isOpen={showBanModal}
+                onOpenChange={setShowBanModal}
+                username={commentObj.commenter.user_name || 'Unknown'}
+                email={commentObj.commenter.email} // Add if available
+                onBanUser={handleBanUser}
+            />
 
             {reportModalState.isOpen && reportModalState.targetComment && typeof window !== 'undefined' && createPortal(
                 <motion.div
