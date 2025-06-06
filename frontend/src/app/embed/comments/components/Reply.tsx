@@ -180,31 +180,35 @@ export const Reply = ({
   };
 
   const handleMouseEnter = () => {
-    if (isTouchDevice) return;
-    clearHideTimeout();
-    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
-    if (currentRect) {
-      setAvatarRect(currentRect);
+    if (!isTouchDevice && avatarWrapperRef.current) {
+      clearHideTimeout();
+      const rect = avatarWrapperRef.current.getBoundingClientRect();
+      setAvatarRect(rect);
       setIsPopoutVisible(true);
-    } else {
-      console.error('Reply Avatar ref not available on mouse enter');
     }
   };
 
   const handleMouseLeave = () => {
-    if (isTouchDevice) return;
-    startHideTimeout();
+    if (!isTouchDevice) {
+      startHideTimeout();
+    }
   };
 
   // --- Mobile Click/Tap Logic ---
-  const handleClick = () => {
-    if (!isTouchDevice) return;
+  // --- Mobile Click/Tap Logic - Updated for Firefox ---
+  const handleClick = (e: React.MouseEvent) => {
+    // Prevent the click from bubbling up
+    e.stopPropagation();
+    
+    if (!isTouchDevice) {
+      // On desktop, don't handle click - let hover work
+      return;
+    }
+    
     const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
     if (currentRect) {
       setAvatarRect(currentRect);
       setIsPopoutVisible(prev => !prev);
-    } else {
-       console.error('Reply Avatar ref not available on click');
     }
   };
 
@@ -383,11 +387,33 @@ export const Reply = ({
                   ) : null}
             {/* Header */}
             {/* Add relative positioning context for the absolute button */}
-                        {reply.replying_to && (
-              <div className="mb-1.5 text-xs text-text-secondary items-center max-[549px]:flex hidden"> {/* Flex on screens <550px, hidden otherwise */}
-                {/* Optional: You can add a small icon/arrow here if desired for mobile, e.g., 
-                    <span className="mr-1.5 text-gray-400" aria-hidden="true">↳</span> 
-                */}
+            {reply.replying_to && (
+              <div className="mb-2 flex items-center gap-2 p-2 bg-foreground/20 border-l-4 border-text-secondary/40 rounded-r-md">
+                {/* Small avatar */}
+                <div className="w-4 h-4 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
+                  <span className="text-primary font-semibold text-xs">?</span>
+                </div>
+                
+                {/* Name and truncated content */}
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <a 
+                    href={`${landing_page_url}/user/${reply.replying_to.user_name}`} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="text-primary hover:underline font-medium text-xs flex-shrink-0"
+                  >
+                    {reply.replying_to.user_display_name || 'Anonymous'}
+                  </a>
+                  <span className="text-text-secondary/80 text-xs truncate">
+                    This is dummy content that would show the first 30 characters of the original comment...
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Mobile "Replying to" text - BELOW the quoted content */}
+            {reply.replying_to && (
+              <div className="mb-1.5 text-xs text-text-secondary items-center max-[549px]:flex hidden">
                 <span>
                   Replying to <a href={`${landing_page_url}/user/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">@{reply.replying_to.user_display_name || 'Anonymous'}</a>
                 </span>
@@ -404,7 +430,10 @@ export const Reply = ({
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
                 onClick={handleClick}
-                style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
+                style={{ 
+                  cursor: isTouchDevice ? 'pointer' : 'default',
+                  pointerEvents: 'auto'
+                }}
               >
                 {/* Avatar */}
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
@@ -438,17 +467,19 @@ export const Reply = ({
               </div>
               {/* --- END AVATAR WRAPPER --- */}
 
+              {/* --- SHI FOR REPLIES ON TOP --- */}
+
               {/* Name/Timestamp Column */}
               <div className="flex flex-col flex-1 min-w-0">
                 {/* First line: Name and (conditional inline) Replying To */}
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1 relative">
                   <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
                     <span>{reply.commenter?.user_display_name || 'Anonymous'}</span>
                     {mods.includes(reply.commenter?.user_id || '') && reply.commenter?.user_display_name && (
                       <span className="ml-1.5 sm:ml-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
                         <RiShieldStarLine className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                        <span className="hidden sm:inline">Moderator</span> {/* Hide text on very small screens, show on sm and up */}
-                        <span className="sm:hidden">Mod</span> {/* Show "Mod" on very small screens */}
+                        <span className="hidden sm:inline">Moderator</span>
+                        <span className="sm:hidden">Mod</span>
                       </span>
                     )}
                     {reply.commenter?.bans?.length !== undefined && reply.commenter?.bans?.length > 0 && reply.commenter?.user_display_name && (
@@ -461,7 +492,7 @@ export const Reply = ({
 
                   {/* INLINE "REPLYING TO" - VISIBLE ON DESKTOP (>=550px) */}
                   {reply.replying_to && (
-                    <div className="items-center gap-1 min-[550px]:flex hidden"> {/* Flex on screens >=550px, hidden otherwise */}
+                    <div className="items-center gap-1 min-[550px]:flex hidden">
                       <span className="text-text-secondary/80 text-xs sm:text-sm">
                         replying to
                       </span>
@@ -470,6 +501,39 @@ export const Reply = ({
                       </a>
                     </div>
                   )}
+
+                  {/* COLLAPSE BUTTON - MOVED HERE TO THE NAME ROW */}
+                  <button
+                    className="ml-auto text-text-secondary/80 hover:text-gray-600 rounded p-0.5 hover:bg-foreground-hover flex-shrink-0"
+                    onClick={toggleCollapse}
+                    title={isCollapsed ? "Expand" : "Collapse"}
+                  >
+                    {isCollapsed ? (
+                      <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        className="w-4 h-4"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    )}
+                  </button>
                 </div>
 
                 {/* Second line: Timestamp */}
@@ -489,37 +553,7 @@ export const Reply = ({
               </div> {/* End of Name/Timestamp Column */}
 
               {/* Collapse Button - Moved here and positioned absolutely */}
-              <button
-                className="absolute top-1 right-0 text-text-secondary/80 hover:text-gray-600 rounded p-0.5 hover:bg-foreground-hover" // Use absolute positioning
-                onClick={toggleCollapse}
-                title={isCollapsed ? "Expand" : "Collapse"}
-              >
-                {isCollapsed ? (
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                  >
-                    <path
-                      fillRule="evenodd"
-                      d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
-                      clipRule="evenodd"
-                    />
-                  </svg>
-                )}
-              </button>
+              
             </div> {/* End of Header */}
 
             {/* Collapsable area */}

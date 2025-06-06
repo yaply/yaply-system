@@ -436,7 +436,7 @@ useEffect(() => {
                                 maxLength={1000}
                             />
                             {currentMentionList.length > 0 && (
-                                    <div className="absolute bg-foreground border border-border border-border rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                                    <div className="absolute bg-foreground border border-border rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
                                         {currentMentionList.map((user, index) => {
                                             const [displayName, userName, profilePic] = user.split(":::");
                                             return (
