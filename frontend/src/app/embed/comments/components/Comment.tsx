@@ -880,32 +880,32 @@ export const Comment = ({
                     );
                   }
                   // Otherwise return null (don't render)
-                  return null;
-                }}
-                isCollapsed={isReplyCollapsed}
-                toggleCollapse={() => toggleReplyCollapse(reply.id)}
-                parentLevel={parentLevel}
-                onVote={onVote}
-                currentVote={votes[reply.id]}
-                isActive={isReplyActive}
-                isNavigating={navigatingReplies}
-                userData={userData}
-                errorWhenSubmitting={errorWhenSubmitting}
-                editingId={editingId}
-                setEditingId={setEditingId}
-                sectionId={commentSectionId}
-                comments={comments}
-                setComments={setComments}
-                setErrorWhenSubmitting={setErrorWhenSubmitting}
-                setWhichCommentError={setWhichCommentError}
-                whichCommentError={whichCommentError}
-                setPinnedComment={setPinnedComment}
-                mods={mods}
-                mentionableUsers={mentionableUsers}
-                setMentionableUsers={setMentionableUsers}
-                isCommentSectionLocked={isCommentSectionLocked}
-              />
-              {shouldShowContinueThread && (
+                    return null;
+                  }}
+                  isCollapsed={isReplyCollapsed}
+                  toggleCollapse={() => toggleReplyCollapse(reply.id)}
+                  parentLevel={parentLevel}
+                  onVote={onVote}
+                  currentVote={votes[reply.id]}
+                  isActive={isReplyActive}
+                  isNavigating={navigatingReplies}
+                  userData={userData}
+                  errorWhenSubmitting={errorWhenSubmitting}
+                  editingId={editingId}
+                  setEditingId={setEditingId}
+                  sectionId={commentSectionId}
+                  comments={[...comments, ...replies]} // Combine comments and replies arrays
+                  setComments={setComments}
+                  setErrorWhenSubmitting={setErrorWhenSubmitting}
+                  setWhichCommentError={setWhichCommentError}
+                  whichCommentError={whichCommentError}
+                  setPinnedComment={setPinnedComment}
+                  mods={mods}
+                  mentionableUsers={mentionableUsers}
+                  setMentionableUsers={setMentionableUsers}
+                  isCommentSectionLocked={isCommentSectionLocked}
+                  />
+                  {shouldShowContinueThread && (
                 <div className="border-l-2 border-border pl-2 sm:pl-3">
                   <button
                     onClick={() => fetchMoreReplies(reply.id)}

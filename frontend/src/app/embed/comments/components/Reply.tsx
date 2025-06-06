@@ -303,33 +303,41 @@ export const Reply = ({
     }
   };
 
-  const formatMentions = (content: string) => {
-    // Regular expression to match @mentions
-    const mentionRegex = /@(\w+)/g;
-
-    // Split the content by mentions and create an array of elements
-    const parts = content.split(mentionRegex);
-
-    return parts.map((part, index) => {
-      // Every odd index is a mention
-      if (index % 2 === 1) {
-        return (
-          <span
-            key={index}
-            className="text-primary hover:underline cursor-pointer"
-            onClick={() => {
-              // Handle mention click - e.g., navigate to user profile
-              console.log(`Clicked mention: @${part}`);
-            }}
-          >
-            @{part}
-          </span>
-        );
+  // fetch the data for the replying to comment
+  const [repliedContent, setRepliedContent] = useState<{ content: string | null, user_pfp: string | null, user_display_name: string, user_name: string, has_attachment: boolean, is_deleted: boolean } | null>(null);
+  useEffect(() => {
+    console.log("Reply id", reply.id);
+    console.log("Parent comment id", reply.parent_comment_id);
+    console.log("Replying to", reply.replying_to);
+    if (reply.parent_comment_id || reply.replying_to) {
+      // find the comment from comments array with id === parent_comment_id
+      // Recursively search for the parent comment in the nested comments structure
+      function findCommentById(commentsArr: Comment[], id: number | null | undefined): Comment | undefined {
+        if (!id) return undefined;
+        for (const comment of commentsArr) {
+          if (comment.id === id) return comment;
+          if (comment.replies && comment.replies.length > 0) {
+        const found = findCommentById(comment.replies, id);
+        if (found) return found;
+          }
+        }
+        return undefined;
       }
-      return part;
-    });
-  };
-
+      const parentComment = findCommentById(comments, reply.parent_comment_id);
+      console.log("Parent comment:", parentComment);
+      console.log("Comments:", comments);
+      if (parentComment) {
+        setRepliedContent({
+          content: parentComment.content || null,
+          user_pfp: parentComment.commenter?.user_pfp || null,
+          user_display_name: parentComment.commenter?.user_display_name || "Anonymous",
+          user_name: parentComment.commenter?.user_name || "",
+          has_attachment: !!parentComment.attachment,
+          is_deleted: parentComment.is_deleted
+        });
+      }
+    }
+  }, [reply])
 
   // Container for border line and hover
   const containerClassName = `border-l-2 ${dynamicBorderColor} relative group ${ // MODIFIED: Replaced border-border
@@ -391,22 +399,50 @@ export const Reply = ({
               <div className="mb-2 flex items-center gap-2 p-2 bg-foreground/20 border-l-4 border-text-secondary/40 rounded-r-md">
                 {/* Small avatar */}
                 <div className="w-4 h-4 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
-                  <span className="text-primary font-semibold text-xs">?</span>
+                  {repliedContent?.user_pfp ? (
+                    <img
+                      src={repliedContent.user_pfp}
+                      alt="User Profile"
+                      className="w-full h-full rounded-full object-cover"
+                      onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
+                    />
+                  ) : (
+                    <span className="text-primary font-semibold text-xs">?</span>
+                  )}
                 </div>
                 
                 {/* Name and truncated content */}
                 <div className="flex items-center gap-2 flex-1 min-w-0">
                   <a 
-                    href={`${landing_page_url}/user/${reply.replying_to.user_name}`} 
+                    href={`${landing_page_url}/user/${repliedContent?.user_name}`} 
                     target="_blank" 
                     rel="noopener noreferrer" 
                     className="text-primary hover:underline font-medium text-xs flex-shrink-0"
                   >
-                    {reply.replying_to.user_display_name || 'Anonymous'}
+                    {repliedContent?.user_display_name || 'Anonymous'}
                   </a>
-                  <span className="text-text-secondary/80 text-xs truncate">
-                    This is dummy content that would show the first 30 characters of the original comment...
-                  </span>
+                    <span className="text-text-secondary/80 text-xs truncate flex items-center gap-1">
+                    {/* Show image icon if the original comment had an attachment */}
+                    {repliedContent?.has_attachment && (
+                      <svg
+                      className="inline-block w-3.5 h-3.5 text-text-secondary/60 mr-0.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      viewBox="0 0 24 24"
+                      aria-label="Attachment"
+                      >
+                      <path d="M21 12.79V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6.21" />
+                      <rect x="16" y="2" width="6" height="6" rx="1" />
+                      <line x1="16" y1="8" x2="22" y2="2" />
+                      </svg>
+                    )}
+                    {repliedContent?.is_deleted
+                      ? 'Original comment has been deleted.'
+                      : repliedContent?.content
+                        ? repliedContent.content.slice(0, 30) + (repliedContent.content.length > 30 ? '…' : '')
+                        : null}
+                    </span>
                 </div>
               </div>
             )}
