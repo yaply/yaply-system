@@ -7,9 +7,10 @@ const router = Router();
 
 // Endpoint to create a website
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { website_id, url } = req.body as {
+    const { website_id, url, name } = req.body as {
         website_id: string;
         url: string;
+        name: string;
     };
 
     if (!website_id) {
@@ -19,6 +20,11 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
     if (!url) {
         res.status(400).json({ message: 'Website URL is required' });
+        return;
+    }
+
+    if (!name) {
+        res.status(400).json({ message: 'Website Name is required' });
         return;
     }
 
@@ -43,15 +49,37 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    const idPattern = /^[a-zA-Z0-9_]{3,32}$/;
+    // Normalize the website_url to always start with https:// and end with /
+    let normalizedUrl = url.trim();
+
+    // Add protocol if missing
+    if (!/^https?:\/\//i.test(normalizedUrl)) {
+        normalizedUrl = 'https://' + normalizedUrl;
+    }
+
+    // Remove any trailing slashes, then add one
+    normalizedUrl = normalizedUrl.replace(/\/+$/, '') + '/';
+
+    // Use normalizedUrl for further checks
+    const website_url_normalized = normalizedUrl;
+
+    const idPattern = /^[a-zA-Z0-9]{3,32}$/;
     if (!idPattern.test(website_id)) {
         res.status(400).json({
-            message: 'Website ID must contain only alphanumeric characters and underscores, with a length between 3 and 32 characters.',
+            message: 'Website ID must contain only alphanumeric characters, with a length between 3 and 60 characters.',
             status: 'invalid_format',
         });
         return;
     }
 
+    const namePattern = /^[A-Za-z0-9 ]{3,60}$/.test(name.trim());
+    if (!namePattern) {
+        res.status(400).json({
+            message: 'Website name must be 3-60 characters, letters, numbers, and spaces only.',
+            status: 'invalid_format',
+        });
+        return;
+    }
 
     try {
         // Check if the website already exists
@@ -68,7 +96,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         }
 
         const existingWebsiteUrl = await prisma.website.findUnique({
-            where: { url: url },
+            where: { url: website_url_normalized },
         });
 
         if (existingWebsiteUrl) {
@@ -84,7 +112,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             data: {
                 id: website_id,
                 owner_id: req.user.userId,
-                url: url,
+                url: website_url_normalized,
+                name: name,
             },
         });
 

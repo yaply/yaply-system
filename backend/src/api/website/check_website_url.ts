@@ -31,9 +31,23 @@ router.post('/', async (req: Request, res: Response) => {
         return;
     }
 
+    // Normalize the website_url to always start with https:// and end with /
+    let normalizedUrl = website_url.trim();
+
+    // Add protocol if missing
+    if (!/^https?:\/\//i.test(normalizedUrl)) {
+        normalizedUrl = 'https://' + normalizedUrl;
+    }
+
+    // Remove any trailing slashes, then add one
+    normalizedUrl = normalizedUrl.replace(/\/+$/, '') + '/';
+
+    // Use normalizedUrl for further checks
+    const website_url_normalized = normalizedUrl;
+
     // Check if the website already exists
     const existingWebsiteUrl = await prisma.website.findUnique({
-        where: { id: website_url },
+        where: { url: website_url_normalized }, // Change 'url' to your actual URL field name
     });
 
     if (existingWebsiteUrl) {

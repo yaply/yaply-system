@@ -16,6 +16,7 @@ datasource db {
 model Website {
   id                String   @id @db.Text
   url               String   @unique @db.Text
+  name              String?  @db.Text
   comment_sections  Int      @default(0)
   pending_comments  Int      @default(0)
   owner_id          String   @db.Text @default("")

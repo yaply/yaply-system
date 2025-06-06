@@ -9,6 +9,7 @@ import listModeratorsRouter from './list_moderators';
 import searchModeratorsRouter from './search_moderators';
 import checkOwnerRouter from './check_owner';
 import dataRouter from './data';
+import listRouter from './list';
 
 const router = express.Router();
 
@@ -22,5 +23,6 @@ router.use('/list_moderators', listModeratorsRouter);
 router.use('/search_moderators', searchModeratorsRouter);
 router.use('/check_owner', checkOwnerRouter);
 router.use('/data', dataRouter);
+router.use('/list', listRouter);
 
 export default router;
