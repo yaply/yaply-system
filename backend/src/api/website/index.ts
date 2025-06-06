@@ -7,6 +7,7 @@ import removeModeratorRouter from './remove_moderator';
 import moderationRouters from './moderation/index';
 import listModeratorsRouter from './list_moderators';
 import searchModeratorsRouter from './search_moderators';
+import checkOwnerRouter from './check_owner';
 
 const router = express.Router();
 
@@ -18,5 +19,6 @@ router.use('/remove_moderator', removeModeratorRouter);
 router.use('/moderation', moderationRouters);
 router.use('/list_moderators', listModeratorsRouter);
 router.use('/search_moderators', searchModeratorsRouter);
+router.use('/check_owner', checkOwnerRouter);
 
 export default router;
