@@ -22,6 +22,11 @@ router.post('/', async (req: Request, res: Response) => {
     return;
   }
 
+  if (username in ["admin", "yaply", "owner", "create", "support", "team", "help", "modmail", "mod", "mods", "team", "yaplyteam", "yaplysupport", "yaplyhelp"]) {
+    res.status(400).json({ message: 'Sorry, the username you entered is reserved. Choose another one. ' });
+    return;
+  }
+
   // Verify email
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Basic email format
   if (!emailRegex.test(email)) {
