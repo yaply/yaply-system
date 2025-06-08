@@ -15,7 +15,7 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
         // Fetch websites the user owns
         const ownedWebsites = await prisma.website.findMany({
             where: { owner_id: req.user.userId },
-            select: { id: true, url: true }
+            select: { id: true, url: true, name: true }
         });
 
         // Fetch websites the user moderates (but does not own)

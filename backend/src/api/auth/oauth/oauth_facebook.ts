@@ -67,8 +67,13 @@ router.get('/callback', async (req, res) => {
         : process.env.LANDING_PAGE_URL!; // fallback  
 
   if (!code || typeof code !== 'string') {
-    res.status(400).json({ message: 'Missing authorization code.' });
-    return;
+    if (stateData.from === "landing") {
+      res.redirect(`${redirectUrl}/login`)
+      return;
+    } else {
+      res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);
+      return;
+    }
   }
 
 

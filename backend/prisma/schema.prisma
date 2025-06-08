@@ -26,6 +26,7 @@ model Website {
   moderators        Users[]  @relation("WebsiteModerators")
   bans              WebsiteBan[]  // ← relation to the new model
   reports           Reports[]  @relation("WebsiteReports")
+  modInvitations    WebsiteModInvitations[] 
 }
 
 model WebsiteBan {
@@ -45,6 +46,17 @@ model WebsiteBan {
   issued_by_id  String?  @db.Text
 }
 
+model WebsiteModInvitations {
+  id            String   @id @default(cuid())
+
+  invited_user_id String
+  for_website_id  String
+
+  invited_user  Users   @relation("InvitedUser", fields: [invited_user_id], references: [user_id], onDelete: Cascade)
+  for_website   Website @relation(fields: [for_website_id], references: [id], onDelete: Cascade)
+
+  invited_at    BigInt  @default(dbgenerated("EXTRACT(EPOCH FROM NOW())")) 
+}
 
 model CommentSection {
   id               String   @id @db.Text
@@ -168,6 +180,7 @@ model Users {
   issued_bans   WebsiteBan[]   @relation("IssuedBans")     // bans this user has issued
   user_notifications  Notification[]  @relation("UserNotifications")
   notification_sources Notification[] @relation("NotificationSourceUser")
+  modInvitations      WebsiteModInvitations[] @relation("InvitedUser")
 }
 
 enum NotificationTypes {

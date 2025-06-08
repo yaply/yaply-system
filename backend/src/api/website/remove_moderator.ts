@@ -60,6 +60,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             },
         });
 
+        // also delete all invitations user might have for the specific website instead of already being a moderator
+        await prisma.websiteModInvitations.deleteMany({
+            where: {
+                invited_user_id: user.user_id,
+                for_website_id: websiteId,
+            },
+        });
+
         res.status(200).json({ message: 'Moderator removed successfully' });
     } catch (error) {
         console.error(error);

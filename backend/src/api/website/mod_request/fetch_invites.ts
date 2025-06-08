@@ -1,0 +1,52 @@
+import { Router, Request, Response } from 'express';
+import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../../middleware/authMiddleware';
+
+const prisma = new PrismaClient();
+const router = Router();
+
+router.get('/', authMiddleware, async (req: Request, res: Response) => {
+    try {
+        const userId = req.user?.userId;
+
+        const invites = await prisma.websiteModInvitations.findMany({
+            where: { invited_user_id: userId },
+            include: {
+                for_website: {
+                    select: {
+                        id: true,
+                        name: true,
+                        url: true,
+                        owner: {
+                            select: {
+                                user_id: true,
+                                user_name: true,
+                                user_display_name: true,
+                                user_pfp: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        const result = invites.map((invite => ({
+            website: {
+                id: invite.for_website.id,
+                name: invite.for_website.name,
+                url: invite.for_website.url,
+            },
+            owner: invite.for_website.owner,
+            invited_at: invite.invited_at,
+            invitation_id: invite.id,
+        })));
+
+        res.json(JSON.parse(JSON.stringify({
+            result
+        }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
+    } catch (err) {
+        res.status(500).json({ message: 'Internal server error', status: 'error' });
+    }
+});
+
+export default router;

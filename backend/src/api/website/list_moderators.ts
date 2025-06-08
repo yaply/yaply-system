@@ -67,8 +67,37 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
         const moderators = moderatorsRaw.map(mod => ({
             ...mod,
-            role: mod.user_id === website.owner_id ? 'owner' : 'moderator'
+            role: mod.user_id === website.owner_id ? 'owner' : 'moderator',
+            is_pending: false
         }));
+
+        const invites = await prisma.websiteModInvitations.findMany({
+            where: { for_website_id: websiteId },
+            select: {
+                invited_user: {
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_display_name: true,
+                        user_pfp: true,
+                    },
+                },
+            },
+        });
+
+        // extend moderators with invites, for each of invites, set is_pending to true, and set role: 'moderator'
+        console.log(invites);
+        const pendingModerators = invites.map(invite => ({
+            user_id: invite.invited_user.user_id,
+            user_name: invite.invited_user.user_name,
+            user_display_name: invite.invited_user.user_display_name,
+            user_pfp: invite.invited_user.user_pfp,
+            user_email: "not_allowed",
+            role: 'moderator',
+            is_pending: true
+        }));
+
+        moderators.push(...pendingModerators);
 
         res.status(200).json({ moderators, message: 'Moderators retrieved successfully', status: 'success' });
     } catch (error) {
