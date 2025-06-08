@@ -49,7 +49,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        if (isModerator && website.moderators.some(moderator => moderator.user_id === user_id)) {
+        if (isModerator && website.moderators.some(moderator => moderator.user_id === banned_user_id)) {
             res.status(403).json({ message: 'You may not ban other moderators.', status: 'error' });
             return;
         }
