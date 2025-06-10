@@ -12,6 +12,7 @@ import dataRouter from './data';
 import listRouter from './list';
 import leaveModeratorPositionRouter from './leave_moderator_position';
 import modRequestRouter from './mod_request';
+import modCommentsRouter from './mod_comments';
 
 const router = express.Router();
 
@@ -28,5 +29,6 @@ router.use('/data', dataRouter);
 router.use('/list', listRouter);
 router.use('/leave_moderator_position', leaveModeratorPositionRouter);
 router.use('/mod_request', modRequestRouter);
+router.use('/mod_comments', modCommentsRouter);
 
 export default router;

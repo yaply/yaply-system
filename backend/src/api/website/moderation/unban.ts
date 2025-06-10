@@ -60,6 +60,18 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
+        // Create a ModerationHistory entry before unbanning
+        await prisma.moderationHistory.create({
+            data: {
+                website_id: existingBan.website_id,
+                user_id: existingBan.user_id,
+                issued_by_id: req.user.userId,
+                reason: existingBan.reason,
+                created_at: new Date(),
+                type: 'unban'
+            },
+        });
+
         // Remove the ban entry
         await prisma.websiteBan.deleteMany({
             where: {

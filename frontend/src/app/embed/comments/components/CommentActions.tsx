@@ -44,9 +44,6 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     const unbanPopupRef = useRef<HTMLDivElement>(null);
     const [showBanPopup, setShowBanPopup] = useState<boolean>(false);
     const banPopupRef = useRef<HTMLDivElement>(null);
-    const [banReason, setBanReason] = useState<string | null>(null);
-    const [banDuration, setBanDuration] = useState<keyof typeof DATE_MAPPINGS_UNIX_TIMESTAMP | "Forever" | null>("1 day");
-    const [deleteComments, setDeleteComments] = useState<"1 day" | "7 days" | "14 days" | "Don't delete comments" | null>("Don't delete comments")
 
 /*     const [showReportPopup, setShowReportPopup] = useState<boolean>(false); */
     const [reportModalState, setReportModalState] = useState<{
@@ -342,12 +339,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
     const [showBanModal, setShowBanModal] = useState(false);
 
 
-    const handleBanUser = async (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: boolean) => {
+    const handleBanUser = async (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: 'Don\'t delete comments' | '1 day' | '7 days' | '14 days') => {
         if (commentObj.is_deleted) {
             return; // Do not allow banning if the comment is deleted
         }
-
-        alert(duration);
 
         const payload = {
             website_id: commentObj.comment_section_id.split("$$$<<<>>>...")[0],

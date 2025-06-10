@@ -27,6 +27,7 @@ model Website {
   bans              WebsiteBan[]  // ← relation to the new model
   reports           Reports[]  @relation("WebsiteReports")
   modInvitations    WebsiteModInvitations[] 
+  moderationHistories  ModerationHistory[]
 }
 
 model WebsiteBan {
@@ -44,6 +45,25 @@ model WebsiteBan {
 
   issued_by     Users?   @relation("IssuedBans", fields: [issued_by_id], references: [user_id], onDelete: Cascade)
   issued_by_id  String?  @db.Text
+}
+
+model ModerationHistory {
+  id            String   @id @default(cuid())
+
+  user          Users    @relation("UserModHistory", fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id       String   @db.Text
+
+  website       Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+  website_id    String   @db.Text
+
+  type          String   @db.Text
+
+  issued_by     Users?   @relation("IssuedModerations", fields: [issued_by_id], references: [user_id], onDelete: Cascade)
+  issued_by_id  String?  @db.Text
+  is_automatic  Boolean  @default(false)
+
+  reason        String   @default("") @db.Text
+  created_at     DateTime
 }
 
 model WebsiteModInvitations {
@@ -181,6 +201,8 @@ model Users {
   user_notifications  Notification[]  @relation("UserNotifications")
   notification_sources Notification[] @relation("NotificationSourceUser")
   modInvitations      WebsiteModInvitations[] @relation("InvitedUser")
+  mod_history    ModerationHistory[]   @relation("UserModHistory")
+  issued_moderations    ModerationHistory[]   @relation("IssuedModerations")
 }
 
 enum NotificationTypes {

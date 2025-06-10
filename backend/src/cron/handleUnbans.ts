@@ -8,13 +8,40 @@ function handleUnbans() {
         // Remove bans that should expire
 
         const now = new Date();
-        await prisma.websiteBan.deleteMany({
+        // Find all bans that should be unbanned
+        const expiredBans = await prisma.websiteBan.findMany({
             where: {
                 unban_at: {
                     lte: now,
                 },
             },
         });
+
+        // Remove the expired bans
+        await prisma.websiteBan.deleteMany({
+            where: {
+                id: {
+                    in: expiredBans.map(ban => ban.id),
+                },
+            },
+        });
+
+        // Create a moderationHistory entry for each unbanned user
+        await Promise.all(
+            expiredBans.map(ban =>
+                prisma.moderationHistory.create({
+                    data: {
+                        website_id: ban.website_id,
+                        user_id: ban.user_id,
+                        issued_by_id: null, // Set to null or replace with appropriate value
+                        reason: ban.reason,
+                        created_at: new Date(),
+                        type: 'unban',
+                        is_automatic: true
+                    },
+                })
+            )
+        );
     });
 }
 

@@ -1,7 +1,9 @@
-import { Request, Response } from "express";
+import { Router, Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../../middleware/authMiddleware';
 
 const prisma = new PrismaClient();
+const router = Router();
 
 type CommentType = "all" | "regular" | "flagged" | "reported";
 type SortType = "newest" | "oldest" | "relevant";
@@ -21,7 +23,7 @@ function parseSearch(search: string) {
     return filters;
 }
 
-export async function fetchComments(req: Request, res: Response) {
+router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { websiteId, type, sort, search, status, page = 1 } = req.body;
     const userId = req.user?.userId;
 
@@ -30,30 +32,91 @@ export async function fetchComments(req: Request, res: Response) {
         where: { id: websiteId },
         include: { moderators: { select: { user_id: true } } },
     });
-    if (!website) return res.status(404).json({ error: "Website not found" });
-    if (!website.moderators.some((m) => m.user_id === userId))
-        return res.status(403).json({ error: "Forbidden" });
+    if (!website) {
+        res.status(404).json({ error: "Website not found" });
+        return;
+    }
+    if (!website.moderators.some((m) => m.user_id === userId)) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+    }
 
     // 2. Build filters
     const filters: any = {
         commentSection: { website_id: websiteId },
     };
 
+    let orConditions = [];
+
     // Type filter
-    if (type === "flagged") filters.auto_flags = { some: {} };
-    else if (type === "reported") filters.reports = { some: {} };
-    else if (type === "regular") {
+    if (type === "flagged") {
+        orConditions.push(
+            { auto_flags: { some: {} } },
+            { reports: { some: {} } }
+        );
+    } else if (type === "reported") {
+        filters.reports = { some: {} };
+    } else if (type === "regular") {
         filters.auto_flags = { none: {} };
         filters.reports = { none: {} };
     }
 
     // Status filter
     if (status !== "all") {
-        if (status === "pending") filters.is_deleted = false; // Example, adjust as needed
-        else if (status === "approved") filters.is_deleted = false;
-        else if (status === "deleted") filters.is_deleted = true;
+        if (status === "pending") {
+            orConditions.push(
+                { reports: { some: { resolved_at: null } } },
+                { auto_flags: { some: { resolved_at: null } } }
+            );
+        } else if (status === "approved") {
+            orConditions.push(
+                {
+                    reports: {
+                        some: {
+                            resolved_at: { not: null },
+                            delete_at: null
+                        }
+                    }
+                },
+                {
+                    auto_flags: {
+                        some: {
+                            resolved_at: { not: null },
+                            delete_at: null
+                        }
+                    }
+                }
+            );
+        } else if (status === "deleted") {
+            orConditions.push(
+                {
+                    reports: {
+                        some: {
+                            OR: [
+                                { delete_at: { not: null } },
+                                { resolved_at: { not: null } }
+                            ]
+                        }
+                    }
+                },
+                {
+                    auto_flags: {
+                        some: {
+                            OR: [
+                                { delete_at: { not: null } },
+                                { resolved_at: { not: null } }
+                            ]
+                        }
+                    }
+                }
+            );
+        }
     }
 
+    // Finally attach OR if needed
+    if (orConditions.length > 0) {
+        filters.OR = orConditions;
+    }
     // Search filter
     const searchFilters = parseSearch(search);
     if (searchFilters.username)
@@ -67,7 +130,7 @@ export async function fetchComments(req: Request, res: Response) {
 
     // 3. Sorting
     let orderBy: any = {};
-    if (sort === "newest") orderBy = { commented_time: "desc" };
+    if (sort === "recent") orderBy = { commented_time: "desc" };
     else if (sort === "oldest") orderBy = { commented_time: "asc" };
     else if (sort === "relevant") orderBy = { relevance: "desc" };
 
@@ -79,8 +142,31 @@ export async function fetchComments(req: Request, res: Response) {
             skip: (page - 1) * PAGE_SIZE,
             take: PAGE_SIZE,
             include: {
-                commenter: { select: { user_name: true, user_display_name: true } },
-                reports: true,
+                commenter: { select: { user_name: true, user_display_name: true, user_id: true } },
+                reports: {
+                    select: {
+                        report_id: true,
+                        report_reason: true,
+                        details: true,
+                        created_at: true,
+                        resolved_at: true,
+                        resolved: true,
+                        delete_at: true,
+                        resolved_action_taken: true,
+                        user_id: true,
+                        comment_id: true,
+                        comment_section_id: true,
+                        website_id: true,
+                        reported_by_id: true,
+                        reported_by: {
+                            select: {
+                                user_name: true,
+                                user_display_name: true,
+                                user_id: true,
+                            }
+                        }
+                    }
+                },
                 auto_flags: true,
             },
         }),
@@ -92,22 +178,23 @@ export async function fetchComments(req: Request, res: Response) {
     let typeCounts = {};
     if (status === "all" || status === "flagged" || status === "reported") {
         statusCounts = {
+            all: total,
             pending: await prisma.comment.count({
                 where: {
                     ...filters,
-                    Reports: { some: { resolved: false, delete_at: null } }
+                    reports: { some: { resolved: false, delete_at: null } }
                 }
             }),
             approved: await prisma.comment.count({
                 where: {
                     ...filters,
-                    Reports: { some: { resolved: true, delete_at: null } }
+                    reports: { some: { resolved: true, delete_at: null } }
                 }
             }),
             deleted: await prisma.comment.count({
                 where: {
                     ...filters,
-                    Reports: { some: { delete_at: { not: null } } }
+                    reports: { some: { delete_at: { not: null } } }
                 }
             }),
         };
@@ -123,10 +210,12 @@ export async function fetchComments(req: Request, res: Response) {
         };
     }
 
-    res.json({
+    res.json(JSON.parse(JSON.stringify({
         results,
         total,
         statusCounts,
         typeCounts,
-    });
-}
+    }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
+});
+
+export default router;

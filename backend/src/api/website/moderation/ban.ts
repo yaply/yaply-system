@@ -80,6 +80,17 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             data: banData,
         });
 
+        await prisma.moderationHistory.create({
+            data: {
+                website_id: banData.website_id,
+                user_id: banned_user_id,
+                issued_by_id: req.user?.userId || null,
+                reason: banData.reason || 'No reason provided',
+                created_at: new Date(),
+                type: ban_permanent ? 'ban' : 'mute',
+            },
+        });
+
         if (delete_comments !== undefined && delete_comments !== "Don't delete comments") {
             // Parse the delete_comments duration
             const durationMapping: { [key: string]: number } = {

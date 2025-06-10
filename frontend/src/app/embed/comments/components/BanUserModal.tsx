@@ -22,7 +22,7 @@ interface BanUserModalProps {
   onOpenChange: (open: boolean) => void;
   username: string;
   email?: string;
-  onBanUser: (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: boolean) => void;
+  onBanUser: (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: 'Don\'t delete comments' | '1 day' | '7 days' | '14 days') => void;
 }
 
 const BanUserModal = ({ isOpen, onOpenChange, username, email, onBanUser }: BanUserModalProps) => {
@@ -30,7 +30,8 @@ const BanUserModal = ({ isOpen, onOpenChange, username, email, onBanUser }: BanU
   const [timeoutDuration, setTimeoutDuration] = useState('1-day');
   const [customDuration, setCustomDuration] = useState('');
   const [reason, setReason] = useState('');
-  const [deleteComments, setDeleteComments] = useState(false);
+  const [deleteComments, setDeleteComments] = useState<'Don\'t delete comments' | '1 day' | '7 days' | '14 days'>('Don\'t delete comments');
+  const [deleteCommentsOptions,] = useState<string[]>(["Don't delete comments", "1 day", "7 days", "14 days"]);
 
   const handleBan = () => {
     const duration = timeoutDuration === 'custom' ? customDuration : timeoutDuration;
@@ -41,7 +42,7 @@ const BanUserModal = ({ isOpen, onOpenChange, username, email, onBanUser }: BanU
   const handleClose = () => {
     setReason('');
     setCustomDuration('');
-    setDeleteComments(false);
+    setDeleteComments('Don\'t delete comments');
     setTimeoutDuration('1-day');
     setActiveTab('timeout');
     onOpenChange(false);
@@ -140,20 +141,20 @@ const BanUserModal = ({ isOpen, onOpenChange, username, email, onBanUser }: BanU
                       ))}
                     </SelectContent>
                   </Select>
-                  
-                  {timeoutDuration === 'custom' && (
-                    <div className="mt-2">
-                      <Input
-                        placeholder="e.g., 5 hours, 2 weeks, 30 days"
-                        value={customDuration}
-                        onChange={(e) => setCustomDuration(e.target.value)}
-                        className="w-full h-9"
-                      />
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Enter duration like "5 hours", "2 weeks", or "30 days"
-                      </p>
-                    </div>
-                  )}
+
+                  <label className="text-sm font-medium">Delete comments from the past:</label>
+                  <Select value={deleteComments} onValueChange={value => setDeleteComments(value as 'Don\'t delete comments' | '1 day' | '7 days' | '14 days')}>
+                    <SelectTrigger className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {deleteCommentsOptions.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </>
             )}
@@ -166,15 +167,20 @@ const BanUserModal = ({ isOpen, onOpenChange, username, email, onBanUser }: BanU
                   </p>
                 </div>
 
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="delete-comments" 
-                    checked={deleteComments}
-                    onCheckedChange={(checked) => setDeleteComments(checked as boolean)}
-                  />
-                  <label htmlFor="delete-comments" className="text-xs sm:text-sm font-medium">
-                    Delete comments from past 30 days
-                  </label>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Delete comments from the past:</label>
+                  <Select value={deleteComments} onValueChange={value => setDeleteComments(value as 'Don\'t delete comments' | '1 day' | '7 days' | '14 days')}>
+                    <SelectTrigger className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {deleteCommentsOptions.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
               </>
             )}
