@@ -36,7 +36,7 @@ function handleUnbans() {
                         issued_by_id: null, // Set to null or replace with appropriate value
                         reason: ban.reason,
                         created_at: new Date(),
-                        type: 'unban',
+                        type: 'unmute',
                         is_automatic: true
                     },
                 })

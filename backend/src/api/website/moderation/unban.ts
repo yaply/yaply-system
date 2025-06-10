@@ -68,7 +68,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 issued_by_id: req.user.userId,
                 reason: existingBan.reason,
                 created_at: new Date(),
-                type: 'unban'
+                type: existingBan.unban_at ? 'unmute' : 'unban'
             },
         });
 
