@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
+import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line, RiErrorWarningLine } from 'react-icons/ri';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
@@ -26,9 +26,14 @@ interface CommentInputProps {
     setSelectedImage: (value: File | null) => void;
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
+    moderatorWarning?: {
+        reason: string;
+        moderator: string;
+        timestamp: string;
+    } | null;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage, mentionableUsers, setMentionableUsers }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage, mentionableUsers, setMentionableUsers, moderatorWarning  }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
@@ -40,6 +45,9 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const triggerRef = useRef<HTMLButtonElement>(null); // Ref for the dropdown trigger (user name)
 
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [isWarningOpen, setIsWarningOpen] = useState(false);
+    const warningRef = useRef<HTMLDivElement>(null);
 
     const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
     useEffect(() => {
@@ -256,25 +264,36 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 };
 
 // --- Click Outside Dropdown ---
-useEffect(() => {
-    if (!isDropdownOpen) return;
+    useEffect(() => {
+        if (!isDropdownOpen && !isWarningOpen) return;
 
-    const handleClickOutside = (event: MouseEvent) => {
-        if (
-            dropdownRef.current &&
-            !dropdownRef.current.contains(event.target as Node) &&
-            triggerRef.current &&
-            !triggerRef.current.contains(event.target as Node)
-        ) {
-            setIsDropdownOpen(false);
-        }
-    };
+        const handleClickOutside = (event: MouseEvent) => {
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(event.target as Node) &&
+                triggerRef.current &&
+                !triggerRef.current.contains(event.target as Node)
+            ) {
+                setIsDropdownOpen(false);
+            }
+            if (
+                warningRef.current &&
+                !warningRef.current.contains(event.target as Node)
+            ) {
+                setIsWarningOpen(false);
+            }
+        };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-        document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [isDropdownOpen, isWarningOpen]);
+
+    const handleDismissWarning = () => {
+        setIsWarningOpen(false);
+        // Add logic here to mark warning as dismissed/read
     };
-}, [isDropdownOpen]);
     
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -359,57 +378,147 @@ useEffect(() => {
                         </button>
                     ) : (
                         // Logged In State
-                        <div>
-                            <button
-                                ref={triggerRef}
-                                type="button"
-                                onClick={toggleDropdown}
-                                className="flex items-center gap-1 text-sm font-medium text-text-primary hover:text-text-primary/80 p-1 rounded"
-                            >
-                                <span>{userData.userDisplayName}</span>
-                                <RiArrowDownSLine className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
-                            </button>
+                        <div className="flex items-center gap-2">
+                            <div>
+                                <button
+                                    ref={triggerRef}
+                                    type="button"
+                                    onClick={toggleDropdown}
+                                    className="flex items-center gap-1 text-sm font-medium text-text-primary hover:text-text-primary/80 p-1 rounded"
+                                >
+                                    <span>{userData.userDisplayName}</span>
+                                    <RiArrowDownSLine className={`transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                                </button>
 
-                            {/* Dropdown Menu */}
-                            <AnimatePresence>
-                                {isDropdownOpen && (
-                                    <motion.div
-                                        ref={dropdownRef}
-                                        initial={{ opacity: 0, y: -5 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -5 }}
-                                        transition={{ duration: 0.15 }}
-                                        className="absolute top-full left-0 mt-1 w-26 bg-foreground rounded-md shadow-lg border border-border z-10 overflow-hidden"
-                                    >
-                                        {/* Settings Button */}
-                                        <a
-                                            href={`${NEXT_PUBLIC_LANDING_PAGE_URL}/settings`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            onClick={() => setIsDropdownOpen(false)}
-                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-primary hover:bg-foreground-hover transition-colors cursor-default" // Changed to cursor-default
+                                {/* Dropdown Menu */}
+                                <AnimatePresence>
+                                    {isDropdownOpen && (
+                                        <motion.div
+                                            ref={dropdownRef}
+                                            initial={{ opacity: 0, y: -5 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            exit={{ opacity: 0, y: -5 }}
+                                            transition={{ duration: 0.15 }}
+                                            className="absolute top-full left-0 mt-1 w-26 bg-foreground rounded-md shadow-lg border border-border z-10 overflow-hidden"
                                         >
-                                            <RiSettings3Line />
-                                            <span>Settings</span>
-                                        </a>
-                                        {/* Logout Button */}
-                                        <button
-                                            onClick={() => {
-                                                handleLogout();
-                                                setIsDropdownOpen(false);
-                                            }}
-                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover transition-colors cursor-default" // Changed to cursor-default
-                                        >
-                                            <RiLogoutBoxRLine />
-                                            <span>Logout</span>
-                                        </button>
-                                    </motion.div>
-                                )}
-                            </AnimatePresence>
+                                            {/* Settings Button */}
+                                            <a
+                                                href={`${NEXT_PUBLIC_LANDING_PAGE_URL}/settings`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                onClick={() => setIsDropdownOpen(false)}
+                                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-text-primary hover:bg-foreground-hover transition-colors cursor-default"
+                                            >
+                                                <RiSettings3Line />
+                                                <span>Settings</span>
+                                            </a>
+                                            {/* Logout Button */}
+                                            <button
+                                                onClick={() => {
+                                                    handleLogout();
+                                                    setIsDropdownOpen(false);
+                                                }}
+                                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover transition-colors cursor-default"
+                                            >
+                                                <RiLogoutBoxRLine />
+                                                <span>Logout</span>
+                                            </button>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+
+                            {/* Warning Symbol */}
+{true && ( // <-- Always true for testing
+    <div className="relative" ref={warningRef}>
+        <button
+            onClick={() => setIsWarningOpen(!isWarningOpen)}
+            className="flex items-center justify-center p-1.5 hover:bg-foreground-hover rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 group"
+            aria-label="Moderator warning"
+            title="Moderator warning - click to view"
+        >
+            {/* Modern Triangle Warning SVG */}
+            <svg 
+                className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 group-hover:text-amber-600 transition-colors" 
+                fill="currentColor" 
+                viewBox="0 0 20 20"
+                aria-hidden="true"
+            >
+                <path 
+                    fillRule="evenodd" 
+                    d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" 
+                    clipRule="evenodd" 
+                />
+            </svg>
+        </button>
+
+        {/* Mobile-Responsive Warning Popup */}
+        <AnimatePresence>
+            {isWarningOpen && (
+                <motion.div
+                    initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute top-full right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-background border border-border rounded-lg shadow-xl overflow-hidden z-30"
+                >
+                    {/* Warning Header */}
+                    <div className="bg-amber-50 dark:bg-amber-950/30 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <div className="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center">
+                                <svg 
+                                    className="w-3 h-3 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-500" 
+                                    fill="currentColor" 
+                                    viewBox="0 0 20 20"
+                                >
+                                    <path 
+                                        fillRule="evenodd" 
+                                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" 
+                                        clipRule="evenodd" 
+                                    />
+                                </svg>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <h3 className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                                    Moderator Warning
+                                </h3>
+                                <p className="text-xs text-text-secondary truncate">
+                                    From: DummyMod • {new Date().toLocaleDateString()}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Warning Content */}
+                    <div className="p-3 sm:p-4">
+                        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed mb-3 sm:mb-4">
+                            This is a dummy warning for testing purposes. Please ensure your comments follow our community guidelines and maintain respectful discourse.
+                        </p>
+                        
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <button
+                                onClick={handleDismissWarning}
+                                className="flex-1 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:ring-offset-1 focus:ring-offset-background"
+                            >
+                                Acknowledge & Dismiss
+                            </button>
+                            <button
+                                onClick={() => setIsWarningOpen(false)}
+                                className="px-3 py-2 text-xs sm:text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    </div>
+)}
                         </div>
                     )}
                 </div>
-            </div>
+                </div>
 
             {/* --- Textarea and Controls (Only if logged in) --- */}
             {userData && (
