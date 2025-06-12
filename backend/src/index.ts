@@ -13,6 +13,7 @@ import websiteRouter from './api/website';
 import userRouter from './api/user';
 import reactionsRouter from './api/reactions';
 import authRouter from './api/auth';
+import handleDeleteModLogs from './cron/handleDeleteModLogs';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -54,6 +55,7 @@ app.get('/', (req: Request, res: Response) => {
 
 // Run cron job
 handleUnbans();
+handleDeleteModLogs();
 
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);

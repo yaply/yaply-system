@@ -172,6 +172,7 @@ model AutoFlag {
   resolved_at       BigInt?
   resolved          Boolean  @default(false)
   delete_at         BigInt?
+  resolved_action_taken  String? 
 }
 
 model Users {

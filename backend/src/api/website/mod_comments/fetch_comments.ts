@@ -73,16 +73,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 {
                     reports: {
                         some: {
-                            resolved_at: { not: null },
-                            delete_at: null
+                            resolved_action_taken: 'approve',
                         }
                     }
                 },
                 {
                     auto_flags: {
                         some: {
-                            resolved_at: { not: null },
-                            delete_at: null
+                            resolved_action_taken: 'approve',
                         }
                     }
                 }
@@ -92,20 +90,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 {
                     reports: {
                         some: {
-                            OR: [
-                                { delete_at: { not: null } },
-                                { resolved_at: { not: null } }
-                            ]
+                            resolved_action_taken: 'delete',
                         }
                     }
                 },
                 {
                     auto_flags: {
                         some: {
-                            OR: [
-                                { delete_at: { not: null } },
-                                { resolved_at: { not: null } }
-                            ]
+                            resolved_action_taken: 'delete',
                         }
                     }
                 }
@@ -188,13 +180,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             approved: await prisma.comment.count({
                 where: {
                     ...filters,
-                    reports: { some: { resolved: true, delete_at: null } }
+                    reports: { some: { resolved_action_taken: 'approve' } }
                 }
             }),
             deleted: await prisma.comment.count({
                 where: {
                     ...filters,
-                    reports: { some: { delete_at: { not: null } } }
+                    reports: { some: { resolved_action_taken: 'delete' } }
                 }
             }),
         };
