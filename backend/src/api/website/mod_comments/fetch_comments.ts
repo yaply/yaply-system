@@ -11,6 +11,71 @@ type StatusType = "all" | "pending" | "approved" | "deleted";
 
 const PAGE_SIZE = 10;
 
+const MENTION_REGEX = /@(\w+)/g;
+
+interface Comment {
+    id: number;
+    content: string | null;
+    mentions?: string[];
+}
+
+export async function formatMentions(comments: Comment[]) {
+    const allUsernames = new Set<string>();
+
+    // 1. Extract all usernames
+    for (const comment of comments) {
+        if (!comment.content) continue; // Skip comments without content
+
+        const matches = [...comment.content.matchAll(MENTION_REGEX)];
+        matches.forEach((match) => {
+            allUsernames.add(match[1]); // match[1] is the captured username
+        });
+    }
+
+    // 2. Query database
+    const users = await prisma.users.findMany({
+        where: {
+            user_name: { in: [...allUsernames] }
+        },
+        select: {
+            user_name: true,
+            user_display_name: true,
+            user_id: true
+        }
+    });
+
+    // Create a map for fast lookup
+    const userMap = new Map<string, { displayName: string | null; id: string }>();
+    users.forEach((user) => {
+        userMap.set(user.user_name, { displayName: user.user_display_name, id: user.user_id });
+    });
+
+    // 3. Replace mentions in each comment
+    const formattedComments = comments.map((comment) => {
+        const seenMentions = new Set<string>();
+
+        if (!comment.content) { return { ...comment, content: '', mentions: [] }; } // Handle empty content
+
+        const updatedContent = comment.content.replace(MENTION_REGEX, (match, username) => {
+            const user = userMap.get(username);
+            if (user) {
+                seenMentions.add(user.id);
+                return `<a href="${process.env.LANDING_PAGE_URL}/user/${username}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${user.displayName}</a>`;
+            }
+            return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
+        });
+
+        return {
+            ...comment,
+            content: updatedContent,
+            mentions: [...seenMentions]
+        };
+    });
+
+    return formattedComments;
+}
+
+
 function parseSearch(search: string) {
     // Very basic parser, expand as needed
     const filters: any = {};
@@ -202,8 +267,29 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         };
     }
 
+
+    // Format mentions
+
+    const formattedComments = await formatMentions(results.map(result => {
+        return {
+            id: result.id,
+            content: result.content,
+            mentions: [],
+        };
+    }));
+
+    const mergedComments = results.map(result => {
+        const formatted = formattedComments.find(fc => fc.id === result.id);
+
+        return {
+            ...result,
+            content: formatted ? formatted.content : result.content,
+        };
+    });
+
+
     res.json(JSON.parse(JSON.stringify({
-        results,
+        results: mergedComments,
         total,
         statusCounts,
         typeCounts,
