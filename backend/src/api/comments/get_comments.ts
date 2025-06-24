@@ -181,6 +181,16 @@ router.get('/', async (req: Request, res: Response) => {
                         user_id: true,
                     },
                 },
+                auto_flags: {
+                    select: {
+                        auto_flag_id: true,
+                    }
+                },
+                reports: {
+                    select: {
+                        report_id: true,
+                    }
+                }
             },
         });
     } else {
@@ -235,9 +245,39 @@ router.get('/', async (req: Request, res: Response) => {
                         user_id: true, // Include other fields as needed
                     },
                 },
+                auto_flags: {
+                    select: {
+                        auto_flag_id: true,
+                    }
+                },
+                reports: {
+                    select: {
+                        report_id: true,
+                    }
+                }
             },
         });
     }
+
+    comments = comments.filter(comment => {
+        const isFlagged = comment.auto_flags.length > 0 || comment.reports.length > 1;
+
+        if (!isFlagged) return true;
+
+        if (comment.nested_level === 0) {
+            // Remove top-level flagged comment entirely
+            return false;
+        }
+
+        // Redact nested flagged comment
+        comment.is_deleted = true;
+        comment.content = null;
+        comment.attachment = null;
+        comment.is_edited = false;
+        comment.commenter_id = null;
+
+        return true;
+    });
 
     const highlightedId = highlightComment && !isNaN(Number(highlightComment))
         ? Number(highlightComment)

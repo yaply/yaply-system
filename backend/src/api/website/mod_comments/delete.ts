@@ -65,15 +65,53 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         }
     });
 
-    // 3. Now actually delete comments
-    await prisma.comment.deleteMany({
+    // Fetch all comments to determine their nested_level
+    const comments = await prisma.comment.findMany({
         where: {
             id: { in: commentIds },
             commentSection: {
                 website_id: websiteId
-            },
+            }
+        },
+        select: {
+            id: true,
+            nested_level: true
         }
-    })
+    });
+
+    const toDeleteIds = comments.filter(c => c.nested_level === 0).map(c => c.id);
+    const toSoftDeleteIds = comments.filter(c => c.nested_level !== 0).map(c => c.id);
+
+    // Hard delete comments with nested_level 0
+    if (toDeleteIds.length > 0) {
+        await prisma.comment.deleteMany({
+            where: {
+                id: { in: toDeleteIds },
+                commentSection: {
+                    website_id: websiteId
+                }
+            }
+        });
+    }
+
+    // Soft delete comments with nested_level > 0
+    if (toSoftDeleteIds.length > 0) {
+        await prisma.comment.updateMany({
+            where: {
+                id: { in: toSoftDeleteIds },
+                commentSection: {
+                    website_id: websiteId
+                }
+            },
+            data: {
+                is_deleted: true,
+                content: null,
+                attachment: null,
+                is_edited: false,
+                commenter_id: null
+            }
+        });
+    }
 
     res.json({ message: 'Comments approved.', status: 'success' });
 });

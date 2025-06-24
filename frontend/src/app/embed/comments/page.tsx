@@ -104,6 +104,7 @@ useEffect(() => {
         credentials: "include", // Include cookies in the request
         headers: {
           "Content-Type": "application/json",
+          "X-Referer": decodeURIComponent(window.location.href),
         },
         body: JSON.stringify({
           comment_section_id: comment_section_id,

@@ -36,6 +36,8 @@ const DATE_MAPPINGS_UNIX_TIMESTAMP = {
 }
 
 export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment, isCommentSectionLocked, mods }: CommentActionsProps) => {
+    if (commentObj.commenter === null) { return ( null ) };
+
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -601,7 +603,7 @@ const openReportModal = (commentToReport: Comment) => {
                         </button>
                     )}
                     {/* Only show Unban and Ban if commenter_id is NOT in mods */}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length > 0 && (
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter?.bans !== undefined && commentObj.commenter?.bans.length > 0 && (
                         <button 
                             className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-green-600 dark:text-green-500 hover:bg-foreground-hover rounded transition-colors" 
                             onClick={handleUnbanPopup}
@@ -611,7 +613,7 @@ const openReportModal = (commentToReport: Comment) => {
                             <span>Unban</span>
                         </button>
                     )}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter.bans !== undefined && commentObj.commenter.bans.length === 0 && (
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter.bans !== undefined && commentObj.commenter?.bans.length === 0 && (
                         <button 
                             className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover rounded transition-colors" 
                             onClick={() => setShowBanModal(true)} // Changed this line
@@ -643,29 +645,29 @@ const openReportModal = (commentToReport: Comment) => {
                     </button>
                     <div className="text-center">
                         <img 
-                            src={commentObj.commenter.user_pfp || '/default-avatar.png'} 
+                            src={commentObj.commenter?.user_pfp || '/default-avatar.png'} 
                             alt="User Profile" 
                             className="w-16 h-16 rounded-full mx-auto"
                         />
-                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter.user_display_name || 'Unknown User'}</h3>
-                        <p className="text-text-secondary">@{commentObj.commenter.user_name || 'unknown'}</p>
+                        <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter?.user_display_name || 'Unknown User'}</h3>
+                        <p className="text-text-secondary">@{commentObj.commenter?.user_name || 'unknown'}</p>
                     </div>
                     <div className="mt-4">
                         <p className="text-sm text-text-primary">
                             Banned by: <a 
-                            href={`${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${commentObj.commenter.bans?.[0].issued_by.user_name}`} 
+                            href={`${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${commentObj.commenter?.bans?.[0].issued_by.user_name}`} 
                             target="_blank" 
                             rel="noopener noreferrer" 
                             className="text-primary hover:underline"
                             >
-                            @{commentObj.commenter.bans?.[0].issued_by.user_display_name}
+                            @{commentObj.commenter?.bans?.[0].issued_by.user_display_name}
                             </a>
                         </p>
                         <p className="text-sm text-text-primary">
-                            Ban expires: {commentObj.commenter.bans?.[0].unban_at ? new Date(commentObj.commenter.bans?.[0].unban_at || "").toLocaleString(undefined, {year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short", }) : "Never"}
+                            Ban expires: {commentObj.commenter?.bans?.[0].unban_at ? new Date(commentObj.commenter?.bans?.[0].unban_at || "").toLocaleString(undefined, {year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short", }) : "Never"}
                         </p>
                         <p className="text-sm text-text-primary">
-                            Reason: {commentObj.commenter.bans?.[0].reason || 'No reason provided'}
+                            Reason: {commentObj.commenter?.bans?.[0].reason || 'No reason provided'}
                         </p>
                     </div>
                     <div className="mt-6 flex justify-between">
@@ -689,7 +691,7 @@ const openReportModal = (commentToReport: Comment) => {
             <BanUserModal
                 isOpen={showBanModal}
                 onOpenChange={setShowBanModal}
-                username={commentObj.commenter.user_name || 'Unknown'}
+                username={commentObj.commenter?.user_name || 'Unknown'}
                 onBanUser={handleBanUser}
             />
 

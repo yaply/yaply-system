@@ -69,4 +69,13 @@ export interface UserData {
             user_pfp: string,
         }
     }
+    warnings?: {
+        id: string;
+        issued_by: {
+            user_display_name: string | null;
+        } | null;
+        is_automatic: boolean;
+        reason: string;
+        created_at: string | Date;
+    }[]
 }

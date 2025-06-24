@@ -13,6 +13,7 @@ import listRouter from './list';
 import leaveModeratorPositionRouter from './leave_moderator_position';
 import modRequestRouter from './mod_request';
 import modCommentsRouter from './mod_comments';
+import settingsRouter from './settings';
 
 const router = express.Router();
 
@@ -30,5 +31,6 @@ router.use('/list', listRouter);
 router.use('/leave_moderator_position', leaveModeratorPositionRouter);
 router.use('/mod_request', modRequestRouter);
 router.use('/mod_comments', modCommentsRouter);
+router.use('/settings', settingsRouter);
 
 export default router;

@@ -19,6 +19,12 @@ interface Comment {
     mentions?: string[];
 }
 
+function cleanBigInts(obj: any): any {
+    return JSON.parse(JSON.stringify(obj, (key, value) =>
+        typeof value === 'bigint' ? value.toString() : value
+    ));
+}
+
 export async function formatMentions(comments: Comment[]) {
     const allUsernames = new Set<string>();
 
@@ -109,6 +115,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     // 2. Build filters
     const filters: any = {
         commentSection: { website_id: websiteId },
+        is_deleted: false,
     };
 
     let orConditions = [];
@@ -288,12 +295,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
 
 
-    res.json(JSON.parse(JSON.stringify({
+    res.json(cleanBigInts({
         results: mergedComments,
         total,
         statusCounts,
         typeCounts,
-    }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
+    }));
 });
 
 export default router;

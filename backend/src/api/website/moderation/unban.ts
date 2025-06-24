@@ -7,11 +7,16 @@ const router = Router();
 
 // Endpoint to unban a user from a website
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { website_id, user_id, banned_user_id } = req.body as {
+    const { website_id, banned_user_id } = req.body as {
         website_id: string;
-        user_id: string;
+        user_id?: string;
         banned_user_id: string;
     };
+    let user_id = (req.body as { user_id?: string }).user_id;
+
+    if (user_id === undefined) {
+        user_id = req.user?.userId;
+    }
 
     if (!website_id || !user_id || !banned_user_id) {
         res.status(400).json({ message: 'Missing required fields.', status: 'error' });

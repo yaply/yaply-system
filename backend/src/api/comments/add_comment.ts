@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
 import multer from 'multer';
 import { uploadToImgBB, uploadToImgBB__link } from '../helper';
+import { check_for_bad_words, check_for_possible_spam, check_content_against_rules, handle_auto_action } from './add_comment_helper_functions';
 
 // Set up multer storage (storing files in memory here)
 const storage = multer.memoryStorage();
@@ -10,6 +11,20 @@ const upload = multer({ storage });
 
 const prisma = new PrismaClient();
 const router = Router();
+
+type Rule = {
+    words: string;
+    action: string;
+};
+
+const isValidRule = (obj: any): obj is Rule => {
+    return (
+        obj &&
+        typeof obj === "object" &&
+        typeof obj.words === "string" &&
+        typeof obj.action === "string"
+    );
+};
 
 router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
     console.log("This is user", req.user);
@@ -39,10 +54,47 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return;
     }
 
-    // Check if the comment section exists
+    // Check if the comment section exists and include website's minimum_account_age_in_days
     const commentSection = await prisma.commentSection.findUnique({
         where: { id: comment_section_id },
+        include: {
+            website: {
+                select: {
+                    minimum_account_age_in_days: true,
+                    enable_auto_flag: true,
+                    bad_word_filter: true,
+                    spam_protection: true,
+                    auto_action_rules: true,
+                },
+            },
+        },
     });
+
+    // start checking settings
+    if (commentSection && commentSection.website?.minimum_account_age_in_days) {
+        const user = await prisma.users.findUnique({
+            where: { user_id: req.user.userId },
+            select: { registered_at: true }
+        });
+
+        if (user && user.registered_at) {
+            const now = Math.floor(Date.now() / 1000); // seconds since epoch
+            const registeredAt = typeof user.registered_at === "bigint"
+                ? Number(user.registered_at)
+                : parseInt(user.registered_at as any, 10);
+
+            const accountAgeInDays = (now - registeredAt) / (60 * 60 * 24);
+
+            if (accountAgeInDays < commentSection.website.minimum_account_age_in_days) {
+                res.status(403).json({
+                    message: `Your account must be at least ${commentSection.website.minimum_account_age_in_days} days old to comment on this website.`,
+                    status: 'error'
+                });
+                return;
+            }
+        }
+    }
+
 
     if (!commentSection) {
         res.status(404).json({ message: 'Comment section not found', status: 'error' });
@@ -273,69 +325,148 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         },
     });
 
+    let avoid_notifications_because_of_autoflag: boolean = false;
+    let found_issue: boolean = false;
+    if (commentSection && commentSection.website.enable_auto_flag) {
+        if (commentSection.website.bad_word_filter) {
+            // do bad word filtering
+            const results = await check_for_bad_words(comment_content || "");
+
+            if (results.length > 0) {
+                // we have bad words, create an autoflag
+
+                await prisma.autoFlag.create({
+                    data: {
+                        comment_id: comment.id,
+                        comment_section_id: commentSection.id,
+                        user_id: req.user.userId,
+                        auto_flag_reason: "Bad word(s) detected",
+                        bad_words: results,
+                        details: "No details available",
+                        resolved_at: null,
+                        resolved: false,
+                        delete_at: null,
+                        resolved_action_taken: null
+                    }
+                });
+                avoid_notifications_because_of_autoflag = true;
+                found_issue = true;
+            }
+        }
+
+        if (commentSection.website.spam_protection && found_issue === false) {
+            const check_spam = await check_for_possible_spam(req.user.userId, comment.content || "", prisma);
+
+            if (check_spam) {
+                found_issue = true;
+                avoid_notifications_because_of_autoflag = true;
+
+                await prisma.autoFlag.create({
+                    data: {
+                        comment_id: comment.id,
+                        comment_section_id: commentSection.id,
+                        user_id: req.user.userId,
+                        auto_flag_reason: "Spam detected",
+                        details: "No details available",
+                        resolved_at: null,
+                        resolved: false,
+                        delete_at: null,
+                        resolved_action_taken: null
+                    }
+                });
+            }
+        }
+
+        const rawRules = commentSection.website.auto_action_rules;
+
+        if (Array.isArray(rawRules) && found_issue === false) {
+            const validRules: Rule[] = rawRules.filter(isValidRule);
+
+            if (validRules.length > 0) {
+                const results = check_content_against_rules(comment.content || "", validRules);
+
+                if (results.length > 0) {
+                    const { found_issue_, avoid_notifications_because_of_autoflag_ } = await handle_auto_action({
+                        prisma,
+                        comment,
+                        commentSection,
+                        website: commentSection.website,
+                        results,
+                    });
+
+                    avoid_notifications_because_of_autoflag = avoid_notifications_because_of_autoflag_;
+                    found_issue = found_issue_;
+                }
+            }
+        }
+    }
+
 
     // Handle notifications sending
     // for user whos being replied to
-    if (replying_to) {
-        // Check if the replying_to user exists
-        const replyingToUser = await prisma.users.findUnique({
-            where: { user_id: replying_to },
-        });
-
-        if (replyingToUser && replyingToUser.user_id !== req.user.userId) {
-            // Create a notification for the user being replied to
-            await prisma.notification.create({
-                data: {
-                    user_id: replying_to,
-                    source_user_id: req.user.userId,
-                    type: 'replied',
-                    read: false,
-                    comment_id: comment.id,
-                },
-            });
-        }
-    }
-    // for any mentions in the comment
-    if (comment_content) {
-        const mentionRegex = /@(\w+)/g; // Matches @username
-        let match;
-        while ((match = mentionRegex.exec(comment_content)) !== null) {
-            const mentionedUsername = match[1];
-            // Find the user by username
-            const mentionedUser = await prisma.users.findUnique({
-                where: { user_name: mentionedUsername },
+    // ONLY SEND OUT NOTIFICATIONS IF COMMENT IS NOT CURRENTLY PENDING AUTOFLAG
+    if (avoid_notifications_because_of_autoflag === false) {
+        if (replying_to) {
+            // Check if the replying_to user exists
+            const replyingToUser = await prisma.users.findUnique({
+                where: { user_id: replying_to },
             });
 
-            if (mentionedUser && mentionedUser.user_id !== req.user.userId) { // Don't notify self
-                // Create a notification for the mentioned user
+            if (replyingToUser && replyingToUser.user_id !== req.user.userId) {
+                // Create a notification for the user being replied to
                 await prisma.notification.create({
                     data: {
-                        user_id: mentionedUser.user_id,
+                        user_id: replying_to,
                         source_user_id: req.user.userId,
-                        type: 'mentioned',
+                        type: 'replied',
                         read: false,
                         comment_id: comment.id,
                     },
                 });
-
-                // Check if user has more than 250 notifications, and remove oldest if so
-                const notifCount = await prisma.notification.count({
-                    where: { user_id: mentionedUser.user_id },
+            }
+        }
+        // for any mentions in the comment
+        if (comment_content) {
+            const mentionRegex = /@(\w+)/g; // Matches @username
+            let match;
+            while ((match = mentionRegex.exec(comment_content)) !== null) {
+                const mentionedUsername = match[1];
+                // Find the user by username
+                const mentionedUser = await prisma.users.findUnique({
+                    where: { user_name: mentionedUsername },
                 });
-                if (notifCount > 250) {
-                    // Find the oldest notifications exceeding the 250 most recent
-                    const excessNotifs = await prisma.notification.findMany({
-                        where: { user_id: mentionedUser.user_id },
-                        orderBy: { created_at: 'asc' },
-                        skip: 250,
-                        select: { id: true },
+
+                if (mentionedUser && mentionedUser.user_id !== req.user.userId) { // Don't notify self
+                    // Create a notification for the mentioned user
+                    await prisma.notification.create({
+                        data: {
+                            user_id: mentionedUser.user_id,
+                            source_user_id: req.user.userId,
+                            type: 'mentioned',
+                            read: false,
+                            comment_id: comment.id,
+                        },
                     });
-                    if (excessNotifs.length > 0) {
-                        await prisma.notification.deleteMany({
-                            where: {
-                                id: { in: excessNotifs.map(n => n.id) },
-                            },
+
+                    // Check if user has more than 250 notifications, and remove oldest if so
+                    const notifCount = await prisma.notification.count({
+                        where: { user_id: mentionedUser.user_id },
+                    });
+                    if (notifCount > 250) {
+                        // Find the oldest notifications exceeding the 250 most recent
+                        const excessNotifs = await prisma.notification.findMany({
+                            where: { user_id: mentionedUser.user_id },
+                            orderBy: { created_at: 'asc' },
+                            skip: 250,
+                            select: { id: true },
                         });
+                        if (excessNotifs.length > 0) {
+                            await prisma.notification.deleteMany({
+                                where: {
+                                    id: { in: excessNotifs.map(n => n.id) },
+                                },
+                            });
+                        }
                     }
                 }
             }

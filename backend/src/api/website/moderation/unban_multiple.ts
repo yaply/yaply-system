@@ -7,12 +7,16 @@ const router = Router();
 
 // Endpoint to unban multiple users from a website
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { website_id, user_id, unbanned_user_ids } = req.body as {
+    const { website_id, unbanned_user_ids } = req.body as {
         website_id: string;
-        user_id: string;
+        user_id?: string;
         unbanned_user_ids: string[];
     };
+    let user_id = (req.body as { user_id?: string }).user_id;
 
+    if (user_id === undefined) {
+        user_id = req.user?.userId;
+    }
     if (website_id === undefined || user_id === undefined || unbanned_user_ids === undefined) {
         res.status(400).json({ message: 'Missing required fields.', status: 'error' });
         return;
@@ -74,9 +78,28 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         await prisma.websiteBan.deleteMany({
             where: {
                 website_id: website_id,
-                user_id: { in: toUnbanIds },
+                user_id: { in: nonModeratorUnbanIds },
             },
         });
+        // Batch create mod history for each unban
+        if (nonModeratorUnbanIds.length > 0) {
+            // Prepare data for batch insert
+            const modHistoryData = nonModeratorUnbanIds.map(existingBan => {
+                const ban = existingBans.find(b => b.user_id === existingBan);
+                return {
+                    website_id: website_id,
+                    user_id: existingBan,
+                    issued_by_id: user_id,
+                    reason: "N/A",
+                    created_at: new Date(),
+                    type: ban && (ban as any).unban_at ? 'unmute' : 'unban'
+                };
+            });
+
+            await prisma.moderationHistory.createMany({
+                data: modHistoryData,
+            });
+        }
 
         res.status(200).json({ message: 'Users have been unbanned successfully.', status: 'success' });
     } catch (error) {

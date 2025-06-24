@@ -52,16 +52,36 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     try {
-        const updatedComment = await prisma.comment.update({
+        // First, select the comment to check its nested_level
+        const comment = await prisma.comment.findUnique({
             where: { id: Number(comment_id) },
-            data: {
-                is_deleted: true,
-                content: null,
-                attachment: null,
-                is_edited: false,
-                commenter_id: null,
-            },
+            select: { nested_level: true }
         });
+
+        if (!comment) {
+            res.status(404).json({ message: 'Comment not found.', status: 'error' });
+            return;
+        }
+
+        let updatedComment;
+        if (comment.nested_level === 0) {
+            // If nested_level is 0, directly delete the entry
+            updatedComment = await prisma.comment.delete({
+                where: { id: Number(comment_id) }
+            });
+        } else {
+            // Otherwise, soft-delete as before
+            updatedComment = await prisma.comment.update({
+                where: { id: Number(comment_id) },
+                data: {
+                    is_deleted: true,
+                    content: null,
+                    attachment: null,
+                    is_edited: false,
+                    commenter_id: null,
+                },
+            });
+        }
 
         res.status(200).json({ message: 'Comment deleted successfully.', status: 'success', data: updatedComment });
     } catch (error) {

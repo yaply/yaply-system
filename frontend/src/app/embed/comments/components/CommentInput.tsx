@@ -46,8 +46,44 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const initialWarnings = userData?.warnings || [];
+
+    const [warnings, setWarnings] = useState(initialWarnings);
+    const [currentIndex, setCurrentIndex] = useState(0);
     const [isWarningOpen, setIsWarningOpen] = useState(false);
-    const warningRef = useRef<HTMLDivElement>(null);
+    const [warningsToShow, setWarningsToShow] = useState<boolean>(
+        !!userData?.warnings && userData.warnings.length > 0
+    );
+    const warningRef = useRef(null);
+
+    useEffect(() => {
+        setWarnings(userData?.warnings || []);
+        setWarningsToShow(!!userData?.warnings && userData.warnings.length > 0);
+    }, [userData])
+
+    const handleAcknowledge = (warningToRemove: typeof initialWarnings[0]) => {
+        console.log('Acknowledged:', warningToRemove);
+
+        const updatedWarnings = warnings.filter((_, i) => i !== currentIndex);
+        setWarnings(updatedWarnings);
+
+        // If there are still warnings, go to next; otherwise, close
+        if (updatedWarnings.length > 0) {
+            setCurrentIndex((prev) => (prev >= updatedWarnings.length ? updatedWarnings.length - 1 : prev));
+        } else {
+            setWarningsToShow(false);
+        }
+    };
+
+    const nextWarning = () => {
+        if (currentIndex < warnings.length - 1) setCurrentIndex(currentIndex + 1);
+    };
+
+    const prevWarning = () => {
+        if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
+    };
+
+    const currentWarning = warnings[currentIndex];
 
     const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
     useEffect(() => {
@@ -289,11 +325,6 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             document.removeEventListener('mousedown', handleClickOutside);
         };
     }, [isDropdownOpen, isWarningOpen]);
-
-    const handleDismissWarning = () => {
-        setIsWarningOpen(false);
-        // Add logic here to mark warning as dismissed/read
-    };
     
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -429,92 +460,111 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                             </div>
 
                             {/* Warning Symbol */}
-{true && ( // <-- Always true for testing
-    <div className="relative" ref={warningRef}>
-        <button
-            onClick={() => setIsWarningOpen(!isWarningOpen)}
-            className="flex items-center justify-center p-1.5 hover:bg-foreground-hover rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 group"
-            aria-label="Moderator warning"
-            title="Moderator warning - click to view"
-        >
-            {/* Modern Triangle Warning SVG */}
-            <svg 
-                className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 group-hover:text-amber-600 transition-colors" 
-                fill="currentColor" 
-                viewBox="0 0 20 20"
-                aria-hidden="true"
-            >
-                <path 
-                    fillRule="evenodd" 
-                    d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" 
-                    clipRule="evenodd" 
-                />
-            </svg>
-        </button>
-
-        {/* Mobile-Responsive Warning Popup */}
-        <AnimatePresence>
-            {isWarningOpen && (
-                <motion.div
-                    initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute top-full right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-background border border-border rounded-lg shadow-xl overflow-hidden z-30"
-                >
-                    {/* Warning Header */}
-                    <div className="bg-amber-50 dark:bg-amber-950/30 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border">
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center">
-                                <svg 
-                                    className="w-3 h-3 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-500" 
-                                    fill="currentColor" 
-                                    viewBox="0 0 20 20"
+                            {warningsToShow && (
+                                <div className="relative" ref={warningRef}>
+                                <button
+                                    onClick={() => setIsWarningOpen(!isWarningOpen)}
+                                    className="flex items-center justify-center p-1.5 hover:bg-foreground-hover rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 group"
+                                    aria-label="Moderator warning"
+                                    title="Moderator warning - click to view"
                                 >
-                                    <path 
-                                        fillRule="evenodd" 
-                                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" 
-                                        clipRule="evenodd" 
+                                    <svg
+                                    className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 group-hover:text-amber-600 transition-colors"
+                                    fill="currentColor"
+                                    viewBox="0 0 20 20"
+                                    >
+                                    <path
+                                        fillRule="evenodd"
+                                        d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                                        clipRule="evenodd"
                                     />
-                                </svg>
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <h3 className="text-xs sm:text-sm font-semibold text-text-primary truncate">
-                                    Moderator Warning
-                                </h3>
-                                <p className="text-xs text-text-secondary truncate">
-                                    From: DummyMod • {new Date().toLocaleDateString()}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                                    </svg>
+                                </button>
 
-                    {/* Warning Content */}
-                    <div className="p-3 sm:p-4">
-                        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed mb-3 sm:mb-4">
-                            This is a dummy warning for testing purposes. Please ensure your comments follow our community guidelines and maintain respectful discourse.
-                        </p>
-                        
-                        <div className="flex flex-col sm:flex-row gap-2">
-                            <button
-                                onClick={handleDismissWarning}
-                                className="flex-1 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:ring-offset-1 focus:ring-offset-background"
-                            >
-                                Acknowledge & Dismiss
-                            </button>
-                            <button
-                                onClick={() => setIsWarningOpen(false)}
-                                className="px-3 py-2 text-xs sm:text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </motion.div>
-            )}
-        </AnimatePresence>
-    </div>
-)}
+                                <AnimatePresence>
+                                    {isWarningOpen && currentWarning && (
+                                    <motion.div
+                                        initial={{ opacity: 0, y: -10, scale: 0.95 }}
+                                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                                        exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                                        transition={{ duration: 0.15 }}
+                                        className="absolute top-full right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-background border border-border rounded-lg shadow-xl overflow-hidden z-30"
+                                    >
+                                        {/* Header */}
+                                        <div className="bg-amber-50 dark:bg-amber-950/30 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border">
+                                        <div className="flex items-center gap-2 sm:gap-3">
+                                            <div className="w-6 h-6 sm:w-8 sm:h-8 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center">
+                                            <svg
+                                                className="w-3 h-3 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-500"
+                                                fill="currentColor"
+                                                viewBox="0 0 20 20"
+                                            >
+                                                <path
+                                                fillRule="evenodd"
+                                                d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                                                clipRule="evenodd"
+                                                />
+                                            </svg>
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                            <h3 className="text-xs sm:text-sm font-semibold text-text-primary truncate">
+                                                Moderator Warning
+                                            </h3>
+                                            <p className="text-xs text-text-secondary truncate">
+                                                From: {currentWarning.is_automatic ? "Automatic" : currentWarning.issued_by?.user_display_name} • {new Date(currentWarning.created_at).toLocaleDateString()}
+                                            </p>
+                                            </div>
+                                        </div>
+                                        </div>
+
+                                        {/* Content */}
+                                        <div className="p-3 sm:p-4">
+                                        <p className="text-xs sm:text-sm text-text-secondary leading-relaxed mb-3 sm:mb-4">
+                                            {currentWarning.reason}
+                                        </p>
+
+                                        {/* Buttons */}
+                                        <div className="flex flex-col sm:flex-row gap-2 mb-2">
+                                            <button
+                                            onClick={() => handleAcknowledge(currentWarning)}
+                                            className="flex-1 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:ring-offset-1 focus:ring-offset-background"
+                                            >
+                                            Acknowledge & Dismiss
+                                            </button>
+                                            <button
+                                            onClick={() => setIsWarningOpen(false)}
+                                            className="px-3 py-2 text-xs sm:text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background"
+                                            >
+                                            Close
+                                            </button>
+                                        </div>
+
+                                        {/* Pagination */}
+                                        <div className="flex justify-between items-center text-xs text-text-secondary">
+                                            <button
+                                            onClick={prevWarning}
+                                            disabled={currentIndex === 0}
+                                            className="hover:underline disabled:opacity-50"
+                                            >
+                                            ← Previous
+                                            </button>
+                                            <span>
+                                            {currentIndex + 1} of {warnings.length}
+                                            </span>
+                                            <button
+                                            onClick={nextWarning}
+                                            disabled={currentIndex === warnings.length - 1}
+                                            className="hover:underline disabled:opacity-50"
+                                            >
+                                            Next →
+                                            </button>
+                                        </div>
+                                        </div>
+                                    </motion.div>
+                                    )}
+                                </AnimatePresence>
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

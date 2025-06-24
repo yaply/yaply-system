@@ -28,6 +28,13 @@ model Website {
   reports           Reports[]  @relation("WebsiteReports")
   modInvitations    WebsiteModInvitations[] 
   moderationHistories  ModerationHistory[]
+
+  // settings
+  minimum_account_age_in_days  Int   @default(0)
+  enable_auto_flag   Boolean     @default(false)
+  bad_word_filter    Boolean     @default(false)
+  spam_protection    Boolean     @default(false)
+  auto_action_rules           Json? 
 }
 
 model WebsiteBan {
@@ -167,6 +174,7 @@ model AutoFlag {
   user              Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
   user_id           String   @db.Text
   auto_flag_reason  String
+  bad_words         Json?
   details           String?
   created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   resolved_at       BigInt?

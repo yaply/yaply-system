@@ -77,7 +77,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         ...commentsAfter
     ];
 
-    res.json(result);
+    console.log(
+        "FETCH_OTHER_COMMENTS GOT HERE"
+    );
+
+    res.json(JSON.parse(JSON.stringify({
+        result
+    }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });
 
 export default router;
