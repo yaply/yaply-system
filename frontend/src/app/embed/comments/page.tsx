@@ -317,11 +317,25 @@ useEffect(() => {
         // Construct the full URL with query parameters
         const url = `${backendUrl}/api/comments/get_comments?${params}`;
 
+        let userIp = "";
+        try {
+          const ipRes = await fetch("https://api.ipify.org?format=json");
+          if (ipRes.ok) {
+            const ipData = await ipRes.json();
+            userIp = ipData.ip;
+          }
+        } catch (e) {
+          // If failed, leave userIp as empty string
+        }
+
+        console.log("User IP Address:", userIp);
+
         const response = await fetch(url, {
           method: "GET",
           credentials: 'include',
           headers: {
             "Content-Type": "application/json",
+            "X-Forwarded-For": userIp,
           },
         });
 

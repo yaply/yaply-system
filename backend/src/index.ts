@@ -32,7 +32,7 @@ app.use(cors({
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'X-Referer'],
+    allowedHeaders: ['Content-Type', 'X-Referer', 'X-Forwarded-For'],
 }));
 
 app.use(cookieParser());

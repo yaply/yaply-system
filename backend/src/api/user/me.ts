@@ -65,6 +65,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
               user_id: userId,
               website_id: website_id,
               type: "warning",
+              is_read_if_warn: false,
             },
             orderBy: {
               created_at: "desc",

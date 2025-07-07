@@ -61,8 +61,16 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         setWarningsToShow(!!userData?.warnings && userData.warnings.length > 0);
     }, [userData])
 
-    const handleAcknowledge = (warningToRemove: typeof initialWarnings[0]) => {
-        console.log('Acknowledged:', warningToRemove);
+    const handleAcknowledge = async (warningToRemove: typeof initialWarnings[0]) => {
+        // mark the warning as read on the backend
+        await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/read_warn`, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+            "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ warn_id: warningToRemove.id })
+        });
 
         const updatedWarnings = warnings.filter((_, i) => i !== currentIndex);
         setWarnings(updatedWarnings);

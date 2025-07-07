@@ -20,21 +20,82 @@ model Website {
   comment_sections  Int      @default(0)
   pending_comments  Int      @default(0)
   owner_id          String   @db.Text @default("")
-  owner     Users    @relation(fields: [owner_id], references: [user_id], onDelete: Cascade)
+  owner             Users    @relation(fields: [owner_id], references: [user_id], onDelete: Cascade)
   cachedActivities  CachedCommentActivity[]
   commentSections   CommentSection[]
   moderators        Users[]  @relation("WebsiteModerators")
-  bans              WebsiteBan[]  // ← relation to the new model
-  reports           Reports[]  @relation("WebsiteReports")
-  modInvitations    WebsiteModInvitations[] 
-  moderationHistories  ModerationHistory[]
+  bans              WebsiteBan[]
+  reports           Reports[] @relation("WebsiteReports")
+  modInvitations    WebsiteModInvitations[]
+  moderationHistories ModerationHistory[]
 
-  // settings
-  minimum_account_age_in_days  Int   @default(0)
-  enable_auto_flag   Boolean     @default(false)
-  bad_word_filter    Boolean     @default(false)
-  spam_protection    Boolean     @default(false)
-  auto_action_rules           Json? 
+  minimum_account_age_in_days  Int     @default(0)
+  enable_auto_flag             Boolean @default(false)
+  bad_word_filter              Boolean @default(false)
+  spam_protection              Boolean @default(false)
+  auto_action_rules            Json?
+
+  analytics WebsiteAnalytics[]
+}
+
+model WebsiteAnalytics {
+  id           String   @id @default(cuid()) // unique ID
+  website_id   String   @db.Text
+  website      Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+
+  period       AnalyticsPeriod // enum below (7d, 30d, etc.)
+  expires_at   Int             // UNIX timestamp
+
+  total_comments    String?
+  total_comments__percentage_change  String?
+  active_users      String?
+  active_users__percentage_change   String?
+  total_views       String?
+  total_views__percentage_change   String?
+  flagged_content   String?
+  flagged_content__percentage_change String?
+
+  top_moderators Json?
+  top_commenters    Json?
+
+  total_reported      String?
+  pending_review     String?
+  total_banned       String?
+  total_auto_flagged String?
+
+  active_timeouts    String?
+  top_moderators_by_bans   Json?
+  top_moderators_by_mutes  Json?
+  top_moderators_by_warns Json?
+
+  top_countries      Json?
+
+  comments_chart     Json?
+  users_chart        Json?
+
+  @@unique([website_id, period]) // only one entry per period per website
+}
+
+enum AnalyticsPeriod {
+  SEVEN_DAYS   @map("7_DAYS")
+  THIRTY_DAYS  @map("30_DAYS")
+  NINETY_DAYS  @map("90_DAYS")
+  ONE_YEAR     @map("365_DAYS")
+}
+
+model WebsiteViewEvent {
+  id          String   @id @default(cuid())
+  website_id  String   @db.Text
+  country     String?
+  created_at  DateTime @default(now())
+}
+
+model WebsiteActivityEvent {
+  id          String   @id @default(cuid())
+  website_id  String   @db.Text
+  user_id     String?  @db.Text
+  action      String   // e.g. "posted_comment", "liked", etc.
+  created_at  DateTime @default(now())
 }
 
 model WebsiteBan {
@@ -71,6 +132,8 @@ model ModerationHistory {
 
   reason        String   @default("") @db.Text
   created_at     DateTime
+
+  is_read_if_warn  Boolean  @default(false)
 }
 
 model WebsiteModInvitations {

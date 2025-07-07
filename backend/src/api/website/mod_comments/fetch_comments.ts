@@ -19,12 +19,6 @@ interface Comment {
     mentions?: string[];
 }
 
-function cleanBigInts(obj: any): any {
-    return JSON.parse(JSON.stringify(obj, (key, value) =>
-        typeof value === 'bigint' ? value.toString() : value
-    ));
-}
-
 export async function formatMentions(comments: Comment[]) {
     const allUsernames = new Set<string>();
 
@@ -138,7 +132,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         if (status === "pending") {
             orConditions.push(
                 { reports: { some: { resolved_at: null } } },
-                { auto_flags: { some: { resolved_at: null } } }
+                { auto_flags: { some: { resolved: false } } }
             );
         } else if (status === "approved") {
             orConditions.push(
@@ -246,19 +240,28 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             pending: await prisma.comment.count({
                 where: {
                     ...filters,
-                    reports: { some: { resolved: false, delete_at: null } }
+                    OR: [
+                        { reports: { some: { resolved: false, delete_at: null } } },
+                        { auto_flags: { some: { resolved: false, delete_at: null } } }
+                    ]
                 }
             }),
             approved: await prisma.comment.count({
                 where: {
                     ...filters,
-                    reports: { some: { resolved_action_taken: 'approve' } }
+                    OR: [
+                        { reports: { some: { resolved_action_taken: 'approve' } } },
+                        { auto_flags: { some: { resolved_action_taken: 'approve' } } }
+                    ]
                 }
             }),
             deleted: await prisma.comment.count({
                 where: {
                     ...filters,
-                    reports: { some: { resolved_action_taken: 'delete' } }
+                    OR: [
+                        { reports: { some: { resolved_action_taken: 'delete' } } },
+                        { auto_flags: { some: { resolved_action_taken: 'delete' } } }
+                    ]
                 }
             }),
         };
@@ -295,12 +298,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     });
 
 
-    res.json(cleanBigInts({
+    res.json(JSON.parse(JSON.stringify({
         results: mergedComments,
         total,
         statusCounts,
         typeCounts,
-    }));
+    }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });
 
 export default router;

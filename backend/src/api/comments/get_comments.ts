@@ -1,6 +1,7 @@
 import express, { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';  // Import PrismaClient
 import jwt from 'jsonwebtoken';
+import geoip from 'geoip-lite';
 
 async function getUserFromToken(req: Request) {
     const token = req.cookies['access_token']; // Get the token from cookies
@@ -354,7 +355,20 @@ router.get('/', async (req: Request, res: Response) => {
 
     const moderatorIds = moderators?.moderators.map(moderator => moderator.user_id) || [];
 
-    // Step 3: Send the result
+    // Update website analystics
+    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '') as string;
+    const realIp = ip.split(',')[0].trim(); // Handle multiple IPs in x-forwarded-for
+
+    const geo = geoip.lookup(realIp);
+    const country = geo?.country || 'Unknown';
+
+    await prisma.websiteViewEvent.create({
+        data: {
+            website_id: current_website_id,
+            country: country,
+        }
+    })
+
     res.json(JSON.parse(JSON.stringify({
         message: 'Comments fetched successfully',
         status: 'success',

@@ -473,6 +473,15 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         }
     }
 
+    // Update website analystics
+    await prisma.websiteActivityEvent.create({
+        data: {
+            website_id: website_id,
+            user_id: req.user.userId,
+            action: "posted_comment"
+        }
+    })
+
     res.json({
         message: 'Comment added successfully',
         status: 'success',

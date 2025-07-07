@@ -6,7 +6,8 @@ import editRouter from './edit';
 import bioRouter from './bio';
 import accountPageRouter from './account_page';
 import deleteRouter from './delete';
-import notificationsRouter from './notifications'
+import notificationsRouter from './notifications';
+import readWarnRouter from './read_warn';
 
 const router = express.Router();
 
@@ -18,5 +19,6 @@ router.use('/bio', bioRouter);
 router.use('/account_page', accountPageRouter);
 router.use('/delete', deleteRouter);
 router.use('/notifications', notificationsRouter);
+router.use('/read_warn', readWarnRouter);
 
 export default router;
