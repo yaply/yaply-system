@@ -34,6 +34,7 @@ model Website {
   bad_word_filter              Boolean @default(false)
   spam_protection              Boolean @default(false)
   auto_action_rules            Json?
+  theme    String @default("white")
 
   analytics WebsiteAnalytics[]
 }

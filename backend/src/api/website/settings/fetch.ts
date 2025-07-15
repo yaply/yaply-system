@@ -23,6 +23,7 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
             bad_word_filter: true,
             spam_protection: true,
             auto_action_rules: true,
+            theme: true,
         },
     });
 
@@ -42,6 +43,7 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
         bad_word_filter: website.bad_word_filter,
         spam_protection: website.spam_protection,
         auto_action_rules: website.auto_action_rules,
+        theme: website.theme,
         status: 'success',
     });
 });

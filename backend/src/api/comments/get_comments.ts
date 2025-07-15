@@ -369,6 +369,15 @@ router.get('/', async (req: Request, res: Response) => {
         }
     })
 
+    const theme = await prisma.website.findFirst({
+        where: {
+            id: current_website_id
+        },
+        select: {
+            theme: true,
+        }
+    })
+
     res.json(JSON.parse(JSON.stringify({
         message: 'Comments fetched successfully',
         status: 'success',
@@ -378,6 +387,7 @@ router.get('/', async (req: Request, res: Response) => {
             pinned_comment: pinnedComment, // Will be the actual comment or null
             mods: moderatorIds, // Array of moderator IDs
             is_locked: commentSection?.is_locked,
+            theme,
         },
     }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });
