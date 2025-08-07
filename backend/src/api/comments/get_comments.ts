@@ -48,12 +48,13 @@ function isValidSortType(value: string): value is SORT_TYPE {
 }
 
 router.get('/', async (req: Request, res: Response) => {
-    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best", highlightComment = "null" } = req.query as unknown as {
+    const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best", highlightComment = "null", must_include = undefined } = req.query as unknown as {
         comment_section_id: string;
         parent_comment_id?: number | undefined;
         offset?: number;
         sort?: string;
         highlightComment?: string;
+        must_include?: number | undefined;
     };
 
     console.log(highlightComment);

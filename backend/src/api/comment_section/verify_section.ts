@@ -60,6 +60,16 @@ router.post('/', async (req: Request, res: Response) => {
         });
     }
 
+    // Fetch the website along with its theme
+    const website = await prisma.website.findUnique({
+        where: { id: website_id },
+        select: {
+            id: true,
+            theme: true,
+        },
+    });
+    (commentSection as any).website = website;
+
     // Handle any BigInt fields, like created_at
     const commentSectionResponse = JSON.parse(JSON.stringify(commentSection, (key, value) =>
         typeof value === 'bigint' ? value.toString() : value

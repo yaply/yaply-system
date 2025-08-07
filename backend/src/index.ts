@@ -1,6 +1,5 @@
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import cookieParser from 'cookie-parser';
-import cors from 'cors';
 import { } from '../types/express/types';
 import dotenv from 'dotenv';
 import handleUnbans from "./cron/handleUnbans";
@@ -18,22 +17,32 @@ import handleDeleteModLogs from './cron/handleDeleteModLogs';
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+app.use((req: Request, res: Response, next: NextFunction): void => {
+    const origin = req.headers.origin;
+    console.log("Origin:", origin);
+
+    if (origin) {
+        res.header('Access-Control-Allow-Origin', origin);
+        res.header('Access-Control-Allow-Credentials', 'true');
+        res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+        res.header('Access-Control-Allow-Headers', 'Content-Type, X-Referer, X-Forwarded-For');
+    }
+
+    if (req.method === 'OPTIONS') {
+        res.sendStatus(200);
+        return;
+    }
+
+    next();
+});
+
 console.log('Frontend URL:', process.env.FRONTEND_URL);
 
-const allowedOrigins = [process.env.FRONTEND_URL, "http://localhost:3001"];
+app.get('/test-cors', (req, res) => {
+    res.json({ message: 'CORS test successful' });
+});
 
-app.use(cors({
-    origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
-            callback(null, true);
-        } else {
-            callback(new Error("Not allowed by CORS"));
-        }
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'X-Referer', 'X-Forwarded-For'],
-}));
+const allowedOrigins = [process.env.FRONTEND_URL, "http://localhost:3001"];
 
 app.use(cookieParser());
 

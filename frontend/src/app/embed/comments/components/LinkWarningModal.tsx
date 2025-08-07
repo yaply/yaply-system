@@ -10,6 +10,19 @@ interface LinkWarningModalProps {
 }
 
 export const LinkWarningModal: React.FC<LinkWarningModalProps> = ({ isOpen, onClose, onProceed, url }) => {
+  // check if URL domain is yaply.chat or a subdomain of yaply.chat and return null if it is
+  try {
+    const parsedUrl = new URL(url);
+    const domain = parsedUrl.hostname;
+    if (
+      domain === "yaply.chat" ||
+      domain.endsWith(".yaply.chat")
+    ) {
+      return null;
+    }
+  } catch {
+    // If URL parsing fails, show the modal (could be a malformed URL)
+  }
   if (!isOpen) return null;
 
   return (

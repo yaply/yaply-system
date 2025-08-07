@@ -7,13 +7,15 @@ interface CommentHeaderProps {
     sortBy: string;
     setSortBy: (sort: string) => void;
     onSortChange?: () => void; // Optional callback for parent component
+    defaultTheme: string;
 }
 
 export const CommentHeader = ({
     commentCount,
     sortBy,
     setSortBy,
-    onSortChange
+    onSortChange,
+    defaultTheme,
 }: CommentHeaderProps) => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const [animateSortChange, setAnimateSortChange] = useState(false);
@@ -65,7 +67,7 @@ export const CommentHeader = ({
 
             {/* Actions Group */}
             <div className="flex items-center gap-x-2 sm:gap-x-3 order-2 sm:order-none w-full sm:w-auto">
-                <ThemeToggleButton />
+                <ThemeToggleButton defaultTheme={defaultTheme} />
 
                 {/* Sort By Dropdown */}
                 <div className="relative w-full sm:w-auto flex-grow sm:flex-grow-0" ref={sortRef}>

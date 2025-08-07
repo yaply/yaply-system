@@ -44,6 +44,8 @@ export default function CommentsEmbed() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
 
+  const [defaultTheme, setDefaultTheme] = useState<string>('white');
+
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   let OFFSET = 200;
 
@@ -355,6 +357,10 @@ useEffect(() => {
           setPinnedComment(data.data.pinned_comment);
         }
 
+        if (data.data.theme.theme) {
+          setDefaultTheme(data.data.theme.theme);
+        }
+
         // hide "fetching more comments"
         if (data.data.comments_count < 100) {
             // Select the div with id loadingMoreComments and hide it
@@ -506,6 +512,11 @@ useEffect(() => {
           }
           return;
         }
+
+        if (data.data.theme.theme) {
+          setDefaultTheme(data.data.theme.theme);
+        }
+
         //@ts-ignore valid code
         let allComments: CommentType[] = [...comments, ...data.data.comments];
         const commentsWithReplies = buildCommentTree(allComments);
@@ -519,6 +530,21 @@ useEffect(() => {
 
     fetchComments();
   }
+
+  // THIS IS FOR COMMUNICATION BETWEEN THE EMBED SCRIPT AND THE FRONTEND
+  useEffect(() => {
+    function handleMessage(event: MessageEvent) {
+      if (event.data.type === "SET_THEME") {
+        setDefaultTheme(event.data.theme);
+      }
+    }
+
+    window.addEventListener("message", handleMessage);
+
+    return () => {
+      window.removeEventListener("message", handleMessage);
+    };
+  }, []);
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
     console.log("We're handling submit...")
@@ -988,6 +1014,7 @@ useEffect(() => {
         commentCount={commentsCounter}
         sortBy={sortBy}
         setSortBy={handleSortChange}
+        defaultTheme={defaultTheme}
       />
 
       {userData?.isBanned ? (
