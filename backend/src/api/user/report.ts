@@ -85,21 +85,40 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        // Create a new report
-        try {
-            await prisma.reports.create({
-                data: {
-                    comment_id: Number(comment_id),
-                    comment_section_id: comment_section_id,
-                    website_id: website_id,
-                    user_id: reported_uuid,
-                    reported_by_id: userId,
-                    report_reason: selected_reason,
-                    details: details || "No details provided",
-                },
-            });
-        } catch (err) {
-            res.status(201).json({ message: 'Something went wrong. Please try again later. If this issue persists, contact support.', status: 'error' })
+        if (type_report === 'yaply') {
+            // Create a new report
+            try {
+                await prisma.yaplyAdminReports.create({
+                    data: {
+                        comment_id: Number(comment_id),
+                        comment_section_id: comment_section_id,
+                        website_id: website_id,
+                        user_id: reported_uuid,
+                        reported_by_id: userId,
+                        report_reason: selected_reason,
+                        details: details || "No details provided",
+                    },
+                });
+            } catch (err) {
+                res.status(201).json({ message: 'Something went wrong. Please try again later. If this issue persists, contact support.', status: 'error' })
+            }
+        } else {
+            // Create a new report
+            try {
+                await prisma.reports.create({
+                    data: {
+                        comment_id: Number(comment_id),
+                        comment_section_id: comment_section_id,
+                        website_id: website_id,
+                        user_id: reported_uuid,
+                        reported_by_id: userId,
+                        report_reason: selected_reason,
+                        details: details || "No details provided",
+                    },
+                });
+            } catch (err) {
+                res.status(201).json({ message: 'Something went wrong. Please try again later. If this issue persists, contact support.', status: 'error' })
+            }
         }
 
         res.status(201).json({ message: 'Report created successfully.', status: 'success' });

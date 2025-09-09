@@ -13,6 +13,7 @@ import userRouter from './api/user';
 import reactionsRouter from './api/reactions';
 import authRouter from './api/auth';
 import handleDeleteModLogs from './cron/handleDeleteModLogs';
+import adminRouter from './api/admin';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -56,6 +57,7 @@ app.use('/api/website', websiteRouter);
 app.use('/api/user', userRouter);
 app.use('/api/reactions', reactionsRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/admin', adminRouter);
 
 
 app.get('/', (req: Request, res: Response) => {

@@ -26,6 +26,7 @@ model Website {
   moderators        Users[]  @relation("WebsiteModerators")
   bans              WebsiteBan[]
   reports           Reports[] @relation("WebsiteReports")
+  reports_yaply     YaplyAdminReports[] @relation("WebsiteReports_Yaply")
   modInvitations    WebsiteModInvitations[]
   moderationHistories ModerationHistory[]
 
@@ -158,6 +159,7 @@ model CommentSection {
   comments         Comment[]
   reports          Reports[]
   autoFlags        AutoFlag[]
+  reports_yaply    YaplyAdminReports[]
   title            String   @db.Text
 
   is_locked        Boolean   @default(false)
@@ -200,6 +202,7 @@ model Comment {
   is_deleted               Boolean?  @default(false)
 
   reports                  Reports[]
+  reports_yaply            YaplyAdminReports[]
   auto_flags               AutoFlag[]
   reply_count              Int       @default(0)
 
@@ -220,6 +223,27 @@ model Reports {
   user_id           String   @db.Text
   reported_by_id    String  @db.Text
   reported_by       Users   @relation("MadeReports", fields: [reported_by_id], references: [user_id], onDelete: Cascade)
+  report_reason     String
+  details           String?
+  created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  resolved_at       BigInt?
+  resolved          Boolean  @default(false)
+  delete_at         BigInt?
+  resolved_action_taken  String? 
+}
+
+model YaplyAdminReports {
+  report_id         Int      @id @default(autoincrement())
+  comment           Comment  @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+  comment_id        Int
+  commentSection    CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
+  comment_section_id String @db.Text
+  website_id        String  @db.Text
+  website           Website   @relation("WebsiteReports_Yaply", fields: [website_id], references: [id], onDelete: Cascade)
+  user              Users    @relation("ReceivedReports_Yaply", fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id           String   @db.Text
+  reported_by_id    String  @db.Text
+  reported_by       Users   @relation("MadeReports_Yaply", fields: [reported_by_id], references: [user_id], onDelete: Cascade)
   report_reason     String
   details           String?
   created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
@@ -264,6 +288,8 @@ model Users {
   replies_received Comment[] @relation("ReplyingToUser")
   reports          Reports[] @relation("ReceivedReports")
   reports_made     Reports[] @relation("MadeReports")
+  reports_yaply    YaplyAdminReports[] @relation("ReceivedReports_Yaply")
+  reports_made_yaply YaplyAdminReports[] @relation("MadeReports_Yaply")
   autoFlags        AutoFlag[]
   oauths          OAuth[]
   upvoted    Comment[]  @relation("Upvotes")
@@ -325,4 +351,40 @@ model CachedCommentActivity {
   comment_count Int      @default(0)
 
   @@index([website_id, date], name: "idx_cached_comment_activity_website_date")
+}
+
+enum StatusesTypes {
+  degraded
+  partial
+  major
+  critical
+}
+
+enum Affects {
+  comment_interface
+  dashboard
+  cdn_and_assets
+  email_system
+  api
+  misc
+}
+
+model Statuses {
+  id      String    @id @default(uuid())
+  title   String
+  initial_message String
+  created_at  DateTime @default(now())
+  resolved_at DateTime?
+  type StatusesTypes
+  affects Affects
+  updates StatusUpdates[]
+}
+
+model StatusUpdates {
+  status_id String @db.Text
+  status Statuses @relation(fields: [status_id], references: [id], onDelete: Cascade)
+  id     String   @id @default(uuid())
+  message   String
+  posted_at   DateTime @default(now())
+  is_resolving_issue  Boolean @default(false)
 }
