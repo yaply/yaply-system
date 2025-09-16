@@ -302,6 +302,7 @@ model Users {
   modInvitations      WebsiteModInvitations[] @relation("InvitedUser")
   mod_history    ModerationHistory[]   @relation("UserModHistory")
   issued_moderations    ModerationHistory[]   @relation("IssuedModerations")
+  yaply_admin_warnings YaplyAdminWarnings[]  @relation("ReceivedAdminWarnings")
 }
 
 enum NotificationTypes {
@@ -387,4 +388,18 @@ model StatusUpdates {
   message   String
   posted_at   DateTime @default(now())
   is_resolving_issue  Boolean @default(false)
+}
+
+model YaplyAdminWarnings {
+  id     String   @id @default(uuid())
+
+  user_id String @db.Text
+  user    Users  @relation("ReceivedAdminWarnings", fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  text String @db.Text 
+
+  comment_content String? @db.Text
+  comment_attachment String? @db.Text
+
+  issued_on DateTime @default(now())
 }

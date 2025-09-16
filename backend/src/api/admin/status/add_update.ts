@@ -18,7 +18,7 @@ router.post('/', async (req, res) => {
     const { status_id, message, is_resolving_issue } = req.body;
 
     // Validate required fields
-    if (!status_id || !message || !is_resolving_issue) {
+    if (status_id === undefined || status_id === null || message === undefined || message === null || is_resolving_issue === undefined || is_resolving_issue === null) {
         res.status(400).json({ message: 'Missing required fields' });
         return;
     }

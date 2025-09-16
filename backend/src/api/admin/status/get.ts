@@ -12,28 +12,36 @@ router.get('/', async (req, res) => {
         const oneMonthAgo = new Date();
         oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
 
-        // Fetch unresolved statuses (resolved_at is null)
+        // Unresolved: newest created first
         const unresolved = await prisma.statuses.findMany({
             where: { resolved_at: null },
-            include: { updates: true },
+            include: {
+                updates: {
+                    orderBy: { posted_at: 'asc' },
+                },
+            },
+            orderBy: { created_at: 'desc' }, // <-- newest statuses first
         });
 
-        // Fetch resolved statuses (resolved_at not null and within last month)
+        // Resolved within last month: newest resolved first
         const resolved = await prisma.statuses.findMany({
             where: {
                 resolved_at: {
                     not: null,
-                    gte: oneMonthAgo.toISOString(),
+                    gte: oneMonthAgo, // pass a Date object
                 },
             },
-            include: { updates: true },
+            include: {
+                updates: {
+                    orderBy: { posted_at: 'asc' },
+                },
+            },
+            orderBy: { resolved_at: 'desc' }, // <-- newest resolved first
         });
 
-        res.json({
-            unresolved: unresolved,
-            resolved: resolved
-        });
+        res.json({ unresolved, resolved });
     } catch (error) {
+        console.error(error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
 });

@@ -192,6 +192,11 @@ router.get('/', async (req: Request, res: Response) => {
                     select: {
                         report_id: true,
                     }
+                },
+                reports_yaply: {
+                    select: {
+                        report_id: true,
+                    }
                 }
             },
         });
@@ -256,13 +261,18 @@ router.get('/', async (req: Request, res: Response) => {
                     select: {
                         report_id: true,
                     }
+                },
+                reports_yaply: {
+                    select: {
+                        report_id: true,
+                    }
                 }
             },
         });
     }
 
     comments = comments.filter(comment => {
-        const isFlagged = comment.auto_flags.length > 0 || comment.reports.length > 1;
+        const isFlagged = comment.auto_flags.length > 0 || comment.reports.length > 1 || comment.reports_yaply.length > 0;
 
         if (!isFlagged) return true;
 

@@ -11,6 +11,13 @@ const smtpPort = Number(process.env.SMTP_PORT!);
 const abvEmail = process.env.EMAIL!;
 const abvPassword = process.env.PASSWORD!;
 
+console.log({
+    smtpServer,
+    smtpPort,
+    abvEmail,
+    abvPassword: abvPassword ? "***hidden***" : "MISSING"
+});
+
 /**
  * Sends an email to the user with a custom reason inserted into the HTML template.
  * @param toEmail Recipient email address
