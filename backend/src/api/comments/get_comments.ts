@@ -389,6 +389,15 @@ router.get('/', async (req: Request, res: Response) => {
         }
     })
 
+    // Return a boolean has_rules indicating if website_rules exists
+    const websiteWithRules = await prisma.website.findUnique({
+        where: { id: current_website_id },
+        select: {
+            website_rules: true,
+        },
+    });
+    const has_rules = typeof websiteWithRules?.website_rules === 'string';
+
     res.json(JSON.parse(JSON.stringify({
         message: 'Comments fetched successfully',
         status: 'success',
@@ -399,6 +408,7 @@ router.get('/', async (req: Request, res: Response) => {
             mods: moderatorIds, // Array of moderator IDs
             is_locked: commentSection?.is_locked,
             theme,
+            has_rules,
         },
     }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });

@@ -46,6 +46,8 @@ export default function CommentsEmbed() {
 
   const [defaultTheme, setDefaultTheme] = useState<string>('white');
 
+  const [hasWebsiteRules, setHasWebsiteRules] = useState<boolean>(false);
+
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   let OFFSET = 200;
 
@@ -353,6 +355,7 @@ useEffect(() => {
         setCommentsCounter(data.data.comments_count || 0);
         setMods(data.data.mods || []); // Store moderators
         setIsCommentSectionLocked(data.data.is_locked);
+        setHasWebsiteRules(data.data.has_rules || false);
         if (data.data.pinned_comment) {
           setPinnedComment(data.data.pinned_comment);
         }
@@ -1010,6 +1013,25 @@ useEffect(() => {
 
   return (
     <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-background min-h-screen">
+      {hasWebsiteRules && (
+        <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">
+          <span className="text-sm text-text-secondary">
+            By commenting, you agree to abide by this website's rules.
+          </span>
+          <button
+            className="ml-4 bg-primary text-primary-foreground py-1 px-3 rounded hover:opacity-90 transition-colors text-xs font-medium"
+            onClick={() => {
+                const websiteId = decoded_comment_section_id.split('$$$<<<>>>...')[0];
+              const rulesUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/rules/${websiteId}`;
+              window.open(rulesUrl, '_blank', 'noopener,noreferrer');
+            }}
+            type="button"
+          >
+            View Rules
+          </button>
+        </div>
+      )}
+
       <CommentHeader
         commentCount={commentsCounter}
         sortBy={sortBy}
