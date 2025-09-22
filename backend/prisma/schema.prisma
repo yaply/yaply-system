@@ -304,6 +304,8 @@ model Users {
   mod_history    ModerationHistory[]   @relation("UserModHistory")
   issued_moderations    ModerationHistory[]   @relation("IssuedModerations")
   yaply_admin_warnings YaplyAdminWarnings[]  @relation("ReceivedAdminWarnings")
+
+  has_colored_name_effect  Boolean @default(false)
 }
 
 enum NotificationTypes {
