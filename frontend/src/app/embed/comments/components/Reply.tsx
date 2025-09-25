@@ -447,14 +447,7 @@ export const Reply = ({
               </div>
             )}
 
-            {/* Mobile "Replying to" text - BELOW the quoted content */}
-            {reply.replying_to && (
-              <div className="mb-1.5 text-xs text-text-secondary items-center max-[549px]:flex hidden">
-                <span>
-                  Replying to <a href={`${landing_page_url}/user/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-medium">@{reply.replying_to.user_display_name || 'Anonymous'}</a>
-                </span>
-              </div>
-            )}
+            {/* Mobile "Replying to" text - BELOW the quoted content - REMOVED */}
 
             {/* Header */}
             {/* Add relative positioning context for the absolute button */}
@@ -526,17 +519,7 @@ export const Reply = ({
                     )}
                   </span>
 
-                  {/* INLINE "REPLYING TO" - VISIBLE ON DESKTOP (>=550px) */}
-                  {reply.replying_to && (
-                    <div className="items-center gap-1 min-[550px]:flex hidden">
-                      <span className="text-text-secondary/80 text-xs sm:text-sm">
-                        replying to
-                      </span>
-                      <a href={`${landing_page_url}/user/${reply.replying_to.user_name}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline cursor-pointer text-sm sm:text-base">
-                        @{reply.replying_to.user_display_name || 'Anonymous'}
-                      </a>
-                    </div>
-                  )}
+                  {/* INLINE "REPLYING TO" - VISIBLE ON DESKTOP (>=550px) - REMOVED */}
 
                   {/* COLLAPSE BUTTON - MOVED HERE TO THE NAME ROW */}
                   <button
