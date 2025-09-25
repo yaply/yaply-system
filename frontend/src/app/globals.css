@@ -62,129 +62,128 @@
 
 :root {
   /* Default Light Theme Values */
-  --color-primary: #2563eb; /* Blue-600 */
-  --color-background: #ffffff; /* White */
-  --color-foreground: #f9fafb; /* Gray-50 */
-  --color-text-primary: #111827; /* Gray-900 */
-  --color-text-secondary: #6b7280; /* Gray-500 */
-  --color-border: #e5e7eb; /* Gray-200 */
-  --color-accent: #5a2d23; /* Custom Accent */
-  --color-placeholder: #9ca3af;
-  --color-foreground-hover: #f3f4f6;
-  --color-primary-highlight: #DBEAFE66; 
+  --color-primary: hsl(195 65% 55%);
+  --color-background: hsl(35 60% 97%);
+  --color-foreground: hsl(35 60% 95%);
+  --color-text-primary: hsl(25 20% 25%);
+  --color-text-secondary: hsl(25 15% 40%);
+  --color-border: hsl(35 40% 90%);
+  --color-accent: hsl(15 80% 95%);
+  --color-placeholder: hsl(25 15% 55%);
+  --color-foreground-hover: hsl(35 50% 94%);
+  --color-primary-highlight: hsl(195 65% 55% / 0.4);
 
   --color-overlay: #00000099; /* Black @ 60% opacity */
-  --color-popover: #ffffff; /* Matches --color-background */
-  --color-popover-foreground: #111827; /* Matches --color-text-primary */
-  --color-popover-border: #e5e7eb; /* Matches --color-border */
-  --color-popover-hover: #f3f4f6; /* Matches --color-foreground-hover */
-  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05); /* Keeping rgba for complex shadow */
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(25 20% 25%);
+  --color-popover-border: hsl(35 40% 90%);
+  --color-popover-hover: hsl(35 50% 94%);
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
 
-  --color-input: #ffffff; /* Matches --color-background */
-  --color-input-border: #e5e7eb; /* Matches --color-border */
-  --color-input-foreground: #111827; /* Matches --color-text-primary */
-  --color-input-placeholder: #9ca3af; /* Matches --color-placeholder */
+  --color-input: hsl(35 40% 90%);
+  --color-input-border: hsl(35 40% 90%);
+  --color-input-foreground: hsl(25 20% 25%);
+  --color-input-placeholder: hsl(25 15% 55%);
 
-  --color-scrollbar-thumb: #e5e7eb; /* Matches --color-border */
-  --color-scrollbar-thumb-hover: #6b7280; /* Matches --color-text-secondary */
+  --color-scrollbar-thumb: hsl(35 40% 90%);
+  --color-scrollbar-thumb-hover: hsl(25 15% 40%);
   --color-scrollbar-track: #00000000; /* Transparent */
 
-  --color-info-bg-soft: #e0f2fe;
-  --color-info-border: #7dd3fc;
-  --color-info-text-primary: #0c4a6e;
-  --color-info-icon: #38bdf8;
-  --color-primary-foreground: #ffffff;
+  --color-info-bg-soft: hsl(200 100% 97%);
+  --color-info-border: hsl(200 90% 80%);
+  --color-info-text-primary: hsl(205 70% 40%);
+  --color-info-icon: hsl(200 80% 55%);
+  --color-primary-foreground: hsl(210 40% 98%);
 
-  --color-danger: #dc2626;          /* Red 600 */
-  --color-danger-hover: #b91c1c;    /* Red 700 */
-  --color-danger-text: #ffffff;     /* White for text on danger buttons */
-  --color-danger-ring: #ef4444;     /* Red 500 */
-  --color-danger-icon: #ef4444;     /* Red 500 */
-  --color-danger-soft-bg: #fee2e2;  /* Red 100 */
-  --color-danger-soft-border: #fecaca; /* Red 200 */
-  --color-danger-soft-text: #b91c1c; /* Red 700 */
-  --color-danger-border: #f87171;
+  --color-danger: hsl(0 72% 51%);
+  --color-danger-hover: hsl(0 72% 45%);
+  --color-danger-text: hsl(0 0% 100%);
+  --color-danger-ring: hsl(0 72% 51%);
+  --color-danger-icon: hsl(0 72% 51%);
+  --color-danger-soft-bg: hsl(0 85% 97%);
+  --color-danger-soft-border: hsl(0 75% 90%);
+  --color-danger-soft-text: hsl(0 72% 45%);
+  --color-danger-border: hsl(0 75% 85%);
 
-  --color-share-bg-soft: #f5f3ff;    /* Purple 50 */
-  --color-share-border: #c4b5fd;     /* Purple 300 */
-  --color-share-text-primary: #5b21b6; /* Purple 800 */
-  --color-share-icon: #8b5cf6; 
+  --color-share-bg-soft: hsl(262 83% 98%);
+  --color-share-border: hsl(262 83% 86%);
+  --color-share-text-primary: hsl(262 83% 58%);
+  --color-share-icon: hsl(262 83% 58%);
 
-  --color-success-bg: #22c55e; /* Example: Green-500 */
-  --color-success-text: #ffffff;
-  --color-success-progress: #16a34a; /* Example: Green-600 */
-  --color-success-icon: #22c55e;
+  --color-success-bg: hsl(142 76% 36%);
+  --color-success-text: hsl(0 0% 100%);
+  --color-success-progress: hsl(142 76% 30%);
+  --color-success-icon: hsl(142 76% 36%);
 
-  --color-warning-bg: #f59e0b; /* Example: Amber-500 */
-  --color-warning-text: #ffffff; /* Or a dark text like #78350f (Amber-800) if bg is lighter */
-  --color-warning-progress: #d97706; /* Example: Amber-600 */
-  --color-warning-icon: #f59e0b;
+  --color-warning-bg: hsl(38 92% 50%);
+  --color-warning-text: hsl(0 0% 100%);
+  --color-warning-progress: hsl(38 92% 45%);
+  --color-warning-icon: hsl(38 92% 50%);
 
-  --color-info-progress: var(--color-info-icon);
+  --color-info-progress: hsl(200 80% 55%);
 }
 
 .dark {
   /* Dark Theme Overrides */
-  --color-primary: #3b82f6; /* Blue-500 */
-  --color-background: #111827; /* Gray-900 */
-  --color-foreground: #1f2937; /* Gray-800 */
-  --color-text-primary: #f3f4f6; /* Gray-100 */
-  --color-text-secondary: #9ca3af; /* Gray-400 */
-  --color-border: #374151; /* Gray-700 */
-  --color-accent: #aa442e; /* Custom Accent Dark */
-  --color-placeholder: #6b7280;
-  --color-foreground-hover: #374151;
-  --color-primary-highlight: #3B82F633;
+  --color-primary: hsl(195 70% 70%);
+  --color-background: hsl(210 25% 12%);
+  --color-foreground: hsl(210 25% 15%);
+  --color-text-primary: hsl(210 20% 92%);
+  --color-text-secondary: hsl(210 15% 65%);
+  --color-border: hsl(210 20% 22%);
+  --color-accent: hsl(210 20% 22%);
+  --color-placeholder: hsl(210 15% 65%);
+  --color-foreground-hover: hsl(210 20% 22%);
+  --color-primary-highlight: hsl(195 70% 70% / 0.2);
 
   --color-overlay: #000000BF; /* Black @ 75% opacity */
-  --color-popover: #111827; /* Matches --color-background (dark) */
-  --color-popover-foreground: #f3f4f6; /* Matches --color-text-primary (dark) */
-  --color-popover-border: #374151; /* Matches --color-border (dark) */
-  --color-popover-hover: #1f2937; /* Matches --color-foreground (dark) or a slightly lighter gray like --color-foreground-hover (dark) */
-  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.3); /* Keeping rgba for complex shadow */
+  --color-popover: hsl(210 25% 14%);
+  --color-popover-foreground: hsl(210 20% 92%);
+  --color-popover-border: hsl(210 20% 22%);
+  --color-popover-hover: hsl(210 20% 22%);
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.3);
 
-  --color-input: #1f2937; /* Matches --color-foreground (dark) */
-  --color-input-border: #374151; /* Matches --color-border (dark) */
-  --color-input-foreground: #f3f4f6; /* Matches --color-text-primary (dark) */
-  --color-input-placeholder: #6b7280; /* Matches --color-placeholder (dark) */
+  --color-input: hsl(210 20% 22%);
+  --color-input-border: hsl(210 20% 22%);
+  --color-input-foreground: hsl(210 20% 92%);
+  --color-input-placeholder: hsl(210 15% 65%);
 
-  --color-scrollbar-thumb: #374151; /* Matches --color-border (dark) */
-  --color-scrollbar-thumb-hover: #9ca3af; /* Matches --color-text-secondary (dark) */
+  --color-scrollbar-thumb: hsl(210 20% 22%);
+  --color-scrollbar-thumb-hover: hsl(210 15% 65%);
   --color-scrollbar-track: #00000000; /* Transparent */
 
-  --color-info-bg-soft: #1e293b;    /* Dark Slate Blue (approx. hsl(205 50% 15%)) */
-  --color-info-border: #3b82f6;     /* Blue (approx. hsl(200 60% 35%)) - using a slightly more vibrant blue for dark mode border */
-  --color-info-text-primary: #bae6fd; /* Light Sky Blue (approx. hsl(200 90% 88%)) */
-  --color-info-icon: #7dd3fc;       /* Lighter Sky Blue (approx. hsl(200 90% 75%)) */
-  --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
-  --color-danger: #dc2626;          /* Keep Red 600 for consistency */
-  --color-danger-hover: #b91c1c;    /* Red 700 */
-  --color-danger-text: #ffffff;     /* White for text on danger buttons */
-  --color-danger-ring: #ef4444;     /* Red 500 */
-  --color-danger-icon: #fca5a5;     /* Red 300 - lighter for dark mode */
-  --color-danger-soft-bg: #451a1a;  /* Dark red bg for dark mode */
-  --color-danger-soft-border: #b91c1c; /* Red 700 */
-  --color-danger-soft-text: #fca5a5; /* Red 300 - lighter text for dark mode */
-  --color-danger-border: #b91c1c;
+  --color-info-bg-soft: hsl(205 50% 15%);
+  --color-info-border: hsl(200 60% 35%);
+  --color-info-text-primary: hsl(200 90% 88%);
+  --color-info-icon: hsl(200 90% 75%);
+  --color-primary-foreground: hsl(195 30% 10%);
 
-  --color-share-bg-soft: #2e1065;    /* Dark Purple 900 variant */
-  --color-share-border: #7c3aed;     /* Purple 600 */
-  --color-share-text-primary: #c4b5fd; /* Purple 300 */
-  --color-share-icon: #a78bfa; 
+  --color-danger: hsl(5 65% 55%);
+  --color-danger-hover: hsl(5 65% 50%);
+  --color-danger-text: hsl(210 20% 92%);
+  --color-danger-ring: hsl(5 65% 55%);
+  --color-danger-icon: hsl(0 75% 80%);
+  --color-danger-soft-bg: hsl(0 50% 15%);
+  --color-danger-soft-border: hsl(5 65% 50%);
+  --color-danger-soft-text: hsl(0 75% 80%);
+  --color-danger-border: hsl(5 65% 50%);
 
-  --color-success-bg: #22c55e; /* Keep vibrant for dark mode or adjust */
-  --color-success-text: #ffffff;
-  --color-success-progress: #16a34a;
-  --color-success-icon: #86efac; /* Lighter green for dark mode icon */
+  --color-share-bg-soft: hsl(262 83% 10%);
+  --color-share-border: hsl(262 83% 50%);
+  --color-share-text-primary: hsl(262 83% 85%);
+  --color-share-icon: hsl(262 83% 70%);
 
+  --color-success-bg: hsl(142 76% 36%);
+  --color-success-text: hsl(0 0% 100%);
+  --color-success-progress: hsl(142 76% 30%);
+  --color-success-icon: hsl(142 76% 70%);
 
-  --color-warning-bg: #f59e0b; /* Keep vibrant for dark mode or adjust */
-  --color-warning-text: #ffffff; /* Or a light text if bg is darker */
-  --color-warning-progress: #d97706;
-  --color-warning-icon: #fcd34d; /* Lighter amber for dark mode icon */
+  --color-warning-bg: hsl(38 92% 50%);
+  --color-warning-text: hsl(0 0% 100%);
+  --color-warning-progress: hsl(38 92% 45%);
+  --color-warning-icon: hsl(38 92% 75%);
 
-
-  --color-info-progress: var(--color-info-icon);
+  --color-info-progress: hsl(200 90% 75%);
 }
 
 
