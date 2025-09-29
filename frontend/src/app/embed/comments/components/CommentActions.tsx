@@ -756,6 +756,7 @@ const openReportModal = (commentToReport: Comment) => {
                                     alt="Comment attachment"
                                     width={200}
                                     height={128}
+                                    unoptimized
                                     className="max-w-full rounded-md max-h-32 object-contain mt-1"
                                 />
                             )}

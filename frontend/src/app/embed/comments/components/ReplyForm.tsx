@@ -471,7 +471,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                                             onMouseDown={() => handleMentionClick(user)}
                                             className="px-3 py-2 cursor-pointer hover:bg-popover-hover flex items-center gap-2"
                                         >
-                                            {profilePic && (
+                                            {profilePic && profilePic !== "null" && profilePic.trim() !== "" && (
                                                 <Image
                                                     src={profilePic}
                                                     alt={"??"}
@@ -531,6 +531,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                             alt="Selected GIF"
                             width={128}
                             height={128}
+                            unoptimized
                             className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
                             />
                             <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">

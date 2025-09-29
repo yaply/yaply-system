@@ -99,6 +99,7 @@ export const ImageModal: React.FC<ImageModalProps> = ({ imageUrl, onClose }) => 
                 alt="Enlarged attachment"
                 width={1200}
                 height={800}
+                unoptimized
                 className="block max-w-[90vw] max-h-[85vh] object-contain rounded-lg shadow-2xl w-auto h-auto"
                 priority
               />

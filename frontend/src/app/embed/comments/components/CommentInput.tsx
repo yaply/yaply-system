@@ -95,26 +95,39 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const currentWarning = warnings[currentIndex];
 
     const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
+    const [forceMentionList, setForceMentionList] = useState<boolean>(false);
+    
     useEffect(() => {
         const handleMentionList = () => {
             if (!textareaRef.current) return;
 
-            const cursorPosition = textareaRef.current.selectionStart;
+            let cursorPosition = textareaRef.current.selectionStart;
+
+            if (forceMentionList) {
+                cursorPosition += 1;
+            }
+
+            if (newComment.length === 0 && forceMentionList) {
+                const updatedText = newComment.slice(0, cursorPosition) + '@' + newComment.slice(cursorPosition);
+                setNewComment(updatedText);
+            }
+
             const textBeforeCursor = newComment.slice(0, cursorPosition);
             const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
 
-            if (mentionMatch) {
-                const searchTerm = mentionMatch[1].toLowerCase();
+            if (mentionMatch || forceMentionList) {
+                const searchTerm = mentionMatch?.[1].toLowerCase();
                 const filteredUsers = mentionableUsers
                     .filter(user => {
                         const [displayName, userName] = user.split(":::");
                         return (
-                            displayName.toLowerCase().includes(searchTerm) ||
-                            userName.toLowerCase().includes(searchTerm)
+                            displayName.toLowerCase().includes(searchTerm || "") ||
+                            userName.toLowerCase().includes(searchTerm || "")
                         );
                     })
                     .slice(0, 3); // Limit to 3 users
                 setCurrentMentionList(filteredUsers);
+                setForceMentionList(false);
             } else {
                 setCurrentMentionList([]);
             }
@@ -158,7 +171,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             document.removeEventListener("mousedown", handleClickOutside);
             currentTextarea?.removeEventListener("keydown", handleKeyDown);
         };
-    }, [newComment, textareaRef, mentionableUsers]);
+    }, [newComment, textareaRef, mentionableUsers, forceMentionList]);
 
     const handleMentionClick = (user: string) => {
         console.log("handleMentionClick triggered with user:", user);
@@ -616,7 +629,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                                     onMouseDown={() => handleMentionClick(user)}
                                                     className="px-3 py-2 cursor-pointer hover:bg-foreground-hover flex items-center gap-2"
                                                 >
-                                                    {profilePic && (
+                                                    {profilePic && profilePic !== "null" && profilePic.trim() !== "" && (
                                                         <Image
                                                             src={profilePic}
                                                             alt={"??"}
@@ -655,7 +668,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 )}
                                 {selectedGif && (
                                     <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
-                                        <Image src={selectedGif} alt="Selected GIF" width={128} height={128} className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <Image src={selectedGif} alt="Selected GIF" width={128} height={128} unoptimized className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
                                         <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
                                             <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
@@ -673,7 +686,30 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                         {/* Formatting Toolbar */}
                         <FormattingToolbar
                             isVisible={isTextareaFocused}
-                            insertFormat={insertFormat}
+                            insertFormat={(formatOrMarkdown: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null>, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>, isRawMarkdown?: boolean) => {
+                                // Handle mention locally
+                                if (formatOrMarkdown === "mention") {
+                                    if (!textareaRef?.current) return;
+                                    
+                                    const textarea = textareaRef.current;
+                                    const start = textarea.selectionStart;
+                                    const newText = newComment.substring(0, start) + "@" + newComment.substring(start);
+                                    setNewComment(newText);
+                                    
+                                    setTimeout(() => {
+                                        if (textareaRef.current) {
+                                            const newPosition = start + 1;
+                                            textareaRef.current.focus();
+                                            textareaRef.current.setSelectionRange(newPosition, newPosition);
+                                            setForceMentionList(true);
+                                        }
+                                    }, 0);
+                                    return;
+                                }
+                                
+                                // For other formats, use the parent's insertFormat
+                                insertFormat(formatOrMarkdown, parentId, fileInputRef, textAreaRef);
+                            }}
                             parentId={null}
                             fileInputRef={fileInputRef ? fileInputRef : undefined}
                             textAreaRef={textareaRef ? textareaRef : undefined}

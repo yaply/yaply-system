@@ -225,6 +225,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
                       src={gif.media_formats.tinygif.url}
                       alt={gif.content_description || "gif"}
                       fill
+                      unoptimized
                       sizes="(max-width: 768px) 50vw, 33vw"
                       className={clsx(
                         "object-cover transition-opacity duration-300 rounded-md", // Added rounded-md here too

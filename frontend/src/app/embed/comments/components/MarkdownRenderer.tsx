@@ -24,20 +24,43 @@ interface ReactMarkdownComponentProps {
 // Custom component for inline spoilers to follow React naming conventions
 const InlineSpoiler: React.FC<CustomComponentProps> = ({ children, ...htmlProps }) => {
   const [isVisible, setIsVisible] = useState(false);
-  let spanClassName = 'cursor-pointer';
+  
+  const handleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsVisible(!isVisible);
+  };
+
+  let spanClassName = 'cursor-pointer inline-block touch-manipulation';
   let spanStyle: React.CSSProperties = {};
   if (isVisible) {
     spanClassName += ' bg-transparent text-inherit';
   } else {
     spanClassName += ' bg-gray-500 text-gray-500 dark:bg-gray-700 dark:text-gray-700 select-none px-1 rounded';
-    spanStyle = { WebkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' };
+    spanStyle = { 
+      WebkitBoxDecorationBreak: 'clone', 
+      boxDecorationBreak: 'clone',
+      userSelect: 'none',
+      position: 'relative',
+      zIndex: 1
+    };
   }
   return (
     <span
-      onClick={() => setIsVisible(!isVisible)}
+      onClick={handleClick}
+      onMouseDown={(e) => e.preventDefault()}
+      onTouchStart={(e) => e.stopPropagation()}
       title={isVisible ? "Click to hide spoiler" : "Click to reveal spoiler"}
       className={spanClassName}
       style={spanStyle}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleClick(e as any);
+        }
+      }}
       {...htmlProps}
     >
       {children}
@@ -69,6 +92,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href?: string) => {
     e.preventDefault();
+    e.stopPropagation();
     if (href) {
       // Basic check for internal links (e.g., user profiles, or same-site links)
       // You might want to refine this logic
@@ -91,7 +115,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
 
   return (
     <>
-      <div className="markdown-content text-text-primary/80 mb-3 whitespace-pre-wrap break-words text-sm sm:text-base overflow-x-auto max-w-full">
+      <div 
+        className="markdown-content text-text-primary/80 mb-3 whitespace-pre-wrap break-words text-sm sm:text-base overflow-x-auto max-w-full"
+        style={{ isolation: 'isolate' }}
+      >
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeRaw]}
@@ -101,9 +128,20 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
               <a
                 href={href} // Keep href for semantics and right-click context menu
                 onClick={(e) => handleLinkClick(e, href)}
-                className="text-primary hover:underline"
+                onMouseDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
+                className="text-primary hover:underline cursor-pointer touch-manipulation relative z-10"
+                style={{ position: 'relative', zIndex: 10 }}
                 // No target="_blank" here, as we control opening via modal or direct for internal
                 rel="noopener noreferrer" // Good practice for any link opened via window.open
+                role="link"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleLinkClick(e as any, href);
+                  }
+                }}
                 {...props}
               >
                 {children}

@@ -189,6 +189,7 @@ export const CommentPreview = ({
                           alt="Attachment"
                           width={256}
                           height={256}
+                          unoptimized
                           className="max-w-full max-h-64 rounded-lg shadow-md"
                           style={{
                             objectFit: "contain",

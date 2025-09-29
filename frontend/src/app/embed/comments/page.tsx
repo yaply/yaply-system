@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useRef, Suspense } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Comment as CommentType } from "./types";
@@ -14,21 +14,13 @@ import LockSection from "./components/LockSection";
 import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 
 export default function CommentsEmbed() {
-  return (
-    <Suspense fallback={<div>Loading comments...</div>}>
-      <CommentsEmbedContent />
-    </Suspense>
-  );
-}
-
-function CommentsEmbedContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
-  const [replyText, setReplyText] = useState(""); // eslint-disable-line @typescript-eslint/no-unused-vars
-  const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const [replyText, setReplyText] = useState("");
+  const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
   const [sortBy, setSortBy] = useState("best");
   const [isSorted, setIsSorted] = useState(false);
-  const [activeDropdown, setActiveDropdown] = useState<number | null>(null); // eslint-disable-line @typescript-eslint/no-unused-vars
+  const [activeDropdown, setActiveDropdown] = useState<number | null>(null);
   const [comments, setComments] = useState<CommentType[]>([]);
   const [commentsCounter, setCommentsCounter] = useState(0);
   const [isSortTransitioning, setIsSortTransitioning] = useState(false);
@@ -48,7 +40,7 @@ function CommentsEmbedContent() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
   const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
-  const [gifResults, setGifResults] = useState<unknown[]>([]);
+  const [gifResults, setGifResults] = useState<any[]>([]);
 
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -57,7 +49,7 @@ function CommentsEmbedContent() {
   const [hasWebsiteRules, setHasWebsiteRules] = useState<boolean>(false);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-  const offsetRef = useRef(200);
+  let OFFSET = 200;
 
   const searchParams = useSearchParams();
   const comment_section_id = searchParams.get("comment_section_id");
@@ -65,7 +57,7 @@ function CommentsEmbedContent() {
     ? decodeURIComponent(comment_section_id)
     : undefined;
 
-  const fetchGifs = async (query: string) => { // eslint-disable-line @typescript-eslint/no-unused-vars
+  const fetchGifs = async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
     const endpoint = query
       ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=12`
@@ -77,7 +69,7 @@ function CommentsEmbedContent() {
   };
 
 
-  const refreshAccessToken = useCallback(async () => {
+  const refreshAccessToken = async () => {
     try {
       const response = await fetch(`${backendUrl}/api/auth/refresh`, {
         method: "POST",
@@ -93,11 +85,11 @@ function CommentsEmbedContent() {
       console.error("Error refreshing access token:", error);
       return null;
     }
-  }, [backendUrl]);
+  };
 
   const [toastTheme, setToastTheme] = useState<'light' | 'dark'>('light');
 
-  useEffect(() => {
+useEffect(() => {
   const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
   setToastTheme(currentTheme);
 
@@ -109,7 +101,7 @@ function CommentsEmbedContent() {
   return () => observer.disconnect();
 }, []);
 
-  const loadUserData = useCallback(async () => {
+  const loadUserData = async () => {
     try {
       const response = await fetch(`${backendUrl}/api/user/me`, {
         method: "POST",
@@ -150,19 +142,42 @@ function CommentsEmbedContent() {
       console.error("Error loading user data:", error);
       setUserData(null);
     }
-  }, [backendUrl, comment_section_id, refreshAccessToken]);
+  };
 
   useEffect(() => {
     loadUserData();
     console.log(userData);
-  }, [loadUserData, userData]);
+  }, []);
 
   const sort = searchParams.get("sort") || undefined;
   const highlightedComment = searchParams.get("highlight") || undefined; // TEMPORARY
 
+  // If required fields are not provided, raise an error.
+  if (!decoded_comment_section_id || !sort) {
+    return (
+      <div className="max-w-2xl mx-auto p-6 sm:p-8 bg-background min-h-screen">
+        <div className="text-center bg-foreground rounded-2xl p-8 shadow-lg mt-6">
+          <h2 className="text-2xl font-bold text-text-primary mb-4">
+            ❌ Yaply Failed to Load
+          </h2>
+          <p className="text-text-secondary">
+            If you are the owner of this comment section, please review the
+            setup guides again.
+          </p>
+          <button
+            className="mt-6 bg-primary text-primary-foreground py-2 px-4 rounded-lg shadow-md hover:opacity-90 hover:cursor-pointer transition-colors duration-300"
+            onClick={() => window.location.reload()}
+          >
+            Reload Page
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // This function will handle building a proper map out of the comments
   // in order to display parent-children relationships properly
-  const buildCommentTree = useCallback((comments: CommentType[]): CommentType[] => {
+  function buildCommentTree(comments: CommentType[]): CommentType[] {
     const map = new Map<number, CommentType>();
 
     // Initialize map with comment IDs
@@ -278,9 +293,8 @@ function CommentsEmbedContent() {
 
     console.log("Final comment tree:", result); // Debugging line
     return result;
-  }, [mentionableUsers, setHighlightedCommentObj, setHaveHighlightedComment]);
+  }
 
-  // Initial data fetching effect
   useEffect(() => {
     setIsLoading(true);
 
@@ -314,7 +328,7 @@ function CommentsEmbedContent() {
             const ipData = await ipRes.json();
             userIp = ipData.ip;
           }
-        } catch (_e) { // eslint-disable-line @typescript-eslint/no-unused-vars
+        } catch (e) {
           // If failed, leave userIp as empty string
         }
 
@@ -369,9 +383,8 @@ function CommentsEmbedContent() {
 
     // Set isLoading to false after setting comments
     setIsLoading(false);
-  }, [backendUrl, buildCommentTree, decoded_comment_section_id, highlightedComment, sort]); // Include all dependencies
+  }, []); // Empty dependency array ensures this runs once
 
-  // Click outside handler for dropdown
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
@@ -384,7 +397,6 @@ function CommentsEmbedContent() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Comment sorting effect
   useEffect(() => {
     // Skip sorting if the comments are already sorted
     if (isSorted || comments.length === 0) return;
@@ -409,10 +421,59 @@ function CommentsEmbedContent() {
 
     setComments(sortedComments); // Update the comments state with the sorted comments
     setIsSorted(true); // Mark as sorted once done
-  }, [sortBy, isSorted, comments]); // Added 'comments' dependency
+  }, [sortBy, isSorted]); // This will trigger when sortBy or comments change
 
-  // Fetch more comments callback
-  const fetchMoreComments = useCallback(async () => {
+  // Function to handle sorting action
+  const handleSortChange = (newSort: string) => {
+    if (newSort === sortBy) return;
+
+    // Start transition animation
+    setIsSortTransitioning(true);
+
+    // Wait a short delay before changing sort to allow exit animation
+    setTimeout(() => {
+      setSortBy(newSort);
+      setIsSorted(false); // Reset the sorted flag so it can be sorted again
+
+      // End transition animation after sorting completes
+      setTimeout(() => {
+        setIsSortTransitioning(false);
+      }, 500); // This should be slightly longer than the animation duration
+    }, 300); // Time for exit animation
+  };
+
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout | null = null;
+  
+    const handleScroll = () => {
+      const loadingDiv = document.getElementById("loadingMoreComments");
+  
+      if (!loadingDiv || loadingMoreComments) return;
+  
+      const rect = loadingDiv.getBoundingClientRect();
+      const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
+  
+      if (isVisible && !loadingMoreComments) {
+        if (timeoutId) clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          setLoadingMoreComments(true);
+          fetchMoreComments();
+          OFFSET = OFFSET + 10;
+          setLoadingMoreComments(false);
+        }, 300);
+      }
+    };
+  
+    window.addEventListener("scroll", handleScroll);
+    handleScroll(); // <-- Trigger the check immediately on mount
+  
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, [loadingMoreComments]);
+
+  const fetchMoreComments = async () => {
     // If required fields are not provided, stop loading and do nothing.
     if (!decoded_comment_section_id || !sort) {
       return;
@@ -425,7 +486,7 @@ function CommentsEmbedContent() {
           comment_section_id: encodeURIComponent(decoded_comment_section_id),
           sort: sort.toLowerCase(),
           highlightComment: highlightedComment || "null",
-          offset: String(offsetRef.current),
+          offset: String(OFFSET),
         }).toString();
 
         // Construct the full URL with query parameters
@@ -459,7 +520,8 @@ function CommentsEmbedContent() {
           setDefaultTheme(data.data.theme.theme);
         }
 
-        const allComments: CommentType[] = [...comments, ...data.data.comments];
+        //@ts-ignore valid code
+        let allComments: CommentType[] = [...comments, ...data.data.comments];
         const commentsWithReplies = buildCommentTree(allComments);
         setComments((prevComments) => [...prevComments, ...commentsWithReplies]);
       } catch (error) {
@@ -470,41 +532,9 @@ function CommentsEmbedContent() {
     };
 
     fetchComments();
-  }, [decoded_comment_section_id, sort, highlightedComment, backendUrl, comments, buildCommentTree, setDefaultTheme, setComments, setIsLoading]);
+  }
 
-  // Infinite scroll effect
-  useEffect(() => {
-    let timeoutId: NodeJS.Timeout | null = null;
-  
-    const handleScroll = () => {
-      const loadingDiv = document.getElementById("loadingMoreComments");
-  
-      if (!loadingDiv || loadingMoreComments) return;
-  
-      const rect = loadingDiv.getBoundingClientRect();
-      const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-  
-      if (isVisible && !loadingMoreComments) {
-        if (timeoutId) clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => {
-          setLoadingMoreComments(true);
-          fetchMoreComments();
-          offsetRef.current = offsetRef.current + 10;
-          setLoadingMoreComments(false);
-        }, 300);
-      }
-    };
-  
-    window.addEventListener("scroll", handleScroll);
-    handleScroll(); // <-- Trigger the check immediately on mount
-  
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [loadingMoreComments, fetchMoreComments]);
-
-  // Embed script communication effect
+  // THIS IS FOR COMMUNICATION BETWEEN THE EMBED SCRIPT AND THE FRONTEND
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.data.type === "SET_THEME") {
@@ -518,177 +548,6 @@ function CommentsEmbedContent() {
       window.removeEventListener("message", handleMessage);
     };
   }, []);
-
-  // Initial data fetching effect
-  useEffect(() => {
-    setIsLoading(true);
-
-    // If required fields are not provided, stop loading and do nothing.
-    if (!decoded_comment_section_id || !sort) {
-      setIsLoading(false);
-      return;
-    }
-
-    // Fetch comments from the backend
-    setSortBy(sort.toLowerCase());
-
-    const fetchComments = async () => {
-      try {
-        // Create the query parameters string
-        const params = new URLSearchParams({
-          comment_section_id: encodeURIComponent(decoded_comment_section_id),
-          sort: sort.toLowerCase(),
-          highlightComment: highlightedComment || "null"
-        }).toString();
-
-        console.log(encodeURIComponent(decoded_comment_section_id));
-
-        // Construct the full URL with query parameters
-        const url = `${backendUrl}/api/comments/get_comments?${params}`;
-
-        let userIp = "";
-        try {
-          const ipRes = await fetch("https://api.ipify.org?format=json");
-          if (ipRes.ok) {
-            const ipData = await ipRes.json();
-            userIp = ipData.ip;
-          }
-        } catch (_e) { // eslint-disable-line @typescript-eslint/no-unused-vars
-          // If failed, leave userIp as empty string
-        }
-
-        console.log("User IP Address:", userIp);
-
-        const response = await fetch(url, {
-          method: "GET",
-          credentials: 'include',
-          headers: {
-            "Content-Type": "application/json",
-            "X-Forwarded-For": userIp,
-          },
-        });
-
-        if (!response.ok) {
-          // TODO: Proper error handling
-          throw new Error("Failed to fetch comments");
-        }
-
-        const data = await response.json();
-        console.log(data);
-        const commentsWithReplies = buildCommentTree(data.data.comments);
-        setComments(commentsWithReplies);
-        setCommentsCounter(data.data.comments_count || 0);
-        setMods(data.data.mods || []); // Store moderators
-        setIsCommentSectionLocked(data.data.is_locked);
-        setHasWebsiteRules(data.data.has_rules || false);
-        if (data.data.pinned_comment) {
-          setPinnedComment(data.data.pinned_comment);
-        }
-
-        if (data.data.theme.theme) {
-          setDefaultTheme(data.data.theme.theme);
-        }
-
-        // hide "fetching more comments"
-        if (data.data.comments_count < 100) {
-            // Select the div with id loadingMoreComments and hide it
-            const loadingDiv = document.getElementById("loadingMoreComments");
-            if (loadingDiv) {
-            loadingDiv.style.display = "none";
-            }
-        }
-      } catch (error) {
-        console.error("Error fetching comments:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchComments();
-
-    // Set isLoading to false after setting comments
-    setIsLoading(false);
-  }, [backendUrl, buildCommentTree, decoded_comment_section_id, highlightedComment, sort]); // Include all dependencies
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest(".comment-actions")) {
-        setActiveDropdown(null);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    // Skip sorting if the comments are already sorted
-    if (isSorted || comments.length === 0) return;
-
-    const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
-
-    if (sortBy === "best") {
-      sortedComments.sort((a, b) => b.relevance - a.relevance);
-    } else if (sortBy === "newest") {
-      sortedComments.sort(
-        (a, b) =>
-          Number(b.commented_time) * 1000 - Number(a.commented_time) * 1000
-      );
-    } else if (sortBy === "oldest") {
-      sortedComments.sort(
-        (a, b) =>
-          Number(a.commented_time) * 1000 - Number(b.commented_time) * 1000
-      );
-    }
-
-    console.log("Setting sort by: ", sortBy);
-
-    setComments(sortedComments); // Update the comments state with the sorted comments
-    setIsSorted(true); // Mark as sorted once done
-  }, [sortBy, isSorted, comments]); // Added 'comments' to the dependency array
-
-  // If required fields are not provided, raise an error.
-  if (!decoded_comment_section_id || !sort) {
-    return (
-      <div className="max-w-2xl mx-auto p-6 sm:p-8 bg-background min-h-screen">
-        <div className="text-center bg-foreground rounded-2xl p-8 shadow-lg mt-6">
-          <h2 className="text-2xl font-bold text-text-primary mb-4">
-            ❌ Yaply Failed to Load
-          </h2>
-          <p className="text-text-secondary">
-            If you are the owner of this comment section, please review the
-            setup guides again.
-          </p>
-          <button
-            className="mt-6 bg-primary text-primary-foreground py-2 px-4 rounded-lg shadow-md hover:opacity-90 hover:cursor-pointer transition-colors duration-300"
-            onClick={() => window.location.reload()}
-          >
-            Reload Page
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // Function to handle sorting action
-  const handleSortChange = (newSort: string) => {
-    if (newSort === sortBy) return;
-
-    // Start transition animation
-    setIsSortTransitioning(true);
-
-    // Wait a short delay before changing sort to allow exit animation
-    setTimeout(() => {
-      setSortBy(newSort);
-      setIsSorted(false); // Reset the sorted flag so it can be sorted again
-
-      // End transition animation after sorting completes
-      setTimeout(() => {
-        setIsSortTransitioning(false);
-      }, 500); // This should be slightly longer than the animation duration
-    }, 300); // Time for exit animation
-  };
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
     console.log("We're handling submit...")
@@ -993,7 +852,7 @@ function CommentsEmbedContent() {
   // handle unpinning
   const handleUnpin = async () => {
     setPinnedComment(null);
-    const response = await fetch(`${backendUrl}/api/comments/pin_comment`, { // eslint-disable-line @typescript-eslint/no-unused-vars
+    const response = await fetch(`${backendUrl}/api/comments/pin_comment`, {
       method: "POST",
       credentials: "include", // Include cookies in the request
       headers: {
@@ -1016,7 +875,7 @@ function CommentsEmbedContent() {
   ) => {
     // Use the refs passed from the specific component (CommentInput or ReplyForm)
     // These refs are passed through FormattingToolbar
-    const currentFileInputRef = customFileInputRef; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const currentFileInputRef = customFileInputRef;
     const currentTextAreaRef = customTextAreaRef;
 
     if (!currentTextAreaRef?.current) {
@@ -1153,11 +1012,11 @@ function CommentsEmbedContent() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
+    <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-background min-h-screen">
       {hasWebsiteRules && (
         <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">
           <span className="text-sm text-text-secondary">
-            By commenting, you agree to abide by this website&apos;s rules.
+            By commenting, you agree to abide by this website's rules.
           </span>
           <button
             className="ml-4 bg-primary text-primary-foreground py-1 px-3 rounded hover:opacity-90 transition-colors text-xs font-medium"
@@ -1182,7 +1041,7 @@ function CommentsEmbedContent() {
 
       {userData?.isBanned ? (
         <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow-md mb-6">
-          <h2 className="text-xl font-bold mb-2">🚫 Sorry, you don&apos;t have access to this comment section right now.</h2>
+          <h2 className="text-xl font-bold mb-2">🚫 Sorry, you don't have access to this comment section right now.</h2>
           <p className="text-sm">
             Banned by:{" "}
             <a
@@ -1314,6 +1173,7 @@ function CommentsEmbedContent() {
               setReplyingTo={setReplyingTo}
               handleSubmit={handleSubmit}
               insertFormat={insertFormat}
+              setIsLoading={setIsLoading}
               isSortTransitioning={isSortTransitioning}
               sortKey={sortBy}
               commentSectionId={decoded_comment_section_id}

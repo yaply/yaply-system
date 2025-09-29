@@ -1199,7 +1199,7 @@ export const Comment = ({
                   }}
                   className="overflow-hidden w-full max-w-full pb-1"
                 >
-                      <div className="pl-10 sm:pl-13"> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                      <div className="pl-10 sm:pl-13" style={{ isolation: 'isolate' }}> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
                       {comment.content ? (
                           <MarkdownRenderer content={comment.content} />
                         ) : comment.is_deleted && comment.is_deleted === true && !comment.attachment ? (
@@ -1241,6 +1241,7 @@ export const Comment = ({
                           alt="Attachment"
                           width={256}
                           height={256}
+                          unoptimized
                           className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
                             comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
                           } ${
