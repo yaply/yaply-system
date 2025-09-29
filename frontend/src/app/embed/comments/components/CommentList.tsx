@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'; 
+import { useState, useEffect, useCallback, useMemo } from 'react'; 
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Comment as CommentType, UserData } from '../types';
 import { Comment as CommentComponent } from '../components/Comment';
@@ -74,7 +74,6 @@ function CommentList({
     };
 
     const handleNavigateComment = useCallback((index: number) => {
-        console.log(`[CommentList] handleNavigateComment called with index: ${index}`);
         setActiveCommentIndex(index);
         const commentElement = document.getElementById(`comment-${index}`);
         if (commentElement) {
@@ -85,21 +84,19 @@ function CommentList({
         }
     }, []);
 
-    const handleVote = (commentId: number, voteType: 'up' | 'down' | null) => {
+    const handleVote = useCallback((commentId: number, voteType: 'up' | 'down' | null) => {
         setVotes(prev => ({
             ...prev,
             [commentId]: voteType
         }));
-    };
+    }, []);
 
     
-    // Helper function to format timestamp based on time difference
-    function formatTimestamp(unixTimestamp: number) {
-        console.log("Format Timestamp was ran.");
-        const now: Date = new Date(); // Ensure 'now' is a Date object
-        const commentDate: Date = new Date(unixTimestamp * 1000); // Convert Unix timestamp to Date
-        console.log(commentDate);
-        const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000); // Use getTime() to ensure numeric operations
+    // Memoize timestamp formatting to avoid recalculation on every render
+    const formatTimestamp = useCallback((unixTimestamp: number) => {
+        const now: Date = new Date();
+        const commentDate: Date = new Date(unixTimestamp * 1000);
+        const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000);
     
         if (diffInSeconds < 60) {
             return "Just now";
@@ -119,55 +116,45 @@ function CommentList({
             const months = Math.floor(diffInSeconds / 2592000);
             return `${months} month${months > 1 ? 's' : ''} ago`;
         }
-    }
+    }, []);
 
-    useEffect(() => {
-        // A recursive function to traverse through all comments and nested replies
-        const updateTimestamps = (commentsList: CommentType[]): { [key: string]: string } => {
-            const updatedTimestamps: { [key: string]: string } = {};
-    
-            commentsList.forEach(comment => {
-                const timestamp = formatTimestamp(Number(comment.commented_time));
-                updatedTimestamps[comment.id] = timestamp;
-                comment.timestamp = timestamp;
-    
-                if (comment.replies && comment.replies.length > 0) {
-                    comment.replies.forEach((reply: CommentType) => {
-                        const reply_timestamp = formatTimestamp(Number(reply.commented_time));
-                        updatedTimestamps[reply.id] = reply_timestamp;
-                        reply.timestamp = reply_timestamp;
+    // Memoize timestamp updates to avoid unnecessary recalculations
+    const updateTimestamps = useCallback((commentsList: CommentType[]): { [key: string]: string } => {
+        const updatedTimestamps: { [key: string]: string } = {};
 
-                        // Recurse for nested replies
-                        if (reply.replies && reply.replies.length > 0) {
-                            const nestedRepliesTimestamps = updateTimestamps(reply.replies); // Recursive call for nested replies
-                            Object.assign(updatedTimestamps, nestedRepliesTimestamps);
-                        }
-                    });
-                }
-            });
+        const processComment = (comment: CommentType) => {
+            const timestamp = formatTimestamp(Number(comment.commented_time));
+            updatedTimestamps[comment.id] = timestamp;
+            comment.timestamp = timestamp;
 
-            console.log("Updated Timestamps: ", updatedTimestamps);
-
-            return updatedTimestamps;
+            if (comment.replies && comment.replies.length > 0) {
+                comment.replies.forEach(processComment);
+            }
         };
 
-        // Update the timestamps immediately after the first render
+        commentsList.forEach(processComment);
+        return updatedTimestamps;
+    }, [formatTimestamp]);
+
+    // Only update timestamps on initial load and every minute, not on every comment change
+    useEffect(() => {
         const initialTimestamps = updateTimestamps(comments);
-        setTimestamps(initialTimestamps); // Set initial timestamps
+        setTimestamps(initialTimestamps);
 
-        // Set the interval to update timestamps every minute
         const interval = setInterval(() => {
-            const updatedTimestamps = updateTimestamps(comments);
-            setTimestamps(updatedTimestamps);
-        }, 60000); // Update every minute (60,000 ms)
+            setTimestamps(prev => {
+                // Only update if component is still mounted and has comments
+                if (comments.length > 0) {
+                    return updateTimestamps(comments);
+                }
+                return prev;
+            });
+        }, 60000);
 
-        // Clean up the interval on component unmount
         return () => clearInterval(interval);
+    }, [comments.length, updateTimestamps]); // Only depend on comments.length, not entire comments array
 
-    }, [comments]); // Dependency on comments to trigger updates
-
-
-    const itemVariants = {
+    const itemVariants = useMemo(() => ({
         hidden: { opacity: 0, y: -20 },
         visible: (i: number) => ({ 
             opacity: 1, 
@@ -181,9 +168,7 @@ function CommentList({
             } 
         }),
         exit: { opacity: 0, y: 20, transition: { duration: 0.15 } }
-    };
-
-    console.log(`[CommentList] Rendering. activeCommentIndex: ${activeCommentIndex}, comments.length: ${comments.length}`);
+    }), []);
 
     return (
         <div>

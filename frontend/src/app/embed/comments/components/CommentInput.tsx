@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -84,19 +84,49 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         }
     };
 
-    const nextWarning = () => {
+    const nextWarning = useCallback(() => {
         if (currentIndex < warnings.length - 1) setCurrentIndex(currentIndex + 1);
-    };
+    }, [currentIndex, warnings.length]);
 
-    const prevWarning = () => {
+    const prevWarning = useCallback(() => {
         if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
-    };
+    }, [currentIndex]);
 
     const currentWarning = warnings[currentIndex];
 
     const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
     const [forceMentionList, setForceMentionList] = useState<boolean>(false);
     
+    // Memoize the mention filtering logic to avoid recalculating on every render
+    const filteredMentionableUsers = useMemo(() => {
+        if (!newComment || currentMentionList.length === 0) return [];
+        
+        const textareaElement = textareaRef.current;
+        if (!textareaElement) return [];
+
+        let cursorPosition = textareaElement.selectionStart;
+        if (forceMentionList) {
+            cursorPosition += 1;
+        }
+
+        const textBeforeCursor = newComment.slice(0, cursorPosition);
+        const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
+        
+        if (mentionMatch || forceMentionList) {
+            const searchTerm = mentionMatch?.[1].toLowerCase();
+            return mentionableUsers
+                .filter(user => {
+                    const [displayName, userName] = user.split(":::");
+                    return (
+                        displayName.toLowerCase().includes(searchTerm || "") ||
+                        userName.toLowerCase().includes(searchTerm || "")
+                    );
+                })
+                .slice(0, 3); // Limit to 3 users
+        }
+        return [];
+    }, [newComment, mentionableUsers, forceMentionList]);
+
     useEffect(() => {
         const handleMentionList = () => {
             if (!textareaRef.current) return;
@@ -116,17 +146,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
 
             if (mentionMatch || forceMentionList) {
-                const searchTerm = mentionMatch?.[1].toLowerCase();
-                const filteredUsers = mentionableUsers
-                    .filter(user => {
-                        const [displayName, userName] = user.split(":::");
-                        return (
-                            displayName.toLowerCase().includes(searchTerm || "") ||
-                            userName.toLowerCase().includes(searchTerm || "")
-                        );
-                    })
-                    .slice(0, 3); // Limit to 3 users
-                setCurrentMentionList(filteredUsers);
+                setCurrentMentionList(filteredMentionableUsers);
                 setForceMentionList(false);
             } else {
                 setCurrentMentionList([]);
@@ -171,31 +191,23 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             document.removeEventListener("mousedown", handleClickOutside);
             currentTextarea?.removeEventListener("keydown", handleKeyDown);
         };
-    }, [newComment, textareaRef, mentionableUsers, forceMentionList]);
+    }, [newComment, textareaRef, filteredMentionableUsers, forceMentionList]);
 
-    const handleMentionClick = (user: string) => {
-        console.log("handleMentionClick triggered with user:", user);
+    const handleMentionClick = useCallback((user: string) => {
         if (!textareaRef.current) {
-            console.error("textareaRef.current is null");
             return;
         }
 
-        const [, userName, userPfp] = user.split(":::"); // Ignore displayName
-        console.log("Extracted userName:", userName);
-        console.log("Extracted userPfp:", userPfp);
+        const [, userName] = user.split(":::"); // Ignore displayName
 
         const cursorPosition = textareaRef.current.selectionStart;
-        console.log("Cursor position:", cursorPosition);
 
         const textBeforeCursor = newComment.slice(0, cursorPosition);
         const textAfterCursor = newComment.slice(cursorPosition);
-        console.log("Text before cursor:", textBeforeCursor);
-        console.log("Text after cursor:", textAfterCursor);
 
         const updatedText =
             textBeforeCursor.replace(/@([a-zA-Z0-9]*)$/, `@${userName} `) +
             textAfterCursor;
-        console.log("Updated text:", updatedText);
 
         setNewComment(updatedText);
         setCurrentMentionList([]);
@@ -205,14 +217,11 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             if (textareaRef.current) {
                 textareaRef.current.selectionStart = textareaRef.current.selectionEnd = cursorPosition + userName.length + 2;
                 textareaRef.current.focus();
-                console.log("Cursor moved to:", textareaRef.current.selectionStart);
-            } else {
-                console.error("textareaRef.current is null during cursor repositioning");
             }
         }, 0);
-    };
+    }, [newComment]);
 
-    const removeImage = () => {
+    const removeImage = useCallback(() => {
         setSelectedImage(null);
         setHasAttachmentMainComment(false);
         setIsSpoilerActive(false);
@@ -220,7 +229,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
           fileInputRef.current.value = '';
           delete fileInputRef.current.dataset.spoiler;
         }
-      };
+    }, [setSelectedImage, setHasAttachmentMainComment]);
 
     const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
       e.stopPropagation();

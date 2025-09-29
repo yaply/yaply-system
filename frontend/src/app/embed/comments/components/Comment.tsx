@@ -84,9 +84,6 @@ export const Comment = ({
   setCommentsFromThread,
   isCommentSectionLocked
 }: CommentProps) => {
-  console.log(
-    `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
-  );
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
   const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
@@ -104,9 +101,6 @@ export const Comment = ({
   } | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-
-  console.log("This is section ID from Comment: " + commentSectionId);
-  console.log("This is comment.content:", comment.content);
 
   const allVisibleReplies = useMemo(() => {
     const flattenReplies = (replies: CommentType[]): CommentType[] => {

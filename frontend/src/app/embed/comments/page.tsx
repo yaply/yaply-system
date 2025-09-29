@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Comment as CommentType } from "./types";
@@ -147,7 +147,6 @@ useEffect(() => {
 
   useEffect(() => {
     loadUserData();
-    console.log(userData);
   }, []);
 
   const sort = searchParams.get("sort") || undefined;
@@ -176,9 +175,8 @@ useEffect(() => {
     );
   }
 
-  // This function will handle building a proper map out of the comments
-  // in order to display parent-children relationships properly
-  function buildCommentTree(comments: CommentType[]): CommentType[] {
+  // Memoize the buildCommentTree function to avoid recalculation on every render
+  const buildCommentTree = useCallback((comments: CommentType[]): CommentType[] => {
     const map = new Map<number, CommentType>();
 
     // Initialize map with comment IDs
@@ -231,21 +229,17 @@ useEffect(() => {
       // so split it by ::: and check if the second element is equal to the username
       // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
       if (comment.content) {
-        console.log("Comment has content");
         const mentionRegex = /@(\w+)/g;
         const updatedContent = comment.content.replace(mentionRegex, (match, username) => {
-          console.log("Looping through each mention match:", match); // Debugging line
           const user = mentionableUsers.find((user) => {
             const [, userName] = user.split(":::");
             return userName === username;
           });
 
           if (user) {
-            console.log("Found user:", user); // Debugging line
             const [displayName, userName, , UUID] = user.split(":::");
             if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
             else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            console.log("Replacing with", `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`)
             return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
           }
 
@@ -259,14 +253,11 @@ useEffect(() => {
           map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
         }
       }
-
-      console.log("After replacing content: ", comment.content);
     })
 
     const result: CommentType[] = [];
 
     comments.forEach((comment) => {
-      console.log("Processing comment:", comment); // Debugging line
       if (
         comment.parent_comment_id !== null &&
         comment.parent_comment_id !== undefined
@@ -274,14 +265,10 @@ useEffect(() => {
         // This comment has a parent, so add it to the parent's replies
         const parent = map.get(comment.parent_comment_id);
         if (parent) {
-          console.log("Adding to parent replies:", parent); // Debugging line
           parent.replies.push(map.get(comment.id) as CommentType);
-        } else {
-          console.log("Parent not found for comment:", comment); // Debugging line
         }
       } else {
         // This is a top-level comment (no parent)
-        console.log("Adding top-level comment:", comment); // Debugging line
         result.push(map.get(comment.id) as CommentType);
       }
 
@@ -292,9 +279,8 @@ useEffect(() => {
       }
     });
 
-    console.log("Final comment tree:", result); // Debugging line
     return result;
-  }
+  }, [mentionableUsers]); // Only depends on mentionableUsers for mention processing
 
   useEffect(() => {
     setIsLoading(true);
@@ -398,34 +384,30 @@ useEffect(() => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Memoize sorting functions to avoid recreating them on every render
+  const sortingFunctions = useMemo(() => ({
+    best: (a: CommentType, b: CommentType) => b.relevance - a.relevance,
+    newest: (a: CommentType, b: CommentType) => Number(b.commented_time) * 1000 - Number(a.commented_time) * 1000,
+    oldest: (a: CommentType, b: CommentType) => Number(a.commented_time) * 1000 - Number(b.commented_time) * 1000
+  }), []);
+
   useEffect(() => {
     // Skip sorting if the comments are already sorted
     if (isSorted || comments.length === 0) return;
 
     const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
 
-    if (sortBy === "best") {
-      sortedComments.sort((a, b) => b.relevance - a.relevance);
-    } else if (sortBy === "newest") {
-      sortedComments.sort(
-        (a, b) =>
-          Number(b.commented_time) * 1000 - Number(a.commented_time) * 1000
-      );
-    } else if (sortBy === "oldest") {
-      sortedComments.sort(
-        (a, b) =>
-          Number(a.commented_time) * 1000 - Number(b.commented_time) * 1000
-      );
+    const sortFunction = sortingFunctions[sortBy as keyof typeof sortingFunctions];
+    if (sortFunction) {
+      sortedComments.sort(sortFunction);
     }
-
-    console.log("Setting sort by: ", sortBy);
 
     setComments(sortedComments); // Update the comments state with the sorted comments
     setIsSorted(true); // Mark as sorted once done
-  }, [sortBy, isSorted]); // This will trigger when sortBy or comments change
+  }, [sortBy, isSorted, comments, sortingFunctions]); // This will trigger when sortBy or comments change
 
   // Function to handle sorting action
-  const handleSortChange = (newSort: string) => {
+  const handleSortChange = useCallback((newSort: string) => {
     if (newSort === sortBy) return;
 
     // Start transition animation
@@ -441,7 +423,7 @@ useEffect(() => {
         setIsSortTransitioning(false);
       }, 500); // This should be slightly longer than the animation duration
     }, 300); // Time for exit animation
-  };
+  }, [sortBy]);
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout | null = null;
@@ -1175,7 +1157,6 @@ useEffect(() => {
               setReplyingTo={setReplyingTo}
               handleSubmit={handleSubmit}
               insertFormat={insertFormat}
-              setIsLoading={setIsLoading}
               isSortTransitioning={isSortTransitioning}
               sortKey={sortBy}
               commentSectionId={decoded_comment_section_id}
