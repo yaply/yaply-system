@@ -2,11 +2,9 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserX, Clock, EyeOff, Ban, User } from 'lucide-react';
+import { UserX, Clock, Ban, User } from 'lucide-react';
 import {
   Dialog,
   DialogContent,

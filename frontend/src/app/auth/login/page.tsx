@@ -149,7 +149,7 @@ export default function LoginPopup() {
         </div>
 
         <div className="mt-6 text-center text-sm">
-          <span className="text-text-secondary">Don't have an account? </span>
+          <span className="text-text-secondary">Don&apos;t have an account? </span>
           <a href="/auth/register" className="font-medium text-primary hover:underline focus:outline-none focus:ring-1 focus:ring-primary rounded focus:ring-offset-background">
             Register
           </a>

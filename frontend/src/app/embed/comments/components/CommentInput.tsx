@@ -54,7 +54,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const [warningsToShow, setWarningsToShow] = useState<boolean>(
         !!userData?.warnings && userData.warnings.length > 0
     );
-    const warningRef = useRef(null);
+    const warningRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setWarnings(userData?.warnings || []);

@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useMemo, useRef } from "react";
+import Image from "next/image";
 import { Comment as CommentType, UserData } from "../types";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
@@ -57,7 +58,6 @@ export const Comment = ({
   insertFormat,
   timestamp,
   onVote,
-  currentVote = null,
   votes = {},
   isAuthor = false,
   index,
@@ -68,8 +68,6 @@ export const Comment = ({
   commentSectionId,
   sortKey,
   userData,
-  setHasAttachmentMainComment,
-  hasAttachmentMainComment,
   openImageModal,
   errorWhenSubmitting,
   editingId,
@@ -93,7 +91,6 @@ export const Comment = ({
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
   const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
   const [navigatingReplies, setNavigatingReplies] = useState<boolean>(false);
-  const [isExiting, setIsExiting] = useState(false);
   const [isKeyboardNavigating, setIsKeyboardNavigating] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isEditing, setIsEditing] = useState(false); // Add this state
@@ -107,7 +104,6 @@ export const Comment = ({
   } | null>(null);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-  const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
   console.log("This is section ID from Comment: " + commentSectionId);
   console.log("This is comment.content:", comment.content);
@@ -392,16 +388,6 @@ export const Comment = ({
     }
   }, [isActive]);
 
-  // Add this to handle escape key properly
-  const handleCancel = () => {
-    if (isEditing) {
-      setIsEditing(false);
-    }
-    if (replyingTo === comment.id) {
-      setReplyingTo(null);
-    }
-  };
-
   useKeyboardShortcuts({
     // Keep these as they depend on the main comment's active state from parent
     onNextComment: handleNextComment,
@@ -436,8 +422,7 @@ export const Comment = ({
 
   const react = (
     voteType: "up" | "down",
-    commentId: string | number,
-    userId: string
+    commentId: string | number
   ) => {
     fetch(
       backendUrl +
@@ -464,7 +449,7 @@ export const Comment = ({
     // If clicking the same vote type, treat as removing the vote
     if (currentVoteText === voteType) {
       onVote(comment.id, null);
-      react(voteType, comment.id, comment.commenter_id || "1234567890");
+      react(voteType, comment.id);
 
       if (voteType === "up") {
         console.log(
@@ -478,7 +463,7 @@ export const Comment = ({
       }
     } else {
       onVote(comment.id, voteType);
-      react(voteType, comment.id, comment.commenter_id || "1234567890");
+      react(voteType, comment.id);
 
       if (!currentVoteText) {
         if (voteType === "up") {
@@ -503,7 +488,6 @@ export const Comment = ({
   };
 
   const handleBackToComments = () => {
-    setIsExiting(true);
     // *** RESET STATE WHEN EXITING FOCUSED MODE ***
     setCurrentReplyIndex(-1);
     setActiveReply(null);
@@ -511,7 +495,6 @@ export const Comment = ({
     // *** END RESET ***
     setTimeout(() => {
       setFocusedThread(null);
-      setIsExiting(false);
     }, 50); // Keep your timeout if needed for animation
   };
 
@@ -547,7 +530,7 @@ export const Comment = ({
         }));
       }
     }
-  }, [comment.replies]);
+  }, [comment.replies, focusedThread]);
 
   // Helper function to format timestamp based on time difference
   function formatTimestamp(unixTimestamp: number) {
@@ -826,7 +809,7 @@ export const Comment = ({
         className="space-y-4"
         style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box" }}
       >
-        {replies.map((reply, index) => {
+        {replies.map((reply) => {
           const isReplyCollapsed = collapsedReplies[reply.id];
           const isReplyActive =
             navigatingReplies &&
@@ -1109,10 +1092,12 @@ export const Comment = ({
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
                   {/* --- CHANGE BACK to user_pfp --- */}
                   {comment.commenter?.user_pfp ? (
-                    <img
+                    <Image
                       // --- CHANGE BACK to user_pfp ---
                       src={comment.commenter.user_pfp}
                       alt="User Profile"
+                      width={40}
+                      height={40}
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
@@ -1253,9 +1238,11 @@ export const Comment = ({
                           </motion.div>
                         )}
                         {/* Image */}
-                        <img
+                        <Image
                           src={comment.attachment}
                           alt="Attachment"
+                          width={256}
+                          height={256}
                           className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
                             comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
                           } ${
