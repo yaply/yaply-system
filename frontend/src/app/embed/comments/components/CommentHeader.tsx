@@ -67,7 +67,7 @@ export const CommentHeader = ({
 
             {/* Actions Group */}
             <div className="flex items-center gap-x-2 sm:gap-x-3 order-2 sm:order-none w-full sm:w-auto">
-                <ThemeToggleButton defaultTheme={defaultTheme} />
+                <ThemeToggleButton />
 
                 {/* Sort By Dropdown */}
                 <div className="relative w-full sm:w-auto flex-grow sm:flex-grow-0" ref={sortRef}>

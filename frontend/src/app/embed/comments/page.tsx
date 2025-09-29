@@ -12,6 +12,7 @@ import { sanitizeComment } from "./hooks/useSanitizeComment";
 import { Bounce, ToastContainer } from "react-toastify";
 import LockSection from "./components/LockSection";
 import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
+import { ThemeProvider } from "./context/ThemeContext";
 
 export default function CommentsEmbed() {
   const [isLoading, setIsLoading] = useState(true);
@@ -1012,7 +1013,8 @@ useEffect(() => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-background min-h-screen">
+    <ThemeProvider defaultTheme={defaultTheme}>
+      <div className="max-w-2xl mx-auto p-6 sm:p-6 p-3 bg-background min-h-screen">
       {hasWebsiteRules && (
         <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">
           <span className="text-sm text-text-secondary">
@@ -1213,6 +1215,7 @@ useEffect(() => {
         transition={Bounce}
       />
 
-    </div>
+      </div>
+    </ThemeProvider>
   );
 }

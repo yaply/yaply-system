@@ -4,20 +4,12 @@ import { useTheme } from '@/app/embed/comments/context/ThemeContext';
 import { useEffect } from 'react';
 import { RiMoonFill, RiSunFill } from 'react-icons/ri'; 
 
-export const ThemeToggleButton = ({ defaultTheme }: { defaultTheme: string }) => {
+export const ThemeToggleButton = () => {
   const { theme, setTheme } = useTheme();
 
   const toggleTheme = () => {
     setTheme(theme === 'light' ? 'dark' : 'light');
   };
-
-  useEffect(() => {
-      if (defaultTheme) {
-        console.log("DEBUG THEME AUTOSELECT:", defaultTheme);
-        if (defaultTheme === 'white') setTheme('light');
-        else setTheme('dark');
-      }
-  }, [defaultTheme, setTheme])
 
   if (!theme) return null;
 

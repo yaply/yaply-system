@@ -10,19 +10,22 @@ interface ThemeContextProps {
 
 const ThemeContext = createContext<ThemeContextProps | undefined>(undefined);
 
-export const ThemeProvider = ({ children }: { children: ReactNode }) => {
+export const ThemeProvider = ({ children, defaultTheme: initialDefaultTheme }: { children: ReactNode, defaultTheme?: string }) => {
   const [theme, setThemeState] = useState<Theme>('light'); // Default theme
 
   useEffect(() => {
-    // Load theme from local storage or user preference on initial load
     const storedTheme = localStorage.getItem('theme') as Theme | null;
-    // You might also check system preference: window.matchMedia('(prefers-color-scheme: dark)').matches
+    
+    let newTheme: Theme = 'light'; // Default to light
+
     if (storedTheme) {
-      setThemeState(storedTheme);
-    } else {
-      // Default or system preference logic
+      newTheme = storedTheme;
+    } else if (initialDefaultTheme) {
+      newTheme = initialDefaultTheme === 'white' ? 'light' : 'dark';
     }
-  }, []);
+    
+    setThemeState(newTheme);
+  }, [initialDefaultTheme]);
 
   useEffect(() => {
     // Apply theme class to root element and save preference
