@@ -869,9 +869,7 @@ export const Comment = ({
                   toggleCollapse={() => toggleReplyCollapse(reply.id)}
                   parentLevel={parentLevel}
                   onVote={onVote}
-                  currentVote={votes[reply.id]}
                   isActive={isReplyActive}
-                  isNavigating={navigatingReplies}
                   userData={userData}
                   errorWhenSubmitting={errorWhenSubmitting}
                   editingId={editingId}
@@ -1343,7 +1341,6 @@ export const Comment = ({
                     <CommentActions
                       commentId={comment.id}
                       commentObj={comment}
-                      editingId={editingId}
                       setEditingId={setEditingId}
                       userData={userData}
                       setComments={setComments}

@@ -23,7 +23,6 @@ const LockSection: React.FC<LockSectionProps> = ({
             comment_section_id: sectionId,
             user_id: userData?.userId || null,
         };
-        const endpointAction = isCommentSectionLocked ? "unlock" : "lock"; // For UI text
         const fetchUrl = `${backendUrl}/api/comment_section/lock`; // Original fetch URL, as requested
 
         fetch(fetchUrl, {

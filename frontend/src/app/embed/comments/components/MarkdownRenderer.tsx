@@ -2,9 +2,48 @@ import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from "rehype-raw";
-import { Element } from 'hast';
 import { sanitizeComment } from '../hooks/useSanitizeComment';
 import { LinkWarningModal } from './LinkWarningModal'; // Import the warning modal
+
+// Define proper types for component props
+interface CustomComponentProps {
+  children?: React.ReactNode;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any; // Required for React Markdown component flexibility
+}
+
+interface ReactMarkdownComponentProps {
+  children?: React.ReactNode;
+  href?: string;
+  className?: string;
+  inline?: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [key: string]: any; // Required for React Markdown component props
+}
+
+// Custom component for inline spoilers to follow React naming conventions
+const InlineSpoiler: React.FC<CustomComponentProps> = ({ children, ...htmlProps }) => {
+  const [isVisible, setIsVisible] = useState(false);
+  let spanClassName = 'cursor-pointer';
+  let spanStyle: React.CSSProperties = {};
+  if (isVisible) {
+    spanClassName += ' bg-transparent text-inherit';
+  } else {
+    spanClassName += ' bg-gray-500 text-gray-500 dark:bg-gray-700 dark:text-gray-700 select-none px-1 rounded';
+    spanStyle = { WebkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' };
+  }
+  return (
+    <span
+      onClick={() => setIsVisible(!isVisible)}
+      title={isVisible ? "Click to hide spoiler" : "Click to reveal spoiler"}
+      className={spanClassName}
+      style={spanStyle}
+      {...htmlProps}
+    >
+      {children}
+    </span>
+  );
+};
 
 interface MarkdownRendererProps {
   content: string;
@@ -12,8 +51,10 @@ interface MarkdownRendererProps {
 
 const preprocessCustomMarkdown = (markdown: string): string => {
   let processedText = markdown;
-  processedText = processedText.replace(/\|\|(.+?)\|\|/gs, '<inline-spoiler>$1</inline-spoiler>');
-  processedText = processedText.replace(/\+\+(.+?)\+\+/gs, '<custom-underline>$1</custom-underline>');
+  // Convert spoilers to a format that can be handled by a span with data attributes
+  processedText = processedText.replace(/\|\|(.+?)\|\|/gs, '<span data-spoiler="true">$1</span>');
+  // Convert underlines to regular HTML underline
+  processedText = processedText.replace(/\+\+(.+?)\+\+/gs, '<span style="text-decoration: underline;">$1</span>');
   return processedText;
 };
 
@@ -55,8 +96,8 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeRaw]}
           components={{
-            p: ({ node, ...props }) => <p className="mb-2 last:mb-0" {...props} />,
-            a: ({ node, children, href, ...props }) => (
+            p: ({ ...props }) => <p className="mb-2 last:mb-0" {...props} />,
+            a: ({ children, href, ...props }: ReactMarkdownComponentProps) => (
               <a
                 href={href} // Keep href for semantics and right-click context menu
                 onClick={(e) => handleLinkClick(e, href)}
@@ -68,9 +109,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
                 {children}
               </a>
             ),
-            code: ({ node, inline, className, children, ...props }) => {
+            code: ({ className, children, ...props }: ReactMarkdownComponentProps) => {
               const match = /language-(\w+)/.exec(className || '');
-              return !inline && match ? (
+              const isInline = !props.inline && !match;
+              return !isInline && match ? (
                 // Add syntax highlighting for code blocks if you want
                 <pre className="block bg-foreground-hover p-2 rounded text-sm font-mono my-2 overflow-x-auto"><code className={className} {...props}>{children}</code></pre>
               ) : (
@@ -79,38 +121,20 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
                 </code>
               );
             },
-            blockquote: ({ node, ...props }) => <blockquote className="border-l-4 border-border pl-4 italic text-text-secondary my-2" {...props} />,
-            ul: ({ node, ...props }) => <ul className="list-disc pl-6 mb-2" {...props} />,
-            ol: ({ node, ...props }) => <ol className="list-decimal pl-6 mb-2" {...props} />,
-            li: ({ node, ...props }) => <li className="mb-1" {...props} />,
-            strong: ({ node, ...props }) => <strong className="font-bold" {...props} />,
-            em: ({ node, ...props }) => <em className="italic" {...props} />,
-            hr: ({ node, ...props }) => <hr className="my-4 border-border" {...props} />,
-            'inline-spoiler': ({ node, children, ...htmlProps }: { node: Element; children?: React.ReactNode; [key: string]: any }) => {
-              const [isVisible, setIsVisible] = useState(false);
-              let spanClassName = 'cursor-pointer';
-              let spanStyle: React.CSSProperties = {};
-              if (isVisible) {
-                spanClassName += ' bg-transparent text-inherit';
-              } else {
-                spanClassName += ' bg-gray-500 text-gray-500 dark:bg-gray-700 dark:text-gray-700 select-none px-1 rounded';
-                spanStyle = { WebkitBoxDecorationBreak: 'clone', boxDecorationBreak: 'clone' };
+            blockquote: ({ ...props }) => <blockquote className="border-l-4 border-border pl-4 italic text-text-secondary my-2" {...props} />,
+            ul: ({ ...props }) => <ul className="list-disc pl-6 mb-2" {...props} />,
+            ol: ({ ...props }) => <ol className="list-decimal pl-6 mb-2" {...props} />,
+            li: ({ ...props }) => <li className="mb-1" {...props} />,
+            strong: ({ ...props }) => <strong className="font-bold" {...props} />,
+            em: ({ ...props }) => <em className="italic" {...props} />,
+            hr: ({ ...props }) => <hr className="my-4 border-border" {...props} />,
+            span: ({ children, ...props }: ReactMarkdownComponentProps) => {
+              // Handle spoiler spans
+              if (props['data-spoiler'] === 'true') {
+                return <InlineSpoiler {...props}>{children}</InlineSpoiler>;
               }
-              return (
-                <span
-                  onClick={() => setIsVisible(!isVisible)}
-                  title={isVisible ? "Click to hide spoiler" : "Click to reveal spoiler"}
-                  className={spanClassName}
-                  style={spanStyle}
-                  {...htmlProps}
-                >
-                  {children}
-                </span>
-              );
+              return <span {...props}>{children}</span>;
             },
-            'custom-underline': ({ node, children, ...htmlProps }: { node: Element; children?: React.ReactNode; [key: string]: any }) => {
-              return <span className="underline" {...htmlProps}>{children}</span>;
-            }
           }}
         >
           {sanitized}

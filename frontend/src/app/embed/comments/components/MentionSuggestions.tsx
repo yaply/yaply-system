@@ -28,8 +28,6 @@ export const MentionSuggestions: React.FC<MentionSuggestionsProps> = ({
                         ${ index === activeSuggestion ? 'bg-popover-hover' : 'hover:bg-popover-hover' }
                     `}
                     onClick={() => onSelect(username)}
-                    onMouseEnter={(e) => {
-                    }}
                     role="option" // Added ARIA role
                     aria-selected={index === activeSuggestion} // Added ARIA attribute
                 >

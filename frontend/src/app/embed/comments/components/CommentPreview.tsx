@@ -1,7 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Comment as CommentType } from "../types";
-import { CommentActions } from "./CommentActions";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { sanitizeComment } from "../hooks/useSanitizeComment";
 import { RiShieldStarLine } from "react-icons/ri";
@@ -124,9 +123,11 @@ export const CommentPreview = ({
 
             <div className="w-8 h-8 mt-1 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
               {comment.commenter && comment.commenter.user_pfp ? (
-                        <img 
+                        <Image 
                             src={comment.commenter.user_pfp} 
                             alt="User Profile" 
+                            width={40}
+                            height={40}
                             className="w-full h-full rounded-full object-cover" 
                         />
                     ) : (
@@ -183,9 +184,11 @@ export const CommentPreview = ({
                             </div>
                           </div>
                         ) : null}
-                        <img
+                        <Image
                           src={comment.attachment}
                           alt="Attachment"
+                          width={256}
+                          height={256}
                           className="max-w-full max-h-64 rounded-lg shadow-md"
                           style={{
                             objectFit: "contain",

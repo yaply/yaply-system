@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, Share2, ExternalLink, X } from 'lucide-react'; // Import icons
+import Image from 'next/image';
 
 interface ImageModalProps {
   imageUrl: string | null;
@@ -92,11 +93,16 @@ export const ImageModal: React.FC<ImageModalProps> = ({ imageUrl, onClose }) => 
             onClick={(e) => e.stopPropagation()} // Prevent closing when clicking image/controls
           >
             {/* Image */}
-            <img
-              src={imageUrl}
-              alt="Enlarged attachment"
-              className="block max-w-[90vw] max-h-[85vh] object-contain rounded-lg shadow-2xl mb-4" // Added margin-bottom
-            />
+            <div className="relative max-w-[90vw] max-h-[85vh] mb-4">
+              <Image
+                src={imageUrl}
+                alt="Enlarged attachment"
+                width={1200}
+                height={800}
+                className="block max-w-[90vw] max-h-[85vh] object-contain rounded-lg shadow-2xl w-auto h-auto"
+                priority
+              />
+            </div>
 
             {/* Control Bar */}
             <motion.div

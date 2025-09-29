@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import Image from 'next/image';
 import { UserData } from '../types';
 
 interface ProfilePopoutProps {
@@ -23,7 +24,7 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
   }
 
   const username = userData.userName || userData.userDisplayName?.replace(/\s+/g, '').toLowerCase() || 'anonymous';
-  const bio = (userData as any).userBio || 'No bio available.';
+  const bio = userData.userBio || 'No bio available.';
   const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
   // Add click handler for profile redirect
@@ -78,7 +79,13 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
               className="w-12 h-12 rounded-full bg-popover-hover flex items-center justify-center flex-shrink-0 mr-3 overflow-hidden cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all"
             >
               {userData.userPfp ? (
-                <img src={userData.userPfp} alt="" className="w-full h-full object-cover" />
+                <Image 
+                  src={userData.userPfp} 
+                  alt="User profile picture" 
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-cover" 
+                />
               ) : (
                 <span className="text-primary font-semibold text-lg">??</span>
               )}

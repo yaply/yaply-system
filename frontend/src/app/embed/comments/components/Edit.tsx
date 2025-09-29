@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
 import { UserData, Comment as CommentType } from "../types";
 import GifPicker from "./GifPicker"; // Assuming same picker
@@ -28,9 +29,11 @@ const Edit: React.FC<EditProps> = ({
     comments,
     setComments,
     setErrorWhenSubmitting,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     whichCommentError,
     setWhichCommentError,
     mentionableUsers,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     setMentionableUsers,
 }) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
@@ -45,7 +48,7 @@ const Edit: React.FC<EditProps> = ({
 
     const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
     const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
-    const [gifResults, setGifResults] = useState<any[]>([]);
+    const [, setGifResults] = useState<unknown[]>([]);
   
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
 
@@ -125,13 +128,14 @@ const Edit: React.FC<EditProps> = ({
         };
 
         document.addEventListener("mousedown", handleClickOutside);
-        textareaRef.current?.addEventListener("keydown", handleKeyDown);
+        const currentTextarea = textareaRef.current;
+        currentTextarea?.addEventListener("keydown", handleKeyDown);
 
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
-            textareaRef.current?.removeEventListener("keydown", handleKeyDown);
+            currentTextarea?.removeEventListener("keydown", handleKeyDown);
         };
-    }, [editText, textareaRef, forceMentionList]);
+    }, [editText, textareaRef, forceMentionList, mentionableUsers]);
 
     const handleMentionClick = (user: string) => {
         console.log("handleMentionClick triggered with user:", user);
@@ -140,7 +144,7 @@ const Edit: React.FC<EditProps> = ({
             return;
         }
 
-        const [userDisplayName, userName, userPfp] = user.split(":::"); // Ignore displayName
+        const [, userName, userPfp] = user.split(":::"); // Ignore displayName
         console.log("Extracted userName:", userName);
         console.log("Extracted userPfp:", userPfp);
 
@@ -207,7 +211,7 @@ const Edit: React.FC<EditProps> = ({
                 setIsSpoilerActive(commentObj.attachment_is_spoiler);
             }
         }
-      }, []); // Empty deps so it runs only once on mount
+      }, [commentObj]); // Add commentObj dependency
 
     const removeImage = () => {
         setSelectedImage(null);
@@ -370,7 +374,7 @@ const Edit: React.FC<EditProps> = ({
         }
     }, []);
     
-    const handleSubmitEdit = (text: string, parentId: number | null = null) => {
+    const handleSubmitEdit = (text: string) => {
         console.log("We're handling submit edit...")
         let selectedImage: File | string | null = null;
         let imageIsSpoiler: boolean = false;
@@ -527,7 +531,7 @@ const Edit: React.FC<EditProps> = ({
             commentObj.is_edited = true;
         }
 
-        handleSubmitEdit(editText, commentObj?.parent_comment_id);
+        handleSubmitEdit(editText);
 
         onSubmitEdit();
         setEditText('');
@@ -557,9 +561,11 @@ const Edit: React.FC<EditProps> = ({
             <div className="flex items-start gap-2 sm:gap-3" style={{ maxWidth: '100%', flexWrap: 'nowrap' }}>
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
                     {userData && userData.userPfp ? (
-                            <img 
+                            <Image 
                                 src={userData.userPfp} 
                                 alt="User Profile" 
+                                width={40}
+                                height={40}
                                 className="w-full h-full rounded-full object-cover" 
                             />
                         ) : (
@@ -602,9 +608,11 @@ const Edit: React.FC<EditProps> = ({
                                             className="px-3 py-2 cursor-pointer hover:bg-background flex items-center gap-2"
                                         >
                                             {profilePic && (
-                                                <img
+                                                <Image
                                                     src={profilePic}
                                                     alt={"??"}
+                                                    width={24}
+                                                    height={24}
                                                     className="w-6 h-6 rounded-full text-text-secondary font-semibold text-sm sm:text-base"
                                                 />
                                             )}
@@ -624,9 +632,11 @@ const Edit: React.FC<EditProps> = ({
                         <div id="attachment_edit" className="mt-2">
                             {selectedImage && (
                             <div className="group relative w-32 h-32 border rounded overflow-hidden">
-                                <img
+                                <Image
                                     src={URL.createObjectURL(selectedImage)}
                                     alt="Preview"
+                                    width={128}
+                                    height={128}
                                     className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
                                 />
                                 <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">
@@ -652,9 +662,11 @@ const Edit: React.FC<EditProps> = ({
                         )}
                         {selectedGif && (
                         <div className="group relative w-32 h-32 border rounded overflow-hidden">
-                            <img
+                            <Image
                             src={selectedGif}
                             alt="Selected GIF"
+                            width={128}
+                            height={128}
                             className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
                             />
                             <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/40 rounded transition-opacity duration-150">

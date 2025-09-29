@@ -1,9 +1,35 @@
 import React, { useEffect, useRef, useState } from "react";
 import Masonry from "react-masonry-css";
 import clsx from "clsx";
+import Image from "next/image";
 import { useDebounce } from "../hooks/useDebounce"; // Adjust path if needed
 import { motion, AnimatePresence } from 'framer-motion';
 import { RiCloseLine, RiSearchLine, RiLoader4Line } from 'react-icons/ri'; // Added Loader icon
+
+// Define types for GIF data structure
+interface GifMediaFormat {
+  url: string;
+  duration?: number;
+  preview?: string;
+  dims?: [number, number];
+  size?: number;
+}
+
+interface GifMediaFormats {
+  tinygif: GifMediaFormat;
+  gif?: GifMediaFormat;
+  mp4?: GifMediaFormat;
+  webm?: GifMediaFormat;
+}
+
+interface GifResult {
+  id: string;
+  content_description?: string;
+  media_formats: GifMediaFormats;
+  created?: number;
+  hasaudio?: boolean;
+  tags?: string[];
+}
 
 interface GifPickerProps {
   isGifPickerOpen: boolean;
@@ -24,7 +50,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
   setIsSpoilerActive,
   setSelectedImage,
 }) => {
-  const [gifResults, setGifResults] = useState<any[]>([]);
+  const [gifResults, setGifResults] = useState<GifResult[]>([]);
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({}); // Use object for loading state by ID
   const [isFetching, setIsFetching] = useState(false); // Overall fetching state
   const [searchQuery, setSearchQuery] = useState("");
@@ -49,7 +75,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
         setGifResults(results);
         // Initialize loading states for new results
         const initialLoadingStates: Record<string, boolean> = {};
-        results.forEach((gif: any) => {
+        results.forEach((gif: GifResult) => {
             initialLoadingStates[gif.id] = true;
         });
         setLoadingStates(initialLoadingStates);
@@ -180,7 +206,11 @@ const GifPicker: React.FC<GifPickerProps> = ({
                        onKeyDown={(e) => e.key === 'Enter' && selectGif(gif.media_formats.tinygif.url)} 
                   >
                     {/* Aspect ratio container for consistent loading height */}
-                    <div style={{ paddingBottom: `${(gif.media_formats.tinygif.dims[1] / gif.media_formats.tinygif.dims[0]) * 100}%` }} />
+                    <div style={{ 
+                      paddingBottom: gif.media_formats.tinygif.dims 
+                        ? `${(gif.media_formats.tinygif.dims[1] / gif.media_formats.tinygif.dims[0]) * 100}%` 
+                        : '100%' // Fallback to square aspect ratio
+                    }} />
 
                     {/* Loading Skeleton Overlay */}
                     {loadingStates[gif.id] && (
@@ -191,16 +221,17 @@ const GifPicker: React.FC<GifPickerProps> = ({
                     )}
 
                     {/* Actual GIF Image */}
-                    <img
+                    <Image
                       src={gif.media_formats.tinygif.url}
                       alt={gif.content_description || "gif"}
+                      fill
+                      sizes="(max-width: 768px) 50vw, 33vw"
                       className={clsx(
-                        "absolute inset-0 w-full h-full object-cover transition-opacity duration-300 rounded-md", // Added rounded-md here too
+                        "object-cover transition-opacity duration-300 rounded-md", // Added rounded-md here too
                         loadingStates[gif.id] ? "opacity-0" : "opacity-100" 
                       )}
                       onLoad={() => handleImageLoad(gif.id)}
                       onError={() => handleImageError(gif.id, gif.media_formats.tinygif.url)}
-                      loading="lazy" 
                     />
 
                     {/* Subtle Hover Overlay */}

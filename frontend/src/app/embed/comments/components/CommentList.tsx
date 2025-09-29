@@ -11,7 +11,6 @@ interface CommentListProps {
     setReplyingTo: (value: number | null) => void;
     handleSubmit: (comment: string, parentId?: number | null) => void;
     insertFormat: (text: string) => void;
-    setIsLoading: (value: boolean) => void;
     isSortTransitioning?: boolean; // Add this prop for sort transition state
     sortKey?: string; // Add this prop to identify the current sort method
     commentSectionId: string;
@@ -38,8 +37,7 @@ function CommentList({
     replyingTo, 
     setReplyingTo, 
     handleSubmit, 
-    insertFormat, 
-    setIsLoading,
+    insertFormat,
     isSortTransitioning = false,
     sortKey = 'default',
     commentSectionId,
@@ -125,7 +123,7 @@ function CommentList({
 
     useEffect(() => {
         // A recursive function to traverse through all comments and nested replies
-        const updateTimestamps = (commentsList: any[]): { [key: string]: string } => {
+        const updateTimestamps = (commentsList: CommentType[]): { [key: string]: string } => {
             const updatedTimestamps: { [key: string]: string } = {};
     
             commentsList.forEach(comment => {
@@ -134,7 +132,7 @@ function CommentList({
                 comment.timestamp = timestamp;
     
                 if (comment.replies && comment.replies.length > 0) {
-                    comment.replies.forEach((reply: any) => {
+                    comment.replies.forEach((reply: CommentType) => {
                         const reply_timestamp = formatTimestamp(Number(reply.commented_time));
                         updatedTimestamps[reply.id] = reply_timestamp;
                         reply.timestamp = reply_timestamp;

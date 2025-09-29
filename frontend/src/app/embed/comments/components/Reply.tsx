@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from "react"; 
+import Image from "next/image";
 import { Comment, UserData } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
 import { RiEyeCloseLine, RiShieldStarLine, RiForbid2Line } from 'react-icons/ri'; 
@@ -20,10 +21,10 @@ interface ReplyProps {
   parentLevel: number; // Still useful for the recursive renderReplies call, even if not used for styling here
   // Removed maxInternalIndentLevel prop
   onVote: (commentId: number, voteType: "up" | "down" | null) => void;
-  currentVote?: "up" | "down" | null;
+  // currentVote?: "up" | "down" | null; // Unused prop
   id?: string; // HTML ID for the element
   isActive?: boolean; // For keyboard navigation highlighting
-  isNavigating?: boolean;
+  // isNavigating?: boolean; // Unused prop
   userData: UserData | null;
   openImageModal: (imageUrl: string) => void;
   errorWhenSubmitting?: string | null;
@@ -54,10 +55,10 @@ export const Reply = ({
   parentLevel, // Keep parentLevel for recursive call logic
   // maxInternalIndentLevel removed
   onVote,
-  currentVote = null,
+  // currentVote = null, // Unused variable
   id,
   isActive = false,
-  isNavigating = false,
+  // isNavigating = false, // Unused variable
   userData,
   openImageModal,
   errorWhenSubmitting,
@@ -337,7 +338,7 @@ export const Reply = ({
         });
       }
     }
-  }, [reply])
+  }, [reply, comments])
 
   // Container for border line and hover
   const containerClassName = `border-l-2 ${dynamicBorderColor} relative group ${ // MODIFIED: Replaced border-border
@@ -400,11 +401,12 @@ export const Reply = ({
                 {/* Small avatar */}
                 <div className="w-4 h-4 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
                   {repliedContent?.user_pfp ? (
-                    <img
+                    <Image
                       src={repliedContent.user_pfp}
                       alt="User Profile"
+                      width={16}
+                      height={16}
                       className="w-full h-full rounded-full object-cover"
-                      onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
                     />
                   ) : (
                     <span className="text-primary font-semibold text-xs">?</span>
@@ -467,11 +469,12 @@ export const Reply = ({
                 {/* Avatar */}
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
                   {reply.commenter?.user_pfp ? (
-                    <img
+                    <Image
                       src={reply.commenter.user_pfp}
                       alt="User Profile"
+                      width={40}
+                      height={40}
                       className="w-full h-full rounded-full object-cover"
-                      onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
                     />
                   ) : (
                     <span className="text-primary font-semibold text-sm sm:text-base">??</span>
@@ -623,9 +626,11 @@ export const Reply = ({
                 </motion.div>
               )}
               {/* Image */}
-              <img
+              <Image
                     src={reply.attachment}
                     alt="Attachment"
+                    width={256}
+                    height={256}
                     className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
                       reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
                     } ${
@@ -722,7 +727,7 @@ export const Reply = ({
                         <span>Reply</span>
                       </button>
                     )}
-                <CommentActions commentId={reply.id} commentObj={reply} editingId={editingId} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} mods={mods} />
+                <CommentActions commentId={reply.id} commentObj={reply} setEditingId={setEditingId} userData={userData} setComments={setComments} comments={comments} setPinnedComment={setPinnedComment} isCommentSectionLocked={isCommentSectionLocked} mods={mods} />
                 </div>
               </div>
               {replyingTo === reply.id && (

@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import Image from 'next/image';
 import { Comment, UserData } from '../types';
 import { sanitizeComment } from "../hooks/useSanitizeComment";
 import BanUserModal from './BanUserModal';
@@ -18,7 +19,6 @@ import {
 interface CommentActionsProps {
     commentId: number;
     commentObj: Comment;
-    editingId: number | null;
     setEditingId: (value: number | null) => void;
     userData: UserData | null;
     setComments: (value: Comment[]) => void;
@@ -35,9 +35,8 @@ const DATE_MAPPINGS_UNIX_TIMESTAMP = {
     "28 days": 2_419_200
 }
 
-export const CommentActions = ({ commentId, commentObj, editingId, setEditingId, userData, setComments, comments, setPinnedComment, isCommentSectionLocked, mods }: CommentActionsProps) => {
-    if (commentObj.commenter === null) { return ( null ) };
-
+export const CommentActions = ({ commentId, commentObj, setEditingId, userData, setComments, comments, setPinnedComment, isCommentSectionLocked, mods }: CommentActionsProps) => {
+    // ALL HOOKS MUST BE DECLARED BEFORE ANY EARLY RETURNS
     const [activeDropdown, setActiveDropdown] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const buttonRef = useRef<HTMLButtonElement>(null);
@@ -340,6 +339,10 @@ export const CommentActions = ({ commentId, commentObj, editingId, setEditingId,
 
     const [showBanModal, setShowBanModal] = useState(false);
 
+    // Early return after all hooks are declared
+    if (commentObj.commenter === null) { 
+        return null; 
+    }
 
     const handleBanUser = async (banType: 'timeout' | 'permanent', duration?: string, reason?: string, deleteComments?: 'Don\'t delete comments' | '1 day' | '7 days' | '14 days') => {
         if (commentObj.is_deleted) {
@@ -644,9 +647,11 @@ const openReportModal = (commentToReport: Comment) => {
                         ✕
                     </button>
                     <div className="text-center">
-                        <img 
+                        <Image 
                             src={commentObj.commenter?.user_pfp || '/default-avatar.png'} 
                             alt="User Profile" 
+                            width={64}
+                            height={64}
                             className="w-16 h-16 rounded-full mx-auto"
                         />
                         <h3 className="mt-2 text-lg font-semibold text-text-primary">{commentObj.commenter?.user_display_name || 'Unknown User'}</h3>
@@ -726,9 +731,11 @@ const openReportModal = (commentToReport: Comment) => {
                         {/* User and Comment Preview - Common to all steps */}
                         <div className="mb-4 p-3 bg-background border border-border rounded-md shrink-0">
                             <div className="flex items-center mb-2">
-                                <img
+                                <Image
                                     src={reportModalState.targetComment.commenter.user_pfp || '/default-avatar.png'}
-                                    alt={`${reportModalState.targetComment.commenter.user_display_name || 'User'}'s profile picture`}
+                                    alt={`${reportModalState.targetComment.commenter.user_display_name || 'User'}&apos;s profile picture`}
+                                    width={32}
+                                    height={32}
                                     className="w-8 h-8 rounded-full mr-2 object-cover"
                                     onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
                                 />
@@ -744,9 +751,11 @@ const openReportModal = (commentToReport: Comment) => {
                                 />
                             )}
                             {reportModalState.targetComment.attachment && (
-                                <img
+                                <Image
                                     src={reportModalState.targetComment.attachment}
                                     alt="Comment attachment"
+                                    width={200}
+                                    height={128}
                                     className="max-w-full rounded-md max-h-32 object-contain mt-1"
                                 />
                             )}
@@ -777,9 +786,9 @@ const openReportModal = (commentToReport: Comment) => {
                                         }`}
                                         onClick={() => navigateReportStep('yaply_reason')}
                                         disabled={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply"))}
-                                        title={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply")) ? "You've already reported this to Yaply's team." : ""}
+                                        title={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply")) ? "You&apos;ve already reported this to Yaply&apos;s team." : ""}
                                     >
-                                        Report to Yaply's Team
+                                        Report to Yaply&apos;s Team
                                     </button>
                                     <div className="text-center mt-3">
                                         <a
@@ -788,7 +797,7 @@ const openReportModal = (commentToReport: Comment) => {
                                             rel="noopener noreferrer"
                                             className="text-sm text-primary hover:underline"
                                         >
-                                            What's the difference?
+                                            What&apos;s the difference?
                                         </a>
                                     </div>
                                 </div>

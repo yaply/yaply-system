@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line, RiErrorWarningLine } from 'react-icons/ri';
+import Image from 'next/image';
+import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
@@ -20,8 +21,8 @@ interface CommentInputProps {
     setSelectedGif: (value: string | null) => void;
     isGifPickerOpen: boolean;
     setIsGifPickerOpen: (value: boolean) => void;
-    gifResults: any[];
-    setGifResults: (value: any[]) => void;
+    gifResults: unknown[];
+    setGifResults: (value: unknown[]) => void;
     selectedImage: File | null;
     setSelectedImage: (value: File | null) => void;
     mentionableUsers: string[];
@@ -33,7 +34,7 @@ interface CommentInputProps {
     } | null;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage, mentionableUsers, setMentionableUsers, moderatorWarning  }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, selectedImage, setSelectedImage, mentionableUsers }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
@@ -150,13 +151,14 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         };
 
         document.addEventListener("mousedown", handleClickOutside);
-        textareaRef.current?.addEventListener("keydown", handleKeyDown);
+        const currentTextarea = textareaRef.current;
+        currentTextarea?.addEventListener("keydown", handleKeyDown);
 
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
-            textareaRef.current?.removeEventListener("keydown", handleKeyDown);
+            currentTextarea?.removeEventListener("keydown", handleKeyDown);
         };
-    }, [newComment, textareaRef]);
+    }, [newComment, textareaRef, mentionableUsers]);
 
     const handleMentionClick = (user: string) => {
         console.log("handleMentionClick triggered with user:", user);
@@ -165,7 +167,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             return;
         }
 
-        const [userDisplayName, userName, userPfp] = user.split(":::"); // Ignore displayName
+        const [, userName, userPfp] = user.split(":::"); // Ignore displayName
         console.log("Extracted userName:", userName);
         console.log("Extracted userPfp:", userPfp);
 
@@ -394,9 +396,11 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                 {/* Avatar */}
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
                     {userData?.userPfp ? (
-                        <img
+                        <Image
                             src={userData.userPfp}
                             alt="User Profile"
+                            width={40}
+                            height={40}
                             className="w-full h-full rounded-full object-cover"
                         />
                     ) : (
@@ -613,9 +617,11 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                                     className="px-3 py-2 cursor-pointer hover:bg-foreground-hover flex items-center gap-2"
                                                 >
                                                     {profilePic && (
-                                                        <img
+                                                        <Image
                                                             src={profilePic}
                                                             alt={"??"}
+                                                            width={24}
+                                                            height={24}
                                                             className="w-6 h-6 rounded-full text-text-secondary font-semibold text-sm sm:text-base"
                                                         />
                                                     )}
@@ -636,7 +642,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 {/* ... (Keep image/gif preview logic) ... */}
                                 {selectedImage && (
                                     <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
-                                        <img src={URL.createObjectURL(selectedImage)} alt="Preview" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <Image src={URL.createObjectURL(selectedImage)} alt="Preview" width={128} height={128} className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
                                         <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
                                             <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
@@ -649,7 +655,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 )}
                                 {selectedGif && (
                                     <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
-                                        <img src={selectedGif} alt="Selected GIF" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <Image src={selectedGif} alt="Selected GIF" width={128} height={128} className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
                                         <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
                                             <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
