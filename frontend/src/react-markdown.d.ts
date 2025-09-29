@@ -9,7 +9,7 @@ declare module 'react-markdown' {
       node: Element; // The HAST node for the <inline-spoiler> element
       children?: React.ReactNode; // The rendered children of the element
       // Allow any other HTML attributes that might be passed from the custom tag
-      [key: string]: any;
+      [key: string]: unknown;
     }>;
   }
 }

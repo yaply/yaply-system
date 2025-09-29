@@ -43,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${robotoSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}
+        className={`${geistSans.variable} ${robotoSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}
       >
         <ThemeProvider>
           {children}
