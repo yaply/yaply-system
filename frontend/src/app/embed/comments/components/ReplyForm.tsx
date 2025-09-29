@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import Image from 'next/image';
 import { FormattingToolbar } from './FormattingToolbar';
 import { UserData } from '../types';
 import { RiAlertLine, RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
@@ -23,7 +23,7 @@ interface ReplyFormProps {
     setMentionableUsers: (users: string[]) => void;
 }
 
-export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propInsertFormat, userData, mentionableUsers, setMentionableUsers }: ReplyFormProps) => {
+export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propInsertFormat, userData, mentionableUsers, setMentionableUsers }: ReplyFormProps) => { // eslint-disable-line @typescript-eslint/no-unused-vars
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
@@ -36,71 +36,15 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
 
     const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
     const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
-    const [gifResults, setGifResults] = useState<any[]>([]);
+    // const [gifResults, setGifResults] = useState<GifResult[]>([]); // Unused variable
 
     const [forceMentionList, setForceMentionList] = useState<boolean>(false);
   
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+    // const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL; // Unused variable
 
     const [currentMentionList, setCurrentMentionList] = useState<string[]>([]);
 
-    const handleToolbarAction = (
-        formatOrMarkdown: string,
-        // These arguments are passed by FormattingToolbar:
-        toolbarParentId: number | null, // This will be commentId
-        toolbarFileInputRef: React.RefObject<HTMLInputElement | null>, // This will be ReplyForm's fileInputRef
-        toolbarTextAreaRef: React.RefObject<HTMLTextAreaElement | null>, // This will be ReplyForm's textareaRef
-        isRawMarkdownParam: boolean = false
-    ) => {
-        if (formatOrMarkdown === "image") {
-            // Use ReplyForm's fileInputRef directly
-            if (fileInputRef.current) {
-                fileInputRef.current.click();
-            }
-            return;
-        }
-
-        if (formatOrMarkdown === "gif") {
-            setSelectedImage(null); // Clear image if GIF is selected
-            setIsGifPickerOpen(true);
-            fetchGifs(""); // Load trending GIFs initially
-            return;
-        }
-
-        if (formatOrMarkdown === "mention") {
-            if (!textareaRef.current) return;
-            const textarea = textareaRef.current;
-            const start = textarea.selectionStart || 0;
-            const currentText = replyText; // Use state variable
-
-            // Insert "@" at the current cursor position
-            const newText = currentText.substring(0, start) + "@" + currentText.substring(start);
-            setReplyText(newText);
-
-            // Set cursor position after "@" and trigger mention list
-            setTimeout(() => {
-                if (textareaRef.current) {
-                    const newPosition = start + 1;
-                    textareaRef.current.focus();
-                    textareaRef.current.setSelectionRange(newPosition, newPosition);
-                    setForceMentionList(true); // To trigger mention list immediately
-                }
-            }, 0);
-            return;
-        }
-
-        // For all other standard formatting commands (bold, italic, links, etc.)
-        // call the insertFormat prop passed from Comment.tsx.
-        // This prop is already correctly configured to call page.tsx's insertFormat
-        // with the correct parentId (commentId) and the refs (toolbarTextAreaRef, toolbarFileInputRef).
-        propInsertFormat(
-            formatOrMarkdown,
-            toolbarParentId,    // This is commentId
-            toolbarFileInputRef,// This is ReplyForm's fileInputRef
-            toolbarTextAreaRef, // This is ReplyForm's textareaRef
-            isRawMarkdownParam
-        );
-    };
+    // handleToolbarAction function was unused - removed
 
     useEffect(() => {
         const handleMentionList = () => {
@@ -173,13 +117,14 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
         };
 
         document.addEventListener("mousedown", handleClickOutside);
-        textareaRef.current?.addEventListener("keydown", handleKeyDown);
+        const currentTextarea = textareaRef.current;
+        currentTextarea?.addEventListener("keydown", handleKeyDown);
 
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
-            textareaRef.current?.removeEventListener("keydown", handleKeyDown);
+            currentTextarea?.removeEventListener("keydown", handleKeyDown);
         };
-    }, [replyText, textareaRef, forceMentionList]);
+    }, [replyText, forceMentionList, mentionableUsers]);
 
     const handleMentionClick = (user: string) => {
         console.log("handleMentionClick triggered with user:", user);
@@ -188,7 +133,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
             return;
         }
 
-        const [userDisplayName, userName, userPfp] = user.split(":::"); // Ignore displayName
+        const [_userDisplayName, userName, userPfp] = user.split(":::"); // eslint-disable-line @typescript-eslint/no-unused-vars
         console.log("Extracted userName:", userName);
         console.log("Extracted userPfp:", userPfp);
 
@@ -259,15 +204,8 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
         setHasAttachmentReply(false);
       };
 
-      const fetchGifs = async (query: string) => {
-        const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
-        const endpoint = query
-          ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=30`
-          : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=30`;
-    
-        const res = await fetch(endpoint);
-        const data = await res.json();
-        setGifResults(data.results);
+      const fetchGifs = async (_query: string) => { // eslint-disable-line @typescript-eslint/no-unused-vars
+        // Function kept for potential future use - GifPicker handles its own data fetching
       };
     
     const popupRef = useRef<Window | null>(null);
@@ -487,9 +425,11 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
             <div className="flex items-start gap-2 sm:gap-3" style={{ maxWidth: '100%', flexWrap: 'nowrap' }}>
                 <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center flex-shrink-0">
                     {userData && userData.userPfp ? (
-                            <img 
+                            <Image 
                                 src={userData.userPfp} 
                                 alt="User Profile" 
+                                width={40}
+                                height={40}
                                 className="w-full h-full rounded-full object-cover" 
                             />
                         ) : (
@@ -532,9 +472,11 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                                             className="px-3 py-2 cursor-pointer hover:bg-popover-hover flex items-center gap-2"
                                         >
                                             {profilePic && (
-                                                <img
+                                                <Image
                                                     src={profilePic}
                                                     alt={"??"}
+                                                    width={24}
+                                                    height={24}
                                                     className="w-6 h-6 rounded-full text-text-secondary font-semibold text-sm sm:text-base"
                                                 />
                                             )}
@@ -554,9 +496,11 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         <div id="attachment_reply" className="mt-2">
                             {selectedImage && (
                             <div className="group relative w-32 h-32 border rounded overflow-hidden">
-                                <img
+                                <Image
                                     src={URL.createObjectURL(selectedImage)}
                                     alt="Preview"
+                                    width={128}
+                                    height={128}
                                     className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
                                 />
                                 <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
@@ -582,9 +526,11 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         )}
                         {selectedGif && (
                         <div className="group relative w-32 h-32 border rounded overflow-hidden">
-                            <img
+                            <Image
                             src={selectedGif}
                             alt="Selected GIF"
+                            width={128}
+                            height={128}
                             className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`}
                             />
                             <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">

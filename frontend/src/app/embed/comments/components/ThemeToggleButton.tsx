@@ -17,7 +17,7 @@ export const ThemeToggleButton = ({ defaultTheme }: { defaultTheme: string }) =>
         if (defaultTheme === 'white') setTheme('light');
         else setTheme('dark');
       }
-  }, [defaultTheme])
+  }, [defaultTheme, setTheme])
 
   if (!theme) return null;
 

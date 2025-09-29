@@ -58,7 +58,7 @@ export const Comment = ({
   insertFormat,
   timestamp,
   onVote,
-  votes = {},
+  votes = {}, // eslint-disable-line @typescript-eslint/no-unused-vars
   isAuthor = false,
   index,
   totalComments,
