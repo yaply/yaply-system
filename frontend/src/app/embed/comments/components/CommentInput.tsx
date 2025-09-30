@@ -13,19 +13,7 @@ interface CommentInputProps {
         attachment?: File | null, // Add attachment file
         attachmentIsSpoiler?: boolean // Add spoiler status
     ) => void;
-    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObjec            {isGifPickerOpen && <GifPicker
-                setSelectedGif={setSelectedGif}
-                isGifPickerOpen={isGifPickerOpen}
-                setIsGifPickerOpen={setIsGifPickerOpen}
-                setSelectedImage={setSelectedImage}
-                setHasAttachmentMainComment={setHasAttachmentMainComment}
-                setIsSpoilerActive={setIsSpoilerActive}
-                fetchGifs={handleFetchGifs}
-                gifResults={gifResults}
-                onLoadMore={onLoadMoreGifs}
-                hasMoreGifs={hasMoreGifs}
-                isLoadingMoreGifs={isLoadingMoreGifs}
-            />}tElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>, isCompleteMarkdown?: boolean) => void;
+    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>, isCompleteMarkdown?: boolean) => void;
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
     hasAttachmentMainComment: boolean;
@@ -38,10 +26,7 @@ interface CommentInputProps {
     setSelectedImage: (value: File | null) => void;
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
-    handleFetchGifs: (query: string, isNewSearch?: boolean) => Promise<void>;
-    onLoadMoreGifs: () => Promise<void>;
-    hasMoreGifs: boolean;
-    isLoadingMoreGifs: boolean;
+    handleFetchGifs: (query: string) => Promise<void>;
     moderatorWarning?: {
         reason: string;
         moderator: string;
@@ -49,7 +34,7 @@ interface CommentInputProps {
     } | null;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, selectedImage, setSelectedImage, mentionableUsers, handleFetchGifs, onLoadMoreGifs, hasMoreGifs, isLoadingMoreGifs }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, selectedImage, setSelectedImage, mentionableUsers, handleFetchGifs }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');

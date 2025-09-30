@@ -40,9 +40,6 @@ export default function CommentsEmbed() {
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
   const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
   const [gifResults, setGifResults] = useState<GifResult[]>([]);
-  const [gifSearchQuery, setGifSearchQuery] = useState<string>("");
-  const [gifNextToken, setGifNextToken] = useState<string | null>(null);
-  const [isLoadingMoreGifs, setIsLoadingMoreGifs] = useState(false);
 
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -57,7 +54,7 @@ export default function CommentsEmbed() {
   const comment_section_id = searchParams.get("comment_section_id") || "";
   const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : "";
 
-  const handleFetchGifs = useCallback(async (query: string, isNewSearch: boolean = true) => {
+  const handleFetchGifs = useCallback(async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
     
     if (!apiKey) {
@@ -65,55 +62,27 @@ export default function CommentsEmbed() {
       setGifResults([]);
       return;
     }
-
-    // If it's a new search, reset everything
-    if (isNewSearch) {
-      setGifResults([]);
-      setGifNextToken(null);
-      setGifSearchQuery(query);
-    }
-
-    // Use the next token for pagination if available
-    const nextParam = !isNewSearch && gifNextToken ? `&pos=${gifNextToken}` : '';
     
     const endpoint = query
-      ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=20${nextParam}`
-      : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=20${nextParam}`;
+      ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=20`
+      : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=20`;
   
     try {
       const res = await fetch(endpoint);
       
       if (!res.ok) {
         console.error("Tenor API response not ok:", res.status, res.statusText);
-        if (isNewSearch) setGifResults([]);
+        setGifResults([]);
         return;
       }
       
       const data = await res.json();
-      
-      if (isNewSearch) {
-        setGifResults(data.results || []);
-      } else {
-        // Append new results for infinite scroll
-        setGifResults(prev => [...prev, ...(data.results || [])]);
-      }
-      
-      // Update next token for pagination
-      setGifNextToken(data.next || null);
-      
+      setGifResults(data.results || []);
     } catch (error) {
       console.error("Error fetching GIFs:", error);
-      if (isNewSearch) setGifResults([]);
+      setGifResults([]);
     }
-  }, [gifNextToken]);
-
-  const handleLoadMoreGifs = useCallback(async () => {
-    if (isLoadingMoreGifs || !gifNextToken) return;
-    
-    setIsLoadingMoreGifs(true);
-    await handleFetchGifs(gifSearchQuery, false);
-    setIsLoadingMoreGifs(false);
-  }, [gifSearchQuery, gifNextToken, isLoadingMoreGifs, handleFetchGifs]);
+  }, []);
 
 
   const refreshAccessToken = useCallback(async () => {

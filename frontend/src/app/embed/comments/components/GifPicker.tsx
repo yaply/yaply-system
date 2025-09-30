@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Masonry from "react-masonry-css";
 import clsx from "clsx";
 import Image from "next/image";
@@ -39,11 +39,8 @@ interface GifPickerProps {
   setHasAttachmentReply?: (value: boolean) => void;
   setIsSpoilerActive: (value: boolean) => void;
   setSelectedImage: (value: File | null) => void;
-  fetchGifs: (query: string, isNewSearch?: boolean) => Promise<void>;
+  fetchGifs: (query: string) => Promise<void>;
   gifResults: GifResult[];
-  onLoadMore: () => Promise<void>;
-  hasMoreGifs: boolean;
-  isLoadingMoreGifs: boolean;
 }
 
 const GifPicker: React.FC<GifPickerProps> = ({
@@ -56,32 +53,17 @@ const GifPicker: React.FC<GifPickerProps> = ({
   setSelectedImage,
   fetchGifs,
   gifResults,
-  onLoadMore,
-  hasMoreGifs,
-  isLoadingMoreGifs,
 }) => {
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({}); // Use object for loading state by ID
   const [isFetching, setIsFetching] = useState(false); // Overall fetching state
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebounce(searchQuery, 500);
   const popupRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  // Handle infinite scroll
-  const handleScroll = useCallback(() => {
-    if (!scrollContainerRef.current || isLoadingMoreGifs || !hasMoreGifs) return;
-    
-    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
-    // Load more when user scrolls to within 100px of the bottom
-    if (scrollHeight - scrollTop - clientHeight < 100) {
-      onLoadMore();
-    }
-  }, [isLoadingMoreGifs, hasMoreGifs, onLoadMore]);
 
   useEffect(() => {
     const performFetch = async () => {
         setIsFetching(true);
-        await fetchGifs(debouncedQuery, true); // true for new search
+        await fetchGifs(debouncedQuery);
         setIsFetching(false);
     };
     if (isGifPickerOpen) {
@@ -130,15 +112,6 @@ const GifPicker: React.FC<GifPickerProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isGifPickerOpen, setIsGifPickerOpen]);
 
-  // Scroll event listener for infinite scroll
-  useEffect(() => {
-    const scrollContainer = scrollContainerRef.current;
-    if (scrollContainer && isGifPickerOpen) {
-      scrollContainer.addEventListener('scroll', handleScroll);
-      return () => scrollContainer.removeEventListener('scroll', handleScroll);
-    }
-  }, [handleScroll, isGifPickerOpen]);
-
   // Breakpoints for Masonry
   const breakpointColumnsObj = {
     default: 3, // 3 columns by default
@@ -153,7 +126,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 bg-overlay flex items-center justify-center p-4 backdrop-blur-sm" 
+          className="fixed inset-0 z-[9999] bg-overlay flex items-center justify-center p-4 backdrop-blur-sm" 
         >
           <motion.div
             ref={popupRef}
@@ -203,10 +176,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
 
             {/* GIF Results Area */}
             {/* Use scrollbar variables */}
-            <div 
-              ref={scrollContainerRef}
-              className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-scrollbar-thumb hover:scrollbar-thumb-scrollbar-thumb-hover scrollbar-track-scrollbar-track pr-1.5 -mr-1.5"
-            >
+            <div className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-scrollbar-thumb hover:scrollbar-thumb-scrollbar-thumb-hover scrollbar-track-scrollbar-track pr-1.5 -mr-1.5"> {/* Negative margin to hide default scrollbar if thin doesn't hide it fully */}
               <Masonry
                 breakpointCols={breakpointColumnsObj}
                 className="flex -ml-2" // Adjusted margin for item spacing
@@ -221,37 +191,40 @@ const GifPicker: React.FC<GifPickerProps> = ({
                        onKeyDown={(e) => e.key === 'Enter' && selectGif(gif.media_formats.tinygif.url)} 
                   >
                     {/* Aspect ratio container for consistent loading height */}
-                    <div style={{ 
-                      paddingBottom: gif.media_formats.tinygif.dims 
-                        ? `${(gif.media_formats.tinygif.dims[1] / gif.media_formats.tinygif.dims[0]) * 100}%` 
-                        : '100%' // Fallback to square aspect ratio
-                    }} />
-
-                    {/* Loading Skeleton Overlay */}
-                    {loadingStates[gif.id] && (
-                      // Use popover-hover for skeleton bg, popover-foreground for icon
-                      <div className="absolute inset-0 bg-popover-hover animate-pulse flex items-center justify-center rounded-md">
-                         <RiLoader4Line className="animate-spin text-popover-foreground/40" size={24} />
-                      </div>
-                    )}
-
-                    {/* Actual GIF Image */}
-                    <Image
-                      src={gif.media_formats.tinygif.url}
-                      alt={gif.content_description || "gif"}
-                      fill
-                      unoptimized
-                      sizes="(max-width: 768px) 50vw, 33vw"
-                      className={clsx(
-                        "object-cover transition-opacity duration-300 rounded-md", // Added rounded-md here too
-                        loadingStates[gif.id] ? "opacity-0" : "opacity-100" 
+                    <div 
+                      className="relative w-full"
+                      style={{ 
+                        paddingBottom: gif.media_formats.tinygif.dims 
+                          ? `${(gif.media_formats.tinygif.dims[1] / gif.media_formats.tinygif.dims[0]) * 100}%` 
+                          : '100%' // Fallback to square aspect ratio
+                      }}
+                    >
+                      {/* Loading Skeleton Overlay */}
+                      {loadingStates[gif.id] && (
+                        // Use popover-hover for skeleton bg, popover-foreground for icon
+                        <div className="absolute inset-0 bg-popover-hover animate-pulse flex items-center justify-center rounded-md z-10">
+                           <RiLoader4Line className="animate-spin text-popover-foreground/40" size={24} />
+                        </div>
                       )}
-                      onLoad={() => handleImageLoad(gif.id)}
-                      onError={() => handleImageError(gif.id, gif.media_formats.tinygif.url)}
-                    />
 
-                    {/* Subtle Hover Overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 pointer-events-none rounded-md" />
+                      {/* Actual GIF Image */}
+                      <Image
+                        src={gif.media_formats.tinygif.url}
+                        alt={gif.content_description || "gif"}
+                        fill
+                        unoptimized
+                        sizes="(max-width: 768px) 50vw, 33vw"
+                        className={clsx(
+                          "object-cover transition-opacity duration-300 rounded-md", // Added rounded-md here too
+                          loadingStates[gif.id] ? "opacity-0" : "opacity-100" 
+                        )}
+                        onLoad={() => handleImageLoad(gif.id)}
+                        onError={() => handleImageError(gif.id, gif.media_formats.tinygif.url)}
+                      />
+
+                      {/* Subtle Hover Overlay */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/20 to-transparent opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-200 pointer-events-none rounded-md" />
+                    </div>
                   </div>
                 ))}
               </Masonry>
@@ -269,21 +242,6 @@ const GifPicker: React.FC<GifPickerProps> = ({
                     {/* Use popover-foreground for loader */}
                     <RiLoader4Line className="animate-spin text-popover-foreground/80" size={32} />
                  </div>
-              )}
-              
-              {/* Load More Indicator */}
-              {isLoadingMoreGifs && (
-                <div className="flex justify-center items-center py-4">
-                  <RiLoader4Line className="animate-spin text-popover-foreground/80" size={24} />
-                  <span className="ml-2 text-popover-foreground/80 text-sm">Loading more GIFs...</span>
-                </div>
-              )}
-              
-              {/* End of results indicator */}
-              {!hasMoreGifs && gifResults.length > 0 && !isFetching && (
-                <div className="text-center py-4">
-                  <p className="text-popover-foreground/60 text-sm">That's all the GIFs we have!</p>
-                </div>
               )}
             </div>
           </motion.div>

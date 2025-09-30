@@ -271,6 +271,11 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
             return; // Do not allow unbanning if the comment is deleted
         }
 
+        if (!commentObj.comment_section_id) {
+            console.error("Comment section ID is undefined");
+            return;
+        }
+
         const payload = {
             website_id: commentObj.comment_section_id.split("$$$<<<>>>...")[0],
             user_id: userData?.userId,
