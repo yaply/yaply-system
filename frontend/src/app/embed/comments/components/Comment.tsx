@@ -968,7 +968,6 @@ const CommentComponent = ({
               Back to all comments
             </button>
             <div className="ml-auto flex items-center gap-2">
-              <div className="h-2 w-2 bg-green-500 rounded-full"></div>
               <span className="text-secondary text-sm font-medium">
                 Thread view
               </span>

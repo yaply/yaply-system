@@ -40,6 +40,9 @@ export default function CommentsEmbed() {
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
   const [isGifPickerOpen, setIsGifPickerOpen] = useState(false);
   const [gifResults, setGifResults] = useState<GifResult[]>([]);
+  const [gifSearchQuery, setGifSearchQuery] = useState<string>("");
+  const [gifNextToken, setGifNextToken] = useState<string | null>(null);
+  const [isLoadingMoreGifs, setIsLoadingMoreGifs] = useState(false);
 
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -54,21 +57,63 @@ export default function CommentsEmbed() {
   const comment_section_id = searchParams.get("comment_section_id") || "";
   const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : "";
 
-  const handleFetchGifs = async (query: string) => {
+  const handleFetchGifs = useCallback(async (query: string, isNewSearch: boolean = true) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
+    
+    if (!apiKey) {
+      console.error("Tenor API key is missing");
+      setGifResults([]);
+      return;
+    }
+
+    // If it's a new search, reset everything
+    if (isNewSearch) {
+      setGifResults([]);
+      setGifNextToken(null);
+      setGifSearchQuery(query);
+    }
+
+    // Use the next token for pagination if available
+    const nextParam = !isNewSearch && gifNextToken ? `&pos=${gifNextToken}` : '';
+    
     const endpoint = query
-      ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=12`
-      : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=12`;
+      ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=20${nextParam}`
+      : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=20${nextParam}`;
   
     try {
       const res = await fetch(endpoint);
+      
+      if (!res.ok) {
+        console.error("Tenor API response not ok:", res.status, res.statusText);
+        if (isNewSearch) setGifResults([]);
+        return;
+      }
+      
       const data = await res.json();
-      setGifResults(data.results || []);
+      
+      if (isNewSearch) {
+        setGifResults(data.results || []);
+      } else {
+        // Append new results for infinite scroll
+        setGifResults(prev => [...prev, ...(data.results || [])]);
+      }
+      
+      // Update next token for pagination
+      setGifNextToken(data.next || null);
+      
     } catch (error) {
       console.error("Error fetching GIFs:", error);
-      setGifResults([]);
+      if (isNewSearch) setGifResults([]);
     }
-  };
+  }, [gifNextToken]);
+
+  const handleLoadMoreGifs = useCallback(async () => {
+    if (isLoadingMoreGifs || !gifNextToken) return;
+    
+    setIsLoadingMoreGifs(true);
+    await handleFetchGifs(gifSearchQuery, false);
+    setIsLoadingMoreGifs(false);
+  }, [gifSearchQuery, gifNextToken, isLoadingMoreGifs, handleFetchGifs]);
 
 
   const refreshAccessToken = useCallback(async () => {
@@ -295,7 +340,7 @@ useEffect(() => {
               const ipData = await ipRes.json();
               userIp = ipData.ip;
             }
-          } catch (_) {
+          } catch {
             // If failed, leave userIp as empty string
           }
 
@@ -350,10 +395,10 @@ useEffect(() => {
     } else {
       setIsLoading(false);
     }
-  }, [backendUrl, decoded_comment_section_id, highlightedComment, sort]); // Removed buildCommentTree dependency
+  }, [backendUrl, decoded_comment_section_id, highlightedComment, sort, buildCommentTree]); // Added buildCommentTree back
 
   useEffect(() => {
-    const handleClickOutside = (_: MouseEvent) => {
+    const handleClickOutside = () => {
       // Comment dropdown is now managed by child components
       // No need to manage activeDropdown state at this level
     };
@@ -389,7 +434,7 @@ useEffect(() => {
 
     setComments(sortedComments); // Update the comments state with the sorted comments
     setIsSorted(true); // Mark as sorted once done
-  }, [sortBy, isSorted, sortingFunctions, preventSortOnNextUpdate]); // Removed comments.length dependency to prevent re-sorting on new comment addition
+  }, [sortBy, isSorted, sortingFunctions, preventSortOnNextUpdate, comments]); // Added comments back but kept preventSortOnNextUpdate logic
 
   // Define fetchMoreComments early to avoid reference issues
   const fetchMoreComments = useCallback(async () => {
@@ -448,7 +493,7 @@ useEffect(() => {
     } finally {
       setIsLoading(false);
     }
-  }, [backendUrl, decoded_comment_section_id, highlightedComment, offset, sort]); // Removed buildCommentTree and comments dependencies
+  }, [backendUrl, decoded_comment_section_id, highlightedComment, offset, sort, buildCommentTree]); // Added buildCommentTree back
 
   // Function to handle sorting action
   const handleSortChange = useCallback((newSort: string) => {
@@ -1085,7 +1130,6 @@ useEffect(() => {
           isGifPickerOpen={isGifPickerOpen}
           setIsGifPickerOpen={setIsGifPickerOpen}
           gifResults={gifResults}
-          setGifResults={setGifResults}
           selectedImage={selectedImage}
           setSelectedImage={setSelectedImage}
           mentionableUsers={mentionableUsers}

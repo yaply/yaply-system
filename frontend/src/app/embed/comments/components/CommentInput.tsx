@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useMemo, Dispatch, SetStateAction } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -13,7 +13,19 @@ interface CommentInputProps {
         attachment?: File | null, // Add attachment file
         attachmentIsSpoiler?: boolean // Add spoiler status
     ) => void;
-    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>, isCompleteMarkdown?: boolean) => void;
+    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObjec            {isGifPickerOpen && <GifPicker
+                setSelectedGif={setSelectedGif}
+                isGifPickerOpen={isGifPickerOpen}
+                setIsGifPickerOpen={setIsGifPickerOpen}
+                setSelectedImage={setSelectedImage}
+                setHasAttachmentMainComment={setHasAttachmentMainComment}
+                setIsSpoilerActive={setIsSpoilerActive}
+                fetchGifs={handleFetchGifs}
+                gifResults={gifResults}
+                onLoadMore={onLoadMoreGifs}
+                hasMoreGifs={hasMoreGifs}
+                isLoadingMoreGifs={isLoadingMoreGifs}
+            />}tElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>, isCompleteMarkdown?: boolean) => void;
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
     hasAttachmentMainComment: boolean;
@@ -22,12 +34,14 @@ interface CommentInputProps {
     isGifPickerOpen: boolean;
     setIsGifPickerOpen: (value: boolean) => void;
     gifResults: GifResult[];
-    setGifResults: Dispatch<SetStateAction<GifResult[]>>;
     selectedImage: File | null;
     setSelectedImage: (value: File | null) => void;
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
-    handleFetchGifs: (query: string) => void;
+    handleFetchGifs: (query: string, isNewSearch?: boolean) => Promise<void>;
+    onLoadMoreGifs: () => Promise<void>;
+    hasMoreGifs: boolean;
+    isLoadingMoreGifs: boolean;
     moderatorWarning?: {
         reason: string;
         moderator: string;
@@ -35,7 +49,7 @@ interface CommentInputProps {
     } | null;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage, mentionableUsers, handleFetchGifs }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, selectedImage, setSelectedImage, mentionableUsers, handleFetchGifs, onLoadMoreGifs, hasMoreGifs, isLoadingMoreGifs }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
@@ -630,7 +644,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 maxLength={1000}
                             />
                             {currentMentionList.length > 0 && (
-                                    <div className="absolute bg-foreground border border-border rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                                    <div className="absolute bg-foreground border border-border rounded shadow-md bottom-full mb-1 z-[9999] overflow-y-auto" style={{ maxHeight: '116px', minWidth: '200px' }}>
                                         {currentMentionList.map((user, index) => {
                                             const [displayName, userName, profilePic] = user.split(":::");
                                             return (

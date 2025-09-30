@@ -23,7 +23,7 @@ interface ReplyFormProps {
     setMentionableUsers: (users: string[]) => void;
     // GIF-related props
     gifResults: GifResult[];
-    handleFetchGifs: (query: string) => void;
+    handleFetchGifs: (query: string) => Promise<void>;
 }
 
 export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propInsertFormat, userData, mentionableUsers, setMentionableUsers, gifResults, handleFetchGifs }: ReplyFormProps) => { // eslint-disable-line @typescript-eslint/no-unused-vars
@@ -440,7 +440,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         )}
                 </div>
                 <div className="flex-1" style={{ minWidth: 0, maxWidth: '100%' }}>
-                    <div className="relative w-full pr-0.5" style={{ maxWidth: '100%' }}>
+                    <div className="relative w-full pr-0.5" style={{ maxWidth: '100%', zIndex: 9999, paddingTop: currentMentionList.length > 0 ? '130px' : '0px' }}>
                         <textarea
                             id={`replyTextarea-${commentId}`}
                             ref={textareaRef}
@@ -465,7 +465,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                             maxLength={1000}
                         />
                         {currentMentionList.length > 0 && (
-                            <div className="absolute bg-popover border border-popover-border rounded shadow-md mt-1 z-10 max-h-40 overflow-y-auto">
+                            <div className="absolute bg-popover border border-popover-border rounded shadow-md z-[9999] overflow-y-auto" style={{ maxHeight: '116px', minWidth: '200px', top: '8px', left: '0' }}>
                                 {currentMentionList.map((user, index) => {
                                     const [displayName, userName, profilePic] = user.split(":::");
                                     return (

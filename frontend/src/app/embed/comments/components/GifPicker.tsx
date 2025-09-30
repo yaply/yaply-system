@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import Masonry from "react-masonry-css";
 import clsx from "clsx";
 import Image from "next/image";
@@ -39,8 +39,11 @@ interface GifPickerProps {
   setHasAttachmentReply?: (value: boolean) => void;
   setIsSpoilerActive: (value: boolean) => void;
   setSelectedImage: (value: File | null) => void;
-  fetchGifs: (query: string) => void;
+  fetchGifs: (query: string, isNewSearch?: boolean) => Promise<void>;
   gifResults: GifResult[];
+  onLoadMore: () => Promise<void>;
+  hasMoreGifs: boolean;
+  isLoadingMoreGifs: boolean;
 }
 
 const GifPicker: React.FC<GifPickerProps> = ({
@@ -53,23 +56,47 @@ const GifPicker: React.FC<GifPickerProps> = ({
   setSelectedImage,
   fetchGifs,
   gifResults,
+  onLoadMore,
+  hasMoreGifs,
+  isLoadingMoreGifs,
 }) => {
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({}); // Use object for loading state by ID
   const [isFetching, setIsFetching] = useState(false); // Overall fetching state
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebounce(searchQuery, 500);
   const popupRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Handle infinite scroll
+  const handleScroll = useCallback(() => {
+    if (!scrollContainerRef.current || isLoadingMoreGifs || !hasMoreGifs) return;
+    
+    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+    // Load more when user scrolls to within 100px of the bottom
+    if (scrollHeight - scrollTop - clientHeight < 100) {
+      onLoadMore();
+    }
+  }, [isLoadingMoreGifs, hasMoreGifs, onLoadMore]);
 
   useEffect(() => {
     const performFetch = async () => {
         setIsFetching(true);
-        await fetchGifs(debouncedQuery);
+        await fetchGifs(debouncedQuery, true); // true for new search
         setIsFetching(false);
     };
     if (isGifPickerOpen) {
         performFetch();
     }
   }, [debouncedQuery, fetchGifs, isGifPickerOpen]);
+
+  // Initialize loading states when gifResults change
+  useEffect(() => {
+    const newLoadingStates: Record<string, boolean> = {};
+    gifResults.forEach(gif => {
+      newLoadingStates[gif.id] = true; // Start with loading state
+    });
+    setLoadingStates(newLoadingStates);
+  }, [gifResults]);
 
   const handleImageLoad = (gifId: string) => {
     setLoadingStates((prev) => ({ ...prev, [gifId]: false }));
@@ -78,7 +105,7 @@ const GifPicker: React.FC<GifPickerProps> = ({
   const handleImageError = (gifId: string, gifUrl: string) => {
     console.warn(`Failed to load GIF: ${gifUrl}`);
     setLoadingStates((prev) => ({ ...prev, [gifId]: false })); // Stop loading state on error
-    // Optionally remove the broken GIF from results or show placeholder
+    // Still show the GIF even if it failed to load initially - sometimes they load on retry
   };
 
   const selectGif = (gifUrl: string) => {
@@ -103,12 +130,14 @@ const GifPicker: React.FC<GifPickerProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isGifPickerOpen, setIsGifPickerOpen]);
 
-  // Fetch initial/debounced GIFs
+  // Scroll event listener for infinite scroll
   useEffect(() => {
-    if (isGifPickerOpen) {
-      fetchGifs(debouncedQuery || ""); // Fetch featured if query is empty
+    const scrollContainer = scrollContainerRef.current;
+    if (scrollContainer && isGifPickerOpen) {
+      scrollContainer.addEventListener('scroll', handleScroll);
+      return () => scrollContainer.removeEventListener('scroll', handleScroll);
     }
-  }, [debouncedQuery, isGifPickerOpen]);
+  }, [handleScroll, isGifPickerOpen]);
 
   // Breakpoints for Masonry
   const breakpointColumnsObj = {
@@ -174,7 +203,10 @@ const GifPicker: React.FC<GifPickerProps> = ({
 
             {/* GIF Results Area */}
             {/* Use scrollbar variables */}
-            <div className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-scrollbar-thumb hover:scrollbar-thumb-scrollbar-thumb-hover scrollbar-track-scrollbar-track pr-1.5 -mr-1.5"> {/* Negative margin to hide default scrollbar if thin doesn't hide it fully */}
+            <div 
+              ref={scrollContainerRef}
+              className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-scrollbar-thumb hover:scrollbar-thumb-scrollbar-thumb-hover scrollbar-track-scrollbar-track pr-1.5 -mr-1.5"
+            >
               <Masonry
                 breakpointCols={breakpointColumnsObj}
                 className="flex -ml-2" // Adjusted margin for item spacing
@@ -237,6 +269,21 @@ const GifPicker: React.FC<GifPickerProps> = ({
                     {/* Use popover-foreground for loader */}
                     <RiLoader4Line className="animate-spin text-popover-foreground/80" size={32} />
                  </div>
+              )}
+              
+              {/* Load More Indicator */}
+              {isLoadingMoreGifs && (
+                <div className="flex justify-center items-center py-4">
+                  <RiLoader4Line className="animate-spin text-popover-foreground/80" size={24} />
+                  <span className="ml-2 text-popover-foreground/80 text-sm">Loading more GIFs...</span>
+                </div>
+              )}
+              
+              {/* End of results indicator */}
+              {!hasMoreGifs && gifResults.length > 0 && !isFetching && (
+                <div className="text-center py-4">
+                  <p className="text-popover-foreground/60 text-sm">That's all the GIFs we have!</p>
+                </div>
               )}
             </div>
           </motion.div>

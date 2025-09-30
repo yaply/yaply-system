@@ -32,7 +32,7 @@ interface CommentListProps {
     isCommentSectionLocked: boolean;
     // GIF-related props
     gifResults: GifResult[];
-    handleFetchGifs: (query: string) => void;
+    handleFetchGifs: (query: string) => Promise<void>;
 }
 
 function CommentList({ 
