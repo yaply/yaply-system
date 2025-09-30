@@ -39,6 +39,8 @@ interface GifPickerProps {
   setHasAttachmentReply?: (value: boolean) => void;
   setIsSpoilerActive: (value: boolean) => void;
   setSelectedImage: (value: File | null) => void;
+  fetchGifs: (query: string) => void;
+  gifResults: GifResult[];
 }
 
 const GifPicker: React.FC<GifPickerProps> = ({
@@ -49,44 +51,25 @@ const GifPicker: React.FC<GifPickerProps> = ({
   setHasAttachmentReply,
   setIsSpoilerActive,
   setSelectedImage,
+  fetchGifs,
+  gifResults,
 }) => {
-  const [gifResults, setGifResults] = useState<GifResult[]>([]);
   const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({}); // Use object for loading state by ID
   const [isFetching, setIsFetching] = useState(false); // Overall fetching state
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebounce(searchQuery, 500);
   const popupRef = useRef<HTMLDivElement>(null);
 
-  const fetchGifs = async (query: string) => {
-    setIsFetching(true);
-    setLoadingStates({}); // Reset individual loading states
-    // Don't clear results immediately for a smoother search experience
-    // setGifResults([]);
-    const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
-    const endpoint = query
-      ? `https://tenor.googleapis.com/v2/search?q=${encodeURIComponent(query)}&key=${apiKey}&limit=30&media_filter=tinygif` // Use tinygif
-      : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=30&media_filter=tinygif`; // Use tinygif
-
-    try {
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error('Failed to fetch GIFs');
-        const data = await res.json();
-        const results = data.results || [];
-        setGifResults(results);
-        // Initialize loading states for new results
-        const initialLoadingStates: Record<string, boolean> = {};
-        results.forEach((gif: GifResult) => {
-            initialLoadingStates[gif.id] = true;
-        });
-        setLoadingStates(initialLoadingStates);
-    } catch (error) {
-        console.error("Error fetching GIFs:", error);
-        setGifResults([]); // Clear results on error
-        setLoadingStates({});
-    } finally {
+  useEffect(() => {
+    const performFetch = async () => {
+        setIsFetching(true);
+        await fetchGifs(debouncedQuery);
         setIsFetching(false);
+    };
+    if (isGifPickerOpen) {
+        performFetch();
     }
-  };
+  }, [debouncedQuery, fetchGifs, isGifPickerOpen]);
 
   const handleImageLoad = (gifId: string) => {
     setLoadingStates((prev) => ({ ...prev, [gifId]: false }));

@@ -32,7 +32,7 @@ export const LinkWarningModal: React.FC<LinkWarningModalProps> = ({ isOpen, onCl
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60] p-4" // Higher z-index
+          className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4" // Highest z-index to ensure it's above everything
           onClick={onClose}
         >
           <motion.div

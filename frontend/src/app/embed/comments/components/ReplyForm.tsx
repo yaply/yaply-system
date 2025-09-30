@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { FormattingToolbar } from './FormattingToolbar';
-import { UserData } from '../types';
+import { UserData, GifResult } from '../types';
 import { RiAlertLine, RiEyeLine, RiEyeOffLine, RiDeleteBinLine } from 'react-icons/ri';
 import GifPicker from './GifPicker';
 
@@ -21,9 +21,12 @@ interface ReplyFormProps {
     userData: UserData | null;
     mentionableUsers: string[];
     setMentionableUsers: (users: string[]) => void;
+    // GIF-related props
+    gifResults: GifResult[];
+    handleFetchGifs: (query: string) => void;
 }
 
-export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propInsertFormat, userData, mentionableUsers, setMentionableUsers }: ReplyFormProps) => { // eslint-disable-line @typescript-eslint/no-unused-vars
+export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propInsertFormat, userData, mentionableUsers, setMentionableUsers, gifResults, handleFetchGifs }: ReplyFormProps) => { // eslint-disable-line @typescript-eslint/no-unused-vars
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [replyText, setReplyText] = useState('');
     const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
@@ -570,6 +573,8 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         isVisible={isReplyTextareaFocused} 
                         insertFormat={handleFormat}
                         parentId={commentId}
+                        fileInputRef={fileInputRef}
+                        textAreaRef={textareaRef}
                     />
 
 {!userData ? (
@@ -627,6 +632,8 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
   setSelectedImage={setSelectedImage}
   setHasAttachmentReply={setHasAttachmentReply}
   setIsSpoilerActive={setIsSpoilerActive}
+  fetchGifs={handleFetchGifs}
+  gifResults={gifResults}
 />}
         </div>
     );

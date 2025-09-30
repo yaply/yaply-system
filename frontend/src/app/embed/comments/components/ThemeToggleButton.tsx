@@ -1,8 +1,7 @@
 'use client';
 
-import { useTheme } from '@/app/embed/comments/context/ThemeContext'; 
-import { useEffect } from 'react';
-import { RiMoonFill, RiSunFill } from 'react-icons/ri'; 
+import { useTheme } from '@/app/embed/comments/context/ThemeContext';
+import { RiMoonFill, RiSunFill } from 'react-icons/ri';
 
 export const ThemeToggleButton = () => {
   const { theme, setTheme } = useTheme();

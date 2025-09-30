@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react"; 
 import Image from "next/image";
-import { Comment, UserData } from "../types"; // Ensure path is correct
+import { Comment, UserData, GifResult } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
 import { motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
@@ -41,6 +41,8 @@ interface ReplyProps {
   mentionableUsers: string[];
   setMentionableUsers: (users: string[]) => void;
   isCommentSectionLocked: boolean;
+  gifResults: GifResult[];
+  handleFetchGifs: (query: string) => Promise<void>;
 }
 
 export const Reply = ({
@@ -75,6 +77,8 @@ export const Reply = ({
   mentionableUsers,
   setMentionableUsers,
   isCommentSectionLocked,
+  gifResults,
+  handleFetchGifs,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -334,7 +338,7 @@ export const Reply = ({
           user_display_name: parentComment.commenter?.user_display_name || "Anonymous",
           user_name: parentComment.commenter?.user_name || "",
           has_attachment: !!parentComment.attachment,
-          is_deleted: parentComment.is_deleted
+          is_deleted: parentComment.is_deleted || false
         });
       }
     }
@@ -740,6 +744,8 @@ export const Reply = ({
                     userData={userData}
                     mentionableUsers={mentionableUsers}
                     setMentionableUsers={setMentionableUsers}
+                    gifResults={gifResults}
+                    handleFetchGifs={handleFetchGifs}
                   />
                 </div>
               )}

@@ -58,9 +58,12 @@ export const FormattingToolbar = ({
         setIsClient(true);
     }, []);
 
+    // This function handles link insertion from the modal
+    // It creates a complete markdown link and passes it to insertFormat
+    // with isCompleteMarkdown=true to indicate it should be inserted as-is
     const handleInsertLinkFromModal = (url: string, text: string) => {
         const markdown = `[${text}](${url})`;
-        insertFormat(markdown, parentId, fileInputRef, textAreaRef, true);
+        insertFormat(markdown, parentId, fileInputRef, textAreaRef, true); // true = isCompleteMarkdown
         setIsLinkModalOpen(false);
     };
 

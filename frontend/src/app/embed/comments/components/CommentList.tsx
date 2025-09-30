@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'; 
 import { AnimatePresence, motion } from 'framer-motion';
-import type { Comment as CommentType, UserData } from '../types';
+import type { Comment as CommentType, UserData, GifResult } from '../types';
 import { Comment as CommentComponent } from '../components/Comment';
 import { CommentFooter } from './CommentFooter';
 import { ImageModal } from './ImageModal';
@@ -30,6 +30,9 @@ interface CommentListProps {
     setMentionableUsers: (value: string[]) => void;
     setCommentsFromThread: (value: CommentType[]) => void;
     isCommentSectionLocked: boolean;
+    // GIF-related props
+    gifResults: GifResult[];
+    handleFetchGifs: (query: string) => void;
 }
 
 function CommentList({ 
@@ -56,7 +59,9 @@ function CommentList({
     mentionableUsers,
     setMentionableUsers,
     setCommentsFromThread,
-    isCommentSectionLocked
+    isCommentSectionLocked,
+    gifResults,
+    handleFetchGifs
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
@@ -152,7 +157,7 @@ function CommentList({
         }, 60000);
 
         return () => clearInterval(interval);
-    }, [comments.length, updateTimestamps]); // Only depend on comments.length, not entire comments array
+    }, [comments, updateTimestamps]);
 
     const itemVariants = useMemo(() => ({
         hidden: { opacity: 0, y: -20 },
@@ -235,6 +240,8 @@ function CommentList({
                                     setMentionableUsers={setMentionableUsers}
                                     setCommentsFromThread={setCommentsFromThread}
                                     isCommentSectionLocked={isCommentSectionLocked}
+                                    gifResults={gifResults}
+                                    handleFetchGifs={handleFetchGifs}
                                 />
                             </motion.div>
                         ))

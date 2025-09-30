@@ -25,7 +25,7 @@ interface ReactMarkdownComponentProps {
 const InlineSpoiler: React.FC<CustomComponentProps> = ({ children, ...htmlProps }) => {
   const [isVisible, setIsVisible] = useState(false);
   
-  const handleClick = (e: React.MouseEvent) => {
+  const handleClick = (e: React.MouseEvent | React.KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsVisible(!isVisible);
@@ -58,7 +58,7 @@ const InlineSpoiler: React.FC<CustomComponentProps> = ({ children, ...htmlProps 
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          handleClick(e as any);
+          handleClick(e);
         }
       }}
       {...htmlProps}
@@ -90,7 +90,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
   const [isWarningModalOpen, setIsWarningModalOpen] = useState(false);
   const [currentLinkUrl, setCurrentLinkUrl] = useState('');
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href?: string) => {
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement> | React.KeyboardEvent<HTMLAnchorElement>, href?: string) => {
     e.preventDefault();
     e.stopPropagation();
     if (href) {
@@ -99,7 +99,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
       const isInternalLink = href.startsWith('/') || href.startsWith(window.location.origin) || href.startsWith(process.env.NEXT_PUBLIC_LANDING_PAGE_URL || '');
       
       if (isInternalLink && !href.startsWith("http")) { // Assume relative paths are internal and safe
-         window.open(href, e.ctrlKey || e.metaKey ? '_blank' : '_self', 'noopener,noreferrer');
+         window.open(href, (e as React.MouseEvent<HTMLAnchorElement>).ctrlKey || (e as React.MouseEvent<HTMLAnchorElement>).metaKey ? '_blank' : '_self', 'noopener,noreferrer');
       } else {
         setCurrentLinkUrl(href);
         setIsWarningModalOpen(true);
@@ -139,7 +139,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    handleLinkClick(e as any, href);
+                    handleLinkClick(e, href);
                   }
                 }}
                 {...props}

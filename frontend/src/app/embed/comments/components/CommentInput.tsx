@@ -1,9 +1,9 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo, Dispatch, SetStateAction } from 'react';
 import Image from 'next/image';
 import { RiEyeLine, RiEyeOffLine, RiDeleteBinLine, RiArrowDownSLine, RiLogoutBoxRLine, RiSettings3Line } from 'react-icons/ri';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FormattingToolbar } from './FormattingToolbar';
-import { UserData } from '../types';
+import { UserData, GifResult } from '../types';
 import GifPicker from "./GifPicker";
 
 interface CommentInputProps {
@@ -13,7 +13,7 @@ interface CommentInputProps {
         attachment?: File | null, // Add attachment file
         attachmentIsSpoiler?: boolean // Add spoiler status
     ) => void;
-    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>) => void;
+    insertFormat: (format: string, parentId?: number | null, fileInputRef?: React.RefObject<HTMLInputElement | null> | undefined, textAreaRef?: React.RefObject<HTMLTextAreaElement | null>, isCompleteMarkdown?: boolean) => void;
     userData: UserData | null;
     setHasAttachmentMainComment: (value: boolean) => void;
     hasAttachmentMainComment: boolean;
@@ -21,12 +21,13 @@ interface CommentInputProps {
     setSelectedGif: (value: string | null) => void;
     isGifPickerOpen: boolean;
     setIsGifPickerOpen: (value: boolean) => void;
-    gifResults: unknown[];
-    setGifResults: (value: unknown[]) => void;
+    gifResults: GifResult[];
+    setGifResults: Dispatch<SetStateAction<GifResult[]>>;
     selectedImage: File | null;
     setSelectedImage: (value: File | null) => void;
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
+    handleFetchGifs: (query: string) => void;
     moderatorWarning?: {
         reason: string;
         moderator: string;
@@ -34,7 +35,7 @@ interface CommentInputProps {
     } | null;
 }
 
-export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, selectedImage, setSelectedImage, mentionableUsers }: CommentInputProps) => {
+export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmentMainComment, hasAttachmentMainComment, selectedGif, setSelectedGif, isGifPickerOpen, setIsGifPickerOpen, gifResults, setGifResults, selectedImage, setSelectedImage, mentionableUsers, handleFetchGifs }: CommentInputProps) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [isTextareaFocused, setIsTextareaFocused] = useState(false);
     const [newComment, setNewComment] = useState('');
@@ -99,7 +100,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     
     // Memoize the mention filtering logic to avoid recalculating on every render
     const filteredMentionableUsers = useMemo(() => {
-        if (!newComment || currentMentionList.length === 0) return [];
+        if (!newComment) return [];
         
         const textareaElement = textareaRef.current;
         if (!textareaElement) return [];
@@ -716,8 +717,16 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                     return;
                                 }
                                 
+                                // Handle gif locally
+                                if (formatOrMarkdown === "gif") {
+                                    setSelectedImage(null); // Clear any selected image
+                                    setIsGifPickerOpen(true);
+                                    handleFetchGifs(""); // Fetch initial GIFs
+                                    return;
+                                }
+                                
                                 // For other formats, use the parent's insertFormat
-                                insertFormat(formatOrMarkdown, parentId, fileInputRef, textAreaRef);
+                                insertFormat(formatOrMarkdown, parentId, fileInputRef, textAreaRef, isRawMarkdown || false);
                             }}
                             parentId={null}
                             fileInputRef={fileInputRef ? fileInputRef : undefined}
@@ -762,17 +771,15 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                 </div>
             )}
             {isGifPickerOpen && <GifPicker
-  setSelectedGif={setSelectedGif}
-  isGifPickerOpen={isGifPickerOpen}
-  setIsGifPickerOpen={setIsGifPickerOpen}
-  setSelectedImage={setSelectedImage}
-  setHasAttachmentMainComment={setHasAttachmentMainComment}
-  setIsSpoilerActive={setIsSpoilerActive}
-/>}
+                setSelectedGif={setSelectedGif}
+                isGifPickerOpen={isGifPickerOpen}
+                setIsGifPickerOpen={setIsGifPickerOpen}
+                setSelectedImage={setSelectedImage}
+                setHasAttachmentMainComment={setHasAttachmentMainComment}
+                setIsSpoilerActive={setIsSpoilerActive}
+                fetchGifs={handleFetchGifs}
+                gifResults={gifResults}
+            />}
         </form>
-
-
     );
-
-
-      };
+}

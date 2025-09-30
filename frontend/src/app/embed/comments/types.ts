@@ -15,8 +15,7 @@ export interface Comment {
                 user_display_name: string
             }
         }[],
-    }
-    comment_section_id: string;
+    } | null;
     content: string | null;
     timestamp: string;
     upvotes: number;
@@ -45,9 +44,10 @@ export interface Comment {
     isHighlighted?: boolean;
     attachment?: string | null;
     attachment_is_spoiler?: boolean;
+    is_deleted?: boolean;
+    is_edited?: boolean;
+    comment_section_id?: string;
     error?: string;
-    is_edited: boolean;
-    is_deleted: boolean;
 }
 
 export interface UserData {
@@ -78,4 +78,42 @@ export interface UserData {
         reason: string;
         created_at: string | Date;
     }[]
+}
+
+export interface GifResult {
+    id: string;
+    content_description?: string;
+    media_formats: {
+        tinygif: {
+            url: string;
+            duration?: number;
+            preview?: string;
+            dims?: [number, number];
+            size?: number;
+        };
+        gif?: {
+            url: string;
+            duration?: number;
+            preview?: string;
+            dims?: [number, number];
+            size?: number;
+        };
+        mp4?: {
+            url: string;
+            duration?: number;
+            preview?: string;
+            dims?: [number, number];
+            size?: number;
+        };
+        webm?: {
+            url: string;
+            duration?: number;
+            preview?: string;
+            dims?: [number, number];
+            size?: number;
+        };
+    };
+    created?: number;
+    hasaudio?: boolean;
+    tags?: string[];
 }

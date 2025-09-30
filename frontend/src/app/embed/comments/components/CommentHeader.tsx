@@ -7,7 +7,6 @@ interface CommentHeaderProps {
     sortBy: string;
     setSortBy: (sort: string) => void;
     onSortChange?: () => void; // Optional callback for parent component
-    defaultTheme: string;
 }
 
 export const CommentHeader = ({
@@ -15,7 +14,6 @@ export const CommentHeader = ({
     sortBy,
     setSortBy,
     onSortChange,
-    defaultTheme,
 }: CommentHeaderProps) => {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const [animateSortChange, setAnimateSortChange] = useState(false);

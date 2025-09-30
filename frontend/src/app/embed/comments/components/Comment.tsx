@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
-import { Comment as CommentType, UserData } from "../types";
+import { Comment as CommentType, UserData, GifResult } from "../types";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
@@ -48,6 +48,9 @@ interface CommentProps {
   setMentionableUsers: (value: string[]) => void;
   setCommentsFromThread: (value: CommentType[]) => void;
   isCommentSectionLocked: boolean;
+  // GIF-related props
+  gifResults: GifResult[];
+  handleFetchGifs: (query: string) => Promise<void>;
 }
 
 export const Comment = ({
@@ -82,7 +85,9 @@ export const Comment = ({
   mentionableUsers,
   setMentionableUsers,
   setCommentsFromThread,
-  isCommentSectionLocked
+  isCommentSectionLocked,
+  gifResults,
+  handleFetchGifs
 }: CommentProps) => {
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
@@ -879,6 +884,8 @@ export const Comment = ({
                   mentionableUsers={mentionableUsers}
                   setMentionableUsers={setMentionableUsers}
                   isCommentSectionLocked={isCommentSectionLocked}
+                  gifResults={gifResults}
+                  handleFetchGifs={handleFetchGifs}
                   />
                   {shouldShowContinueThread && (
                 <div className="border-l-2 border-border pl-2 sm:pl-3">
@@ -999,6 +1006,8 @@ export const Comment = ({
                 userData={userData}
                 mentionableUsers={mentionableUsers}
                 setMentionableUsers={setMentionableUsers}
+                gifResults={gifResults}
+                handleFetchGifs={handleFetchGifs}
               />
             ) : (
               <div className="mt-4 pt-2 border-t border-border">
@@ -1365,6 +1374,8 @@ export const Comment = ({
                       userData={userData}
                       mentionableUsers={mentionableUsers}
                       setMentionableUsers={setMentionableUsers}
+                      gifResults={gifResults}
+                      handleFetchGifs={handleFetchGifs}
                     />
                   )}
                 </motion.div>
