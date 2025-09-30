@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
-import { UserData, Comment as CommentType } from "../types";
+import { UserData, Comment as CommentType, GifResult } from "../types";
 import GifPicker from "./GifPicker"; // Assuming same picker
 import { FormattingToolbar } from "./FormattingToolbar";
 
@@ -18,6 +18,9 @@ interface EditProps {
     setWhichCommentError: (value: number | null) => void;
     mentionableUsers: string[];
     setMentionableUsers: (value: string[]) => void;
+    // GIF-related props
+    gifResults: GifResult[];
+    handleFetchGifs: (query: string) => Promise<void>;
 }
 
 const Edit: React.FC<EditProps> = ({
@@ -35,6 +38,8 @@ const Edit: React.FC<EditProps> = ({
     mentionableUsers,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     setMentionableUsers,
+    gifResults,
+    handleFetchGifs,
 }) => {
     const [isSpoilerActive, setIsSpoilerActive] = useState(false);
     const [editText, setEditText] = useState('');
@@ -743,6 +748,8 @@ const Edit: React.FC<EditProps> = ({
   setSelectedImage={setSelectedImage}
   setHasAttachmentReply={setHasAttachmentEdit}
   setIsSpoilerActive={setIsSpoilerActive}
+  fetchGifs={handleFetchGifs}
+  gifResults={gifResults}
 />}
         </div>
     )

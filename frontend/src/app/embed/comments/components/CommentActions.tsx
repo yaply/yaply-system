@@ -354,6 +354,11 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
             return; // Do not allow banning if the comment is deleted
         }
 
+        if (!commentObj.comment_section_id) {
+            console.error("Comment section ID is undefined");
+            return;
+        }
+
         const payload = {
             website_id: commentObj.comment_section_id.split("$$$<<<>>>...")[0],
             user_id: userData?.userId,
@@ -737,16 +742,16 @@ const openReportModal = (commentToReport: Comment) => {
                         <div className="mb-4 p-3 bg-background border border-border rounded-md shrink-0">
                             <div className="flex items-center mb-2">
                                 <Image
-                                    src={reportModalState.targetComment.commenter.user_pfp || '/default-avatar.png'}
-                                    alt={`${reportModalState.targetComment.commenter.user_display_name || 'User'}&apos;s profile picture`}
+                                    src={reportModalState.targetComment.commenter?.user_pfp || '/default-avatar.png'}
+                                    alt={`${reportModalState.targetComment.commenter?.user_display_name || 'User'}&apos;s profile picture`}
                                     width={32}
                                     height={32}
                                     className="w-8 h-8 rounded-full mr-2 object-cover"
                                     onError={(e) => (e.currentTarget.src = '/default-avatar.png')}
                                 />
                                 <div>
-                                    <p className="text-sm font-medium text-text-primary">{reportModalState.targetComment.commenter.user_display_name || 'Unknown User'}</p>
-                                    <p className="text-xs text-text-secondary">@{reportModalState.targetComment.commenter.user_name || 'unknown'}</p>
+                                    <p className="text-sm font-medium text-text-primary">{reportModalState.targetComment.commenter?.user_display_name || 'Unknown User'}</p>
+                                    <p className="text-xs text-text-secondary">@{reportModalState.targetComment.commenter?.user_name || 'unknown'}</p>
                                 </div>
                             </div>
                             {reportModalState.targetComment.content && (

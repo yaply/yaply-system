@@ -975,7 +975,7 @@ const CommentComponent = ({
           </motion.div>
   
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
           ) : (
           <motion.div
             initial={{ opacity: 0 }}
@@ -1042,7 +1042,7 @@ const CommentComponent = ({
         >
           {/* Only render editing interface if the comment is being edited */}
           {editingId === comment.id ? (
-            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
           ) : (
             <motion.div
             id={id}

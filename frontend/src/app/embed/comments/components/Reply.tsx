@@ -357,7 +357,7 @@ const ReplyComponent = ({
     // Outermost div: No padding/margin. Has border.
     <div id={id} className={containerClassName}>
       {editingId === reply.id ? (
-        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} />
+        <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
       ) : (
       <>
         {/* Clickable area to toggle collapse */}

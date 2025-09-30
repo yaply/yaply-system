@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Comment as CommentType, GifResult } from "./types";
@@ -14,7 +14,7 @@ import LockSection from "./components/LockSection";
 import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 import { ThemeProvider } from "./context/ThemeContext";
 
-export default function CommentsEmbed() {
+function CommentsEmbedContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState("best");
@@ -1220,5 +1220,13 @@ useEffect(() => {
 
       </div>
     </ThemeProvider>
+  );
+}
+
+export default function CommentsEmbed() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <CommentsEmbedContent />
+    </Suspense>
   );
 }
