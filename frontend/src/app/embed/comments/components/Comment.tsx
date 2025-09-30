@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import { Comment as CommentType, UserData, GifResult } from "../types";
 import { CommentActions } from "./CommentActions";
@@ -53,7 +53,7 @@ interface CommentProps {
   handleFetchGifs: (query: string) => Promise<void>;
 }
 
-export const Comment = ({
+const CommentComponent = ({
   comment,
   replyingTo,
   setReplyingTo,
@@ -1099,6 +1099,7 @@ export const Comment = ({
                       alt="User Profile"
                       width={40}
                       height={40}
+                      loading="lazy"
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
@@ -1244,6 +1245,7 @@ export const Comment = ({
                           alt="Attachment"
                           width={256}
                           height={256}
+                          loading="lazy"
                           unoptimized
                           className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
                             comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
@@ -1389,3 +1391,6 @@ export const Comment = ({
     </AnimatePresence>
     );
   };
+
+// Memoize the component to prevent unnecessary re-renders
+export const Comment = React.memo(CommentComponent);

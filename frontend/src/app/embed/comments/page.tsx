@@ -19,6 +19,7 @@ export default function CommentsEmbed() {
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState("best");
   const [isSorted, setIsSorted] = useState(false);
+  const [preventSortOnNextUpdate, setPreventSortOnNextUpdate] = useState(false);
   const [comments, setComments] = useState<CommentType[]>([]);
   const [commentsCounter, setCommentsCounter] = useState(0);
   const [isSortTransitioning, setIsSortTransitioning] = useState(false);
@@ -250,16 +251,21 @@ useEffect(() => {
         // This is a top-level comment (no parent)
         result.push(map.get(comment.id) as CommentType);
       }
+    });
 
+    return result;
+  }, [mentionableUsers]); // Only depends on mentionableUsers for mention processing
+
+  // Separate effect to handle highlighted comments (moved out of buildCommentTree)
+  useEffect(() => {
+    comments.forEach((comment) => {
       // this is for comment sharing
       if (comment.isHighlighted) {
         setHighlightedCommentObj(comment);
         setHaveHighlightedComment(true);
       }
     });
-
-    return result;
-  }, [mentionableUsers]); // Only depends on mentionableUsers for mention processing
+  }, [comments]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -344,7 +350,7 @@ useEffect(() => {
     } else {
       setIsLoading(false);
     }
-  }, [backendUrl, buildCommentTree, decoded_comment_section_id, highlightedComment, sort]); // Add all dependencies
+  }, [backendUrl, decoded_comment_section_id, highlightedComment, sort]); // Removed buildCommentTree dependency
 
   useEffect(() => {
     const handleClickOutside = (_: MouseEvent) => {
@@ -364,9 +370,16 @@ useEffect(() => {
   }), []);
 
   useEffect(() => {
-    // Skip sorting if the comments are already sorted
+    // Skip sorting if the comments are already sorted or if comments haven't changed
     if (isSorted || comments.length === 0) return;
+    
+    // Skip sorting if we just added a new comment optimistically
+    if (preventSortOnNextUpdate) {
+      setPreventSortOnNextUpdate(false);
+      return;
+    }
 
+    console.log("🔄 Sorting comments with sort method:", sortBy);
     const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
 
     const sortFunction = sortingFunctions[sortBy as keyof typeof sortingFunctions];
@@ -376,7 +389,7 @@ useEffect(() => {
 
     setComments(sortedComments); // Update the comments state with the sorted comments
     setIsSorted(true); // Mark as sorted once done
-  }, [sortBy, isSorted, comments, sortingFunctions]); // This will trigger when sortBy or comments change
+  }, [sortBy, isSorted, sortingFunctions, preventSortOnNextUpdate]); // Removed comments.length dependency to prevent re-sorting on new comment addition
 
   // Define fetchMoreComments early to avoid reference issues
   const fetchMoreComments = useCallback(async () => {
@@ -424,15 +437,18 @@ useEffect(() => {
         setDefaultTheme(data.data.theme.theme);
       }
 
-      const allComments: CommentType[] = [...comments, ...data.data.comments as CommentType[]];
-      const commentsWithReplies = buildCommentTree(allComments);
-      setComments((prevComments) => [...prevComments, ...commentsWithReplies]);
+      // Use callback version to avoid dependency on comments state
+      setComments((prevComments) => {
+        const allComments: CommentType[] = [...prevComments, ...data.data.comments as CommentType[]];
+        const commentsWithReplies = buildCommentTree(allComments);
+        return [...prevComments, ...commentsWithReplies];
+      });
     } catch (error) {
       console.error("Error fetching comments:", error);
     } finally {
       setIsLoading(false);
     }
-  }, [backendUrl, buildCommentTree, comments, decoded_comment_section_id, highlightedComment, offset, sort]);
+  }, [backendUrl, decoded_comment_section_id, highlightedComment, offset, sort]); // Removed buildCommentTree and comments dependencies
 
   // Function to handle sorting action
   const handleSortChange = useCallback((newSort: string) => {
@@ -671,8 +687,11 @@ useEffect(() => {
         // Reply text is managed by child components
       }
     } else {
-      // If adding a new top-level comment
+      // If adding a new top-level comment, add it to the top
+      // New comments should appear at the top regardless of sort order for immediate feedback
+      console.log("🚀 Adding optimistic comment to top of list");
       setComments((prev) => [newComment, ...prev]);
+      setPreventSortOnNextUpdate(true); // Prevent immediate re-sorting
     }
 
     // Submit the comment to the backend
@@ -743,6 +762,7 @@ useEffect(() => {
         console.log("Comment submitted:", data);
 
         // Once the comment is successfully added, update the comment with the real ID
+        console.log("📝 Updating comment with real ID from backend:", data.data.id);
         setComments((prevComments) => {
           const updateCommentId = (comments: CommentType[]): CommentType[] => {
             return comments.map((c) => {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'; 
+import React, { useState, useEffect, useCallback, useMemo } from 'react'; 
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Comment as CommentType, UserData, GifResult } from '../types';
 import { Comment as CommentComponent } from '../components/Comment';
@@ -263,4 +263,4 @@ function CommentList({
     );
 }
 
-export default CommentList;
+export default React.memo(CommentList);

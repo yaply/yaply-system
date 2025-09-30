@@ -192,7 +192,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             document.removeEventListener("mousedown", handleClickOutside);
             currentTextarea?.removeEventListener("keydown", handleKeyDown);
         };
-    }, [newComment, textareaRef, filteredMentionableUsers, forceMentionList]);
+    }, [newComment, filteredMentionableUsers, forceMentionList]); // Removed textareaRef dependency
 
     const handleMentionClick = useCallback((user: string) => {
         if (!textareaRef.current) {
@@ -665,7 +665,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 {/* ... (Keep image/gif preview logic) ... */}
                                 {selectedImage && (
                                     <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
-                                        <Image src={URL.createObjectURL(selectedImage)} alt="Preview" width={128} height={128} className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <Image src={URL.createObjectURL(selectedImage)} alt="Preview" width={128} height={128} loading="lazy" className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
                                         <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
                                             <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
@@ -678,7 +678,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                 )}
                                 {selectedGif && (
                                     <div className="group relative w-32 h-32 border border-border rounded overflow-hidden">
-                                        <Image src={selectedGif} alt="Selected GIF" width={128} height={128} unoptimized className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
+                                        <Image src={selectedGif} alt="Selected GIF" width={128} height={128} loading="lazy" unoptimized className={`object-cover w-full h-full transition-filter duration-200 ${isSpoilerActive ? 'blur-md' : 'blur-none'}`} />
                                         <div className="absolute top-1 right-1 flex items-center gap-1 p-0.5 bg-black/60 dark:bg-black/70 rounded transition-opacity duration-150">
                                             <button onClick={toggleSpoilerImage} type="button" className="p-1 text-white hover:bg-white/30 rounded transition-colors" title={isSpoilerActive ? "Remove spoiler tag" : "Mark as spoiler"}>
                                                 {isSpoilerActive ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}

@@ -45,7 +45,7 @@ interface ReplyProps {
   handleFetchGifs: (query: string) => Promise<void>;
 }
 
-export const Reply = ({
+const ReplyComponent = ({
   reply,
   replyingTo,
   setReplyingTo,
@@ -410,6 +410,7 @@ export const Reply = ({
                       alt="User Profile"
                       width={16}
                       height={16}
+                      loading="lazy"
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
@@ -478,6 +479,7 @@ export const Reply = ({
                       alt="User Profile"
                       width={40}
                       height={40}
+                      loading="lazy"
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
@@ -635,6 +637,7 @@ export const Reply = ({
                     alt="Attachment"
                     width={256}
                     height={256}
+                    loading="lazy"
                     className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
                       reply.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
                     } ${
@@ -772,3 +775,5 @@ export const Reply = ({
     </div>
   );
 };
+
+export const Reply = React.memo(ReplyComponent);
