@@ -557,21 +557,30 @@ const ReplyComponent = ({
                   )}
                 </div>
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
-                {isPopoutVisible && reply.commenter && (
+                {isPopoutVisible && reply.commenter && (() => {
+                  const userData = {
+                    userId: reply.commenter.user_id || '', 
+                    userName: reply.commenter.user_name || '',
+                    userDisplayName: reply.commenter.user_display_name,
+                    userPfp: reply.commenter.user_pfp,
+                    userBio: reply.commenter.user_bio,
+                    has_colored_name_effect: reply.commenter.has_colored_name_effect,
+                    enable_name_effect: reply.commenter.enable_name_effect,
+                    name_color: reply.commenter.name_color,
+                    glow_enabled: reply.commenter.glow_enabled,
+                    glow_color: reply.commenter.glow_color,
+                  };
+
+                  return (
                     <ProfilePopout
-                      userData={{
-                        userId: reply.commenter.user_id || '',
-                        userName: reply.commenter.user_name || '',
-                        userDisplayName: reply.commenter.user_display_name,
-                        userPfp: reply.commenter.user_pfp,
-                        userBio: reply.commenter.user_bio
-                      }}
+                      userData={userData}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}
                       onMouseLeave={startHideTimeout}
                       isVisible={isPopoutVisible}
                     />
-                  )}
+                  );
+                })()}
               </div>
               {/* --- END AVATAR WRAPPER --- */}
 

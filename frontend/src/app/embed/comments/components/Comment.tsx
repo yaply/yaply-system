@@ -1144,22 +1144,30 @@ const CommentComponent = ({
                   )}
                 </div>
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
-                {isPopoutVisible && comment.commenter && (
-                    // --- ADAPT data structure for ProfilePopout ---
+                {isPopoutVisible && comment.commenter && (() => {
+                  const userData = {
+                    userId: comment.commenter.user_id || '', 
+                    userName: comment.commenter.user_name || '',
+                    userDisplayName: comment.commenter.user_display_name,
+                    userPfp: comment.commenter.user_pfp,
+                    userBio: comment.commenter.user_bio,
+                    has_colored_name_effect: comment.commenter.has_colored_name_effect,
+                    enable_name_effect: comment.commenter.enable_name_effect,
+                    name_color: comment.commenter.name_color,
+                    glow_enabled: comment.commenter.glow_enabled,
+                    glow_color: comment.commenter.glow_color,
+                  };
+
+                  return (
                     <ProfilePopout
-                      userData={{
-                        userId: comment.commenter.user_id || '', 
-                        userName: comment.commenter.user_name || '',
-                        userDisplayName: comment.commenter.user_display_name,
-                        userPfp: comment.commenter.user_pfp,
-                        userBio: comment.commenter.user_bio,
-                      }}
+                      userData={userData}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}
                       onMouseLeave={startHideTimeout}
                       isVisible={isPopoutVisible}
                     />
-                  )}
+                  );
+                })()}
               </div>
                     {/* Username and Timestamp/Edited Block */}
                     <div className="flex-1 min-w-0">

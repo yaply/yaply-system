@@ -27,6 +27,9 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
   const bio = userData.userBio || 'No bio available.';
   const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
+  console.log("userData for ProfilePopout:", JSON.parse(JSON.stringify(userData)));
+
+
   // Add click handler for profile redirect
   const handleProfileClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -57,8 +60,45 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
     maxWidth: 'calc(100vw - 2rem)',
   };
 
+  const getDisplayNameStyle = (): React.CSSProperties => {
+    const style: React.CSSProperties = {};
+    console.log("This is userData for ProfilePopout", userData);
+    if (userData.has_colored_name_effect === false) return style
+    if (userData.enable_name_effect === false) return style
+
+    // Only apply name color if user has set one
+    if (userData.name_color) {
+      style.color = userData.name_color;
+    }
+
+    // If glow is enabled, apply glow effects
+    if (userData.glow_enabled && userData.glow_color) {
+      const glowIntensity = "0 0 10px";
+      style.textShadow = `${glowIntensity} ${userData.glow_color}, ${glowIntensity} ${userData.glow_color}`;
+
+      // Apply optional animation (only if valid)
+      if (userData.glow_animation && userData.glow_animation !== "none") {
+        if (userData.glow_animation === 'pulse') style.animation = `${userData.glow_animation}-glow 2s ease-in-out infinite`;
+      }
+    }
+    console.log("This is style for ProfilePopout", style);
+    return style;
+  };
+
   return createPortal(
     <AnimatePresence>
+      <style jsx>{`
+        @keyframes pulse-glow {
+          0%,
+          100% {
+            text-shadow: 0 0 5px ${userData.glow_color}, 0 0 10px ${userData.glow_color}, 0 0 15px ${userData.glow_color};
+          }
+          50% {
+            text-shadow: 0 0 10px ${userData.glow_color}, 0 0 20px ${userData.glow_color}, 0 0 30px ${userData.glow_color};
+          }
+        }
+      `}</style>
+    
       {isVisible && (
         <motion.div
           key="profile-popout"
@@ -91,12 +131,13 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p 
+              <p
                 onClick={handleProfileClick}
                 onMouseDown={(e) => e.stopPropagation()}
                 className="font-semibold text-popover-foreground text-base truncate hover:text-primary transition-colors cursor-pointer"
+                style={getDisplayNameStyle()}
               >
-                {userData.userDisplayName || 'Anonymous'}
+                {userData.userDisplayName || "Anonymous"}
               </p>
               <p className="text-popover-foreground/70 text-sm truncate">
                 @{username}
