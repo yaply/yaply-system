@@ -131,14 +131,14 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p
+              <span
                 onClick={handleProfileClick}
                 onMouseDown={(e) => e.stopPropagation()}
                 className="font-semibold text-popover-foreground text-base truncate hover:text-primary transition-colors cursor-pointer"
                 style={getDisplayNameStyle()}
               >
                 {userData.userDisplayName || "Anonymous"}
-              </p>
+              </span>
               <p className="text-popover-foreground/70 text-sm truncate">
                 @{username}
               </p>
