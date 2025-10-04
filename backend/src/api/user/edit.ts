@@ -13,8 +13,11 @@ const router = Router();
 
 router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
     console.log(req.body);
-    const { password, currentPassword, displayName, bio } = req.body;
+    const { password, currentPassword, displayName, bio, enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation } = req.body;
     const attachment = req.file;
+
+    const enableNameEffectNormalized = enableNameEffect === 'true' || enableNameEffect === true;
+    const glowEnabledNormalized = glowEnabled === 'true' || glowEnabled === true;
 
     // Verify display name
     const displayNameRegex = /^[a-zA-Z0-9_ ]{3,20}$/; // Alphanumeric, spaces and underscores, 3-20 characters
@@ -23,6 +26,70 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return;
     }
 
+    // Verify enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation
+    // All of these could be null or undefined, and that is fine.
+    // But if they arent, then verify that:
+    // enableNameEffect is a boolean
+    // nameColor is in format #FFFFFF
+    // glowEnabled is a boolean
+    // glowColor is in format #FFFFFF
+    // glowAnimation is one of "none", "pulse", "bounce" 
+
+    // Verify enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation
+    const hexColorRegex = /^#[0-9A-Fa-f]{6}$/;
+    const validGlowAnimations = ["none", "pulse", "bounce"];
+
+    // Convert enableNameEffect to boolean if provided
+    if (enableNameEffect !== undefined && enableNameEffect !== null) {
+        const normalizedValue = enableNameEffect.toString().toLowerCase();
+
+        if (normalizedValue === "true") {
+            req.body.enableNameEffect = true;
+        } else if (normalizedValue === "false") {
+            req.body.enableNameEffect = false;
+        } else {
+            res.status(400).json({
+                message: 'enableNameEffect must be either "true" or "false".',
+                status: 'error'
+            });
+            return;
+        }
+    }
+
+    // nameColor must be hex if provided
+    if (nameColor !== undefined && nameColor !== null && !hexColorRegex.test(nameColor)) {
+        res.status(400).json({ message: 'nameColor must be in format #FFFFFF.', status: 'error' });
+        return;
+    }
+
+    // Convert glowEnabled to boolean if provided
+    if (glowEnabled !== undefined && glowEnabled !== null) {
+        const normalizedValue = glowEnabled.toString().toLowerCase();
+
+        if (normalizedValue === "true") {
+            req.body.glowEnabled = true;
+        } else if (normalizedValue === "false") {
+            req.body.glowEnabled = false;
+        } else {
+            res.status(400).json({
+                message: 'glowEnabled must be either "true" or "false".',
+                status: 'error'
+            });
+            return;
+        }
+    }
+
+    // glowColor must be hex if provided
+    if (glowColor !== undefined && glowColor !== null && !hexColorRegex.test(glowColor)) {
+        res.status(400).json({ message: 'glowColor must be in format #FFFFFF.', status: 'error' });
+        return;
+    }
+
+    // glowAnimation must be valid string if provided
+    if (glowAnimation !== undefined && !validGlowAnimations.includes(glowAnimation)) {
+        res.status(400).json({ message: 'glowAnimation must be one of "none", "pulse", or "bounce".', status: 'error' });
+        return;
+    }
 
     // Verify current password (if provided)
     console.log("Current password:", currentPassword);
@@ -94,6 +161,20 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         }
     }
 
+    // CHECK IF USER IS PREMIUM, before allowing cosmetic changes
+    // the field to check is:   has_colored_name_effect  Boolean @default(false)
+    if ((nameColor || glowColor || glowEnabled || glowAnimation) && !enableNameEffect) {
+        const user = await prisma.users.findUnique({
+            where: { user_id: req.user?.userId },
+            select: { has_colored_name_effect: true }
+        });
+
+        if (!user?.has_colored_name_effect) {
+            res.status(403).json({ message: 'You must be a premium user to use name colors or glow effects.', status: 'error' });
+            return;
+        }
+    }
+
     try {
         const updateData: any = {};
 
@@ -114,6 +195,26 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
 
         if (displayName) {
             updateData.user_display_name = displayName;
+        }
+
+        if (enableNameEffect !== undefined && enableNameEffect !== null) {
+            updateData.enable_name_effect = enableNameEffectNormalized;
+        }
+
+        if (nameColor !== undefined && nameColor !== null) {
+            updateData.name_color = nameColor;
+        }
+
+        if (glowEnabled !== undefined && glowEnabled !== null) {
+            updateData.glow_enabled = glowEnabledNormalized;
+        }
+
+        if (glowColor !== undefined && glowColor !== null) {
+            updateData.glow_color = glowColor;
+        }
+
+        if (glowAnimation !== undefined && glowAnimation !== null) {
+            updateData.glow_animation = glowAnimation;
         }
 
         // Update the user in the database

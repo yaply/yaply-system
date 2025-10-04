@@ -108,8 +108,45 @@ export const CommentPreview = ({
     }
   }
 
+  const getDisplayNameStyle = (): React.CSSProperties => {
+    const style: React.CSSProperties = {};
+
+    if (comment.commenter?.has_colored_name_effect === false) return style
+    if (comment.commenter?.enable_name_effect === false) return style
+
+    // Only apply name color if user has set one
+    if (comment.commenter?.name_color) {
+      style.color = comment.commenter?.name_color;
+    }
+
+    // If glow is enabled, apply glow effects
+    if (comment.commenter?.glow_enabled && comment.commenter.glow_color) {
+      const glowIntensity = "0 0 10px";
+      style.textShadow = `${glowIntensity} ${comment.commenter.glow_color}, ${glowIntensity} ${comment.commenter.glow_color}`;
+
+      // Apply optional animation (only if valid)
+      if (comment.commenter.glow_animation && comment.commenter.glow_animation !== "none") {
+        if (comment.commenter.glow_animation === 'pulse') style.animation = `${comment.commenter.glow_animation}-glow 2s ease-in-out infinite`;
+      }
+    }
+
+    return style;
+  };
+
   return (
     <AnimatePresence mode="wait">
+        <style jsx>{`
+          @keyframes pulse-glow {
+            0%,
+            100% {
+              text-shadow: 0 0 5px ${comment.commenter?.glow_color}, 0 0 10px ${comment.commenter?.glow_color}, 0 0 15px ${comment.commenter?.glow_color};
+            }
+            50% {
+              text-shadow: 0 0 10px ${comment.commenter?.glow_color}, 0 0 20px ${comment.commenter?.glow_color}, 0 0 30px ${comment.commenter?.glow_color};
+            }
+          }
+        `}</style>
+
         <motion.div
           id={String(comment.id)}
           key="normal-comment"
@@ -139,7 +176,9 @@ export const CommentPreview = ({
               {/* Container for Name and Badge */}
               <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
                 <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
-                  <span>{comment.commenter?.user_display_name || 'Unknown User'}</span>
+                  <span style={getDisplayNameStyle()}>
+                    {comment.commenter?.user_display_name || "Anonymous"}
+                  </span>
                   {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                     <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
                       <RiShieldStarLine className="h-3.5 w-3.5" />

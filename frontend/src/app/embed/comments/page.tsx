@@ -637,6 +637,12 @@ useEffect(() => {
         user_display_name: userData?.userDisplayName || "",
         user_pfp: userData?.userPfp || "",
         user_bio: userData?.userBio || "",
+        has_colored_name_effect: userData?.has_colored_name_effect || false,
+        name_color: userData?.name_color || null,
+        glow_color: userData?.glow_color || null,
+        glow_enabled: userData?.glow_enabled || false,
+        glow_animation: userData?.glow_animation || null,
+        enable_name_effect: userData?.enable_name_effect || false,
       },
       content: text,
       timestamp: "Just now",
@@ -810,6 +816,18 @@ useEffect(() => {
                   id: data.data.id, // Replace with the actual ID from the response
                   attachment: data.data.attachment,
                   commenter_id: data.data.commenter_id,
+                  commenter: {
+                    user_id: userData?.userId || "",
+                    user_name: userData?.userName || "",
+                    user_display_name: userData?.userDisplayName || "",
+                    user_pfp: userData?.userPfp || "",
+                    user_bio: userData?.userBio || "",
+                    has_colored_name_effect: userData?.has_colored_name_effect || false,
+                    name_color: userData?.name_color || null,
+                    glow_color: userData?.glow_color || null,
+                    glow_enabled: userData?.glow_enabled || false,
+                    glow_animation: userData?.glow_animation || null,
+                  }
                 };
               }
 

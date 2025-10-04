@@ -118,6 +118,12 @@ router.get('/', async (req: Request, res: Response) => {
         user_display_name: true,
         user_pfp: true,
         user_bio: true,
+        has_colored_name_effect: true,
+        name_color: true,
+        glow_color: true,
+        glow_enabled: true,
+        glow_animation: true,
+        enable_name_effect: true,
         ...(isModerator && {
             bans: {
                 where: {
@@ -335,6 +341,12 @@ router.get('/', async (req: Request, res: Response) => {
                         user_display_name: true,
                         user_pfp: true,
                         user_bio: true,
+                        has_colored_name_effect: true,
+                        name_color: true,
+                        glow_color: true,
+                        glow_enabled: true,
+                        glow_animation: true,
+                        enable_name_effect: true,
                     },
                 },
             },

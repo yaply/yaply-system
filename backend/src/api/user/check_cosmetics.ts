@@ -11,7 +11,14 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
 
         const user = await prisma.users.findUnique({
             where: { user_id: userId },
-            select: { has_colored_name_effect: true }
+            select: {
+                has_colored_name_effect: true,
+                name_color: true,
+                glow_color: true,
+                glow_enabled: true,
+                glow_animation: true,
+                enable_name_effect: true,
+            }
         });
 
         if (!user) {
@@ -19,7 +26,14 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        res.json({ has_colored_name_effect: !!user.has_colored_name_effect });
+        res.json({
+            has_colored_name_effect: !!user.has_colored_name_effect,
+            name_color: user.name_color || null,
+            glow_color: user.glow_color || null,
+            glow_enabled: !!user.glow_enabled,
+            glow_animation: user.glow_animation || null,
+            enable_name_effect: !!user.enable_name_effect,
+        });
     } catch (error) {
         res.status(500).json({ error: 'Internal server error' });
     }

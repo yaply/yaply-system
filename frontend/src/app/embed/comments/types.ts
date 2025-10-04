@@ -6,6 +6,12 @@ export interface Comment {
         user_display_name: string | null,
         user_bio: string | null,
         user_pfp: string | null,
+        has_colored_name_effect?: boolean | null;
+        name_color?: string | null;
+        glow_color?: string | null;
+        glow_enabled?: boolean | null;
+        glow_animation?: string | null;
+        enable_name_effect?: boolean | null;
         bans?: {
             reason: string,
             unban_at: string,
@@ -56,6 +62,12 @@ export interface UserData {
     userDisplayName: string | null;
     userPfp: string | null;
     userBio: string | null;
+    has_colored_name_effect?: boolean | null;
+    name_color?: string | null;
+    glow_color?: string | null;
+    glow_enabled?: boolean | null;
+    glow_animation?: string | null;
+    enable_name_effect?: boolean | null;
     isModerator?: boolean;
     isBanned?: boolean;
     banInfo?: {
