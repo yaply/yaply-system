@@ -5,13 +5,13 @@ const router = Router();
 router.post('/', (req: Request, res: Response) => {
   res.clearCookie('refresh_token', {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'none'
   });
 
   res.clearCookie('access_token', {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'none'
   });
 

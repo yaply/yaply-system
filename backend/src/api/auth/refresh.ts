@@ -36,7 +36,7 @@ router.post('/', async (req: Request, res: Response) => {
 
     res.cookie('access_token', newAccessToken, {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'none',
       maxAge: 60 * 60 * 1000 // 1 hour
     });
