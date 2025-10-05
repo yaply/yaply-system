@@ -459,6 +459,7 @@ const openReportModal = (commentToReport: Comment) => {
         setReportReason(null); // Clear previous reason
         setReportDetails(''); // Clear previous details
         setReportModalState({ isOpen: true, step: 'initial', targetComment: commentToReport });
+        document.body.style.overflow = 'hidden';
     };
 
     const closeReportModal = () => {
@@ -466,6 +467,7 @@ const openReportModal = (commentToReport: Comment) => {
         // Optionally reset reason and details here too if not done elsewhere
         setReportReason(null);
         setReportDetails('');
+        document.body.style.overflow = '';
     };
 
     const navigateReportStep = (nextStep: 'initial' | 'website_reason' | 'yaply_reason') => {
@@ -716,8 +718,6 @@ const openReportModal = (commentToReport: Comment) => {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    onAnimationStart={() => document.body.style.overflow = 'hidden'}
-                    onAnimationComplete={() => { if (!reportModalState.isOpen) document.body.style.overflow = ''; }}
                 >
                     <div className="bg-popover rounded-lg shadow-xl border border-popover-border p-5 sm:p-6 w-full max-w-md max-h-[90vh] overflow-y-auto flex flex-col" ref={reportPopupRef}>
                         <div className="flex justify-between items-center mb-4 shrink-0">
@@ -793,7 +793,7 @@ const openReportModal = (commentToReport: Comment) => {
                                         className={`w-full px-4 py-2.5 rounded-md font-medium transition-opacity text-sm
                                             ${reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply"))
                                             ? "bg-text-secondary/30 text-text-secondary cursor-not-allowed"
-                                            : "bg-accent text-primary-foreground hover:opacity-90"
+                                            : "bg-popover text-popover-foreground hover:opacity-90"
                                         }`}
                                         onClick={() => navigateReportStep('yaply_reason')}
                                         disabled={reported.some(item => item.startsWith(reportModalState.targetComment!.commenter_id + "$$$<<<>>>...") && item.endsWith("yaply"))}

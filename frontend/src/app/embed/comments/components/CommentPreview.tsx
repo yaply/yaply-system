@@ -1,20 +1,31 @@
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import { Comment as CommentType } from "../types";
+import { Comment as CommentType, UserData } from "../types";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { sanitizeComment } from "../hooks/useSanitizeComment";
 import { RiShieldStarLine } from "react-icons/ri";
+import { CommentActions } from "./CommentActions";
 
 interface CommentProps {
   comment: CommentType;
   mods: string[]; // Array of moderator IDs	
   mentionableUsers: string[];
+  userData: UserData | null;
+  setComments: (value: CommentType[]) => void;
+  comments: CommentType[];
+  setPinnedComment: (value: CommentType | null) => void;
+  isCommentSectionLocked: boolean;
 }
 
 export const CommentPreview = ({
   comment,
   mods,
-  mentionableUsers
+  mentionableUsers,
+  userData,
+  setComments,
+  comments,
+  setPinnedComment,
+  isCommentSectionLocked
 }: CommentProps) => {
   // Helper function to format timestamp based on time difference
   function formatTimestamp(date: string) {
@@ -174,18 +185,31 @@ export const CommentPreview = ({
 
             <div className="flex-1 min-w-0">
               {/* Container for Name and Badge */}
-              <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
-                <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
-                  <span style={getDisplayNameStyle()}>
-                    {comment.commenter?.user_display_name || "Anonymous"}
-                  </span>
-                  {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
-                    <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
-                      <RiShieldStarLine className="h-3.5 w-3.5" />
-                      Moderator
+              <div className="flex items-center justify-between gap-1 sm:gap-2">
+                <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                  <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
+                    <span style={getDisplayNameStyle()}>
+                      {comment.commenter?.user_display_name || "Anonymous"}
                     </span>
-                  )}
-                </span>
+                    {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
+                      <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                        <RiShieldStarLine className="h-3.5 w-3.5" />
+                        Moderator
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <CommentActions
+                  commentId={comment.id}
+                  commentObj={comment}
+                  setEditingId={() => {}} // No-op for preview
+                  userData={userData}
+                  setComments={setComments}
+                  comments={comments}
+                  setPinnedComment={setPinnedComment}
+                  isCommentSectionLocked={isCommentSectionLocked}
+                  mods={mods}
+                />
               </div>
 
               {/* Timestamp on a new line */}

@@ -66,42 +66,51 @@ export default function LoginPopup() {
 
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-text-primary p-4">
-      <div className="relative bg-foreground p-6 pt-10 rounded-lg shadow-xl w-full max-w-sm border border-border">
+    <div className="min-h-screen flex items-center justify-center bg-background text-text-primary p-4 relative overflow-hidden">
+      {/* Subtle background decoration */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 -left-4 w-72 h-72 bg-primary/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 -right-4 w-96 h-96 bg-primary/5 rounded-full blur-3xl" />
+      </div>
+
+      <div className="relative bg-foreground p-8 rounded-2xl shadow-2xl w-full max-w-md border border-border/50 backdrop-blur-sm z-10">
         <button
           onClick={closeWindow}
-          className="absolute top-3 right-3 p-1 rounded-full text-text-secondary hover:text-text-primary hover:bg-foreground-hover transition-all duration-150 ease-in-out hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary"
+          className="absolute top-4 right-4 p-1.5 rounded-full text-text-secondary hover:text-text-primary hover:bg-foreground-hover transition-all duration-200 ease-in-out hover:rotate-90 focus:outline-none focus:ring-2 focus:ring-primary"
           aria-label="Close login window"
         >
-          <RiCloseLine size={20} />
+          <RiCloseLine size={22} />
         </button>
 
-        <h2 className="text-xl font-semibold mb-6 text-center text-text-primary">Login to Yaply</h2>
+        <div className="mb-8 text-center">
+          <h2 className="text-2xl font-bold mb-2 text-text-primary">Welcome back</h2>
+          <p className="text-sm text-text-secondary">Sign in to continue to Yaply</p>
+        </div>
 
         <form className="space-y-5" onSubmit={handleLogin}>
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-text-secondary mb-1">Email</label>
+            <label htmlFor="email" className="block text-sm font-medium text-text-primary mb-2">Email</label>
             <input
               id="email"
               type="email"
               placeholder="you@example.com"
-              className="w-full border border-border rounded-md px-3 py-2 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
+              className="w-full border border-border rounded-lg px-4 py-2.5 bg-background text-text-primary placeholder-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200"
               required
             />
           </div>
           <div className="relative">
-            <label htmlFor="password" className="block text-sm font-medium text-text-secondary mb-1">Password</label>
+            <label htmlFor="password" className="block text-sm font-medium text-text-primary mb-2">Password</label>
             <input
               id="password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
-              className="w-full border border-border rounded-md px-3 py-2 pr-10 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
+              className="w-full border border-border rounded-lg px-4 py-2.5 pr-11 bg-background text-text-primary placeholder-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200"
               required
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute inset-y-0 right-0 top-6 flex items-center px-3 text-text-secondary hover:text-text-primary hover:bg-foreground-hover focus:outline-none focus:ring-1 focus:ring-primary rounded-r-md transition-all duration-150 ease-in-out"
+              className="absolute inset-y-0 right-0 top-7 flex items-center px-3 text-text-secondary hover:text-text-primary focus:outline-none transition-colors duration-200"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <RiEyeOffLine size={20} /> : <RiEyeLine size={20} />}
@@ -112,46 +121,46 @@ export default function LoginPopup() {
 
           <button
             type="submit"
-            className="w-full bg-primary bg-gradient-to-br from-primary to-blue-600 dark:to-blue-500 text-white py-2 px-4 rounded-md font-medium transition-all duration-150 ease-in-out hover:opacity-90 hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-background"
+            className="w-full bg-primary text-white py-3 px-4 rounded-lg font-semibold transition-all duration-200 ease-in-out hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/20 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-background active:scale-[0.98]"
           >
-            Login
+            Sign in
           </button>
         </form>
 
-        <div className="my-6 flex items-center">
+        <div className="my-8 flex items-center">
           <div className="h-px bg-border flex-1" />
-          <span className="px-3 text-xs text-text-secondary uppercase">Or continue with</span>
+          <span className="px-4 text-xs text-text-secondary font-medium">or</span>
           <div className="h-px bg-border flex-1" />
         </div>
 
         <div className="space-y-3">
           <button
             onClick={() => handleOAuthLogin("google")}
-            className="w-full flex items-center justify-center gap-3 border border-border py-2 px-4 rounded-md text-text-primary transition-all duration-150 ease-in-out hover:bg-foreground-hover hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary focus:ring-offset-background"
+            className="w-full flex items-center justify-center gap-3 border border-border py-2.5 px-4 rounded-lg text-text-primary transition-all duration-200 ease-in-out hover:bg-foreground-hover hover:border-border/80 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 active:scale-[0.98]"
           >
             <FcGoogle size={20} />
-            <span className="text-sm font-medium">Google</span>
+            <span className="text-sm font-medium">Continue with Google</span>
           </button>
           <button
             onClick={() => handleOAuthLogin("discord")}
-            className="w-full flex items-center justify-center gap-3 border border-border py-2 px-4 rounded-md text-text-primary transition-all duration-150 ease-in-out hover:bg-foreground-hover hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary focus:ring-offset-background"
+            className="w-full flex items-center justify-center gap-3 border border-border py-2.5 px-4 rounded-lg text-text-primary transition-all duration-200 ease-in-out hover:bg-foreground-hover hover:border-border/80 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 active:scale-[0.98]"
           >
             <FaDiscord size={20} className="text-[#5865F2]" />
-            <span className="text-sm font-medium">Discord</span>
+            <span className="text-sm font-medium">Continue with Discord</span>
           </button>
           <button
             onClick={() => handleOAuthLogin("facebook")}
-            className="w-full flex items-center justify-center gap-3 border border-border py-2 px-4 rounded-md text-text-primary transition-all duration-150 ease-in-out hover:bg-foreground-hover hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary focus:ring-offset-background"
+            className="w-full flex items-center justify-center gap-3 border border-border py-2.5 px-4 rounded-lg text-text-primary transition-all duration-200 ease-in-out hover:bg-foreground-hover hover:border-border/80 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-primary/50 active:scale-[0.98]"
           >
             <FaFacebook size={20} className="text-[#1877F2]" />
-            <span className="text-sm font-medium">Facebook</span>
+            <span className="text-sm font-medium">Continue with Facebook</span>
           </button>
         </div>
 
-        <div className="mt-6 text-center text-sm">
+        <div className="mt-8 text-center text-sm">
           <span className="text-text-secondary">Don&apos;t have an account? </span>
-          <a href="/auth/register" className="font-medium text-primary hover:underline focus:outline-none focus:ring-1 focus:ring-primary rounded focus:ring-offset-background">
-            Register
+          <a href="/auth/register" className="font-semibold text-primary hover:text-primary/80 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 rounded px-1">
+            Sign up
           </a>
         </div>
 
