@@ -48,7 +48,7 @@ app.get('/test-cors', (req, res) => {
     res.json({ message: 'CORS test successful' });
 });
 
-const allowedOrigins = [process.env.FRONTEND_URL, "http://localhost:3001"];
+const allowedOrigins = [process.env.FRONTEND_URL, process.env.LANDING_PAGE_URL, "http://localhost:3001"];
 
 app.use(cookieParser());
 
