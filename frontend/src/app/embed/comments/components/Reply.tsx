@@ -9,6 +9,52 @@ import { RiEyeCloseLine, RiShieldStarLine, RiForbid2Line } from 'react-icons/ri'
 import Edit from "./Edit";
 import { ProfilePopout } from './ProfilePopout';
 
+function formatRepliedContent(raw?: string) {
+  if (!raw) return null;
+
+  let content = raw;
+
+  // Handle spoilers
+  content = content.replace(/\|\|.*?\|\|/g, "(Spoiler hidden)");
+
+  // Remove markdown characters FIRST (except brackets for links)
+  content = content.replace(/[*\-`~_>]/g, "");
+  
+  // Handle links [text](url) AFTER removing other markdown
+  content = content.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
+    return `<span class="text-primary">${text}</span>`;
+  });
+
+  // Remove any remaining brackets and parentheses (but keep dashes)
+  content = content.replace(/[\[\]()]/g, "");
+
+
+
+  // Trim + limit length to 30 chars
+  // If content is wrapped in a single <span>...</span>, don't slice inside the tag
+  if (
+    content.startsWith('<span') &&
+    content.endsWith('</span>')
+  ) {
+    // Find the closing '>' of the opening <span ...>
+    const openTagEnd = content.indexOf('>') + 1;
+    const closeTagStart = content.lastIndexOf('</span>');
+    const inner = content.slice(openTagEnd, closeTagStart);
+    if (inner.length > 30) {
+      content =
+        content.slice(0, openTagEnd) +
+        inner.slice(0, 30) +
+        "…" +
+        content.slice(closeTagStart);
+    }
+  } else if (content.length > 30) {
+    content = content.slice(0, 30) + "…";
+  }
+
+
+  return content;
+}
+
 interface ReplyProps {
   reply: Comment;
   replyingTo: number | null;
@@ -447,7 +493,10 @@ const ReplyComponent = ({
                     {repliedContent?.is_deleted
                       ? 'Original comment has been deleted.'
                       : repliedContent?.content
-                        ? repliedContent.content.slice(0, 30) + (repliedContent.content.length > 30 ? '…' : '')
+                        ? <span
+  className="text-text-secondary/80 text-xs truncate flex items-center gap-1"
+  dangerouslySetInnerHTML={{ __html: formatRepliedContent(repliedContent?.content) || "" }}
+/>
                         : null}
                     </span>
                 </div>

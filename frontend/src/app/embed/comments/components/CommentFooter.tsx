@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { KeyboardShortcutsPopup } from './KeyboardShortcutsPopup';
+import { Yaply } from './YaplyLogo';
 
 export const CommentFooter = () => {
     const [showKeyboardHelp, setShowKeyboardHelp] = useState(false);
@@ -8,7 +9,7 @@ export const CommentFooter = () => {
         <div className="mt-8 pt-4 border-t border-border">
             <div className="flex items-center justify-between text-sm text-text-secondary">
                 <div className="flex items-center gap-2">
-                    <span className="font-semibold text-text-primary">yaply</span>
+                    <Yaply className="font-semibold text-text-primary h-4 w-auto" />
                     <button 
                         className="p-1.5 hover:bg-foreground-hover rounded-md transition-colors"
                         onClick={() => setShowKeyboardHelp(true)}
