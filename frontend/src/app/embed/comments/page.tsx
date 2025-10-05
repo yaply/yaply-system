@@ -272,13 +272,24 @@ useEffect(() => {
 
   // Separate effect to handle highlighted comments (moved out of buildCommentTree)
   useEffect(() => {
-    comments.forEach((comment) => {
-      // this is for comment sharing
-      if (comment.isHighlighted) {
-        setHighlightedCommentObj(comment);
-        setHaveHighlightedComment(true);
+    const findHighlightedComment = (commentList: CommentType[]): CommentType | null => {
+      for (const comment of commentList) {
+        if (comment.isHighlighted) {
+          return comment;
+        }
+        if (comment.replies && comment.replies.length > 0) {
+          const found = findHighlightedComment(comment.replies);
+          if (found) return found;
+        }
       }
-    });
+      return null;
+    };
+
+    const highlighted = findHighlightedComment(comments);
+    if (highlighted) {
+      setHighlightedCommentObj(highlighted);
+      setHaveHighlightedComment(true);
+    }
   }, [comments]);
 
   useEffect(() => {
@@ -1161,7 +1172,16 @@ useEffect(() => {
                   </span>
                 </div>
                 <div className="p-4">
-                  <CommentPreview comment={highlightedCommentObj} mods={mods} mentionableUsers={mentionableUsers} />
+                  <CommentPreview 
+                    comment={highlightedCommentObj} 
+                    mods={mods} 
+                    mentionableUsers={mentionableUsers}
+                    userData={userData}
+                    setComments={setComments}
+                    comments={comments}
+                    setPinnedComment={setPinnedComment}
+                    isCommentSectionLocked={isCommentSectionLocked}
+                  />
                 </div>
               </div>
             )}
@@ -1185,7 +1205,16 @@ useEffect(() => {
                   )}
                 </div>
                 <div className="p-4">
-                  <CommentPreview comment={pinnedComment} mods={mods} mentionableUsers={mentionableUsers} />
+                  <CommentPreview 
+                    comment={pinnedComment} 
+                    mods={mods} 
+                    mentionableUsers={mentionableUsers}
+                    userData={userData}
+                    setComments={setComments}
+                    comments={comments}
+                    setPinnedComment={setPinnedComment}
+                    isCommentSectionLocked={isCommentSectionLocked}
+                  />
                 </div>
               </div>
             )}
