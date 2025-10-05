@@ -21,6 +21,8 @@ function formatRepliedContent(raw?: string) {
   content = content.replace(/[*\-`~_>]/g, "");
   
   // Handle links [text](url) AFTER removing other markdown
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   content = content.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, url) => {
     return `<span class="text-primary">${text}</span>`;
   });
