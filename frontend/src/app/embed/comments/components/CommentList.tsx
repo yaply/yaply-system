@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'; 
+import React, { useState, useEffect, useCallback, useMemo } from 'react'; 
 import { AnimatePresence, motion } from 'framer-motion';
-import { Comment as CommentType } from '../types';
-import { Comment } from '../components/Comment';
+import type { Comment as CommentType, UserData, GifResult } from '../types';
+import { Comment as CommentComponent } from '../components/Comment';
 import { CommentFooter } from './CommentFooter';
+import { ImageModal } from './ImageModal';
 
 interface CommentListProps {
     comments: CommentType[];
@@ -10,10 +11,28 @@ interface CommentListProps {
     setReplyingTo: (value: number | null) => void;
     handleSubmit: (comment: string, parentId?: number | null) => void;
     insertFormat: (text: string) => void;
-    setIsLoading: (value: boolean) => void;
     isSortTransitioning?: boolean; // Add this prop for sort transition state
     sortKey?: string; // Add this prop to identify the current sort method
     commentSectionId: string;
+    userData: UserData | null;
+    setHasAttachmentMainComment: (value: boolean) => void;
+    hasAttachmentMainComment: boolean;
+    errorWhenSubmitting?: string | null;
+    editingId: number | null;
+    setEditingId: (value: number | null) => void;
+    setComments: (value: CommentType[]) => void;
+    setErrorWhenSubmitting: (value: string | null) => void;
+    whichErrorComment: number | null;
+    setWhichErrorComment: (value: number | null) => void;
+    setPinnedComment: (value: CommentType | null) => void;
+    mods: string[];
+    mentionableUsers: string[];
+    setMentionableUsers: (value: string[]) => void;
+    setCommentsFromThread: (value: CommentType[]) => void;
+    isCommentSectionLocked: boolean;
+    // GIF-related props
+    gifResults: GifResult[];
+    handleFetchGifs: (query: string) => Promise<void>;
 }
 
 function CommentList({ 
@@ -21,18 +40,45 @@ function CommentList({
     replyingTo, 
     setReplyingTo, 
     handleSubmit, 
-    insertFormat, 
-    setIsLoading,
+    insertFormat,
     isSortTransitioning = false,
     sortKey = 'default',
     commentSectionId,
+    userData,
+    setHasAttachmentMainComment,
+    hasAttachmentMainComment,
+    errorWhenSubmitting,
+    editingId,
+    setEditingId,
+    setComments,
+    setErrorWhenSubmitting,
+    whichErrorComment,
+    setWhichErrorComment,
+    setPinnedComment,
+    mods,
+    mentionableUsers,
+    setMentionableUsers,
+    setCommentsFromThread,
+    isCommentSectionLocked,
+    gifResults,
+    handleFetchGifs
 }: CommentListProps) {
     const [timestamps, setTimestamps] = useState<{ [key: string]: string }>({});
     const [votes, setVotes] = useState<Record<number, 'up' | 'down' | null>>({});
     const [activeCommentIndex, setActiveCommentIndex] = useState(0);
+    const [modalImage, setModalImage] = useState<string | null>(null);
+
+        // Function to open the modal (Add these functions)
+    const openImageModal = (imageUrl: string) => {
+        setModalImage(imageUrl);
+    };
+    
+        // Function to close the modal (Add these functions)
+    const closeImageModal = () => {
+        setModalImage(null);
+    };
 
     const handleNavigateComment = useCallback((index: number) => {
-        console.log(`[CommentList] handleNavigateComment called with index: ${index}`);
         setActiveCommentIndex(index);
         const commentElement = document.getElementById(`comment-${index}`);
         if (commentElement) {
@@ -43,24 +89,19 @@ function CommentList({
         }
     }, []);
 
-    const handleVote = (commentId: number, voteType: 'up' | 'down' | null) => {
+    const handleVote = useCallback((commentId: number, voteType: 'up' | 'down' | null) => {
         setVotes(prev => ({
             ...prev,
             [commentId]: voteType
         }));
-        
-        // Here you would typically make an API call to update the vote
-        // Example:
-        // updateVoteInDatabase(commentId, voteType);
-    };
+    }, []);
 
-    // Helper function to format timestamp based on time difference
-    function formatTimestamp(unixTimestamp: number) {
-        console.log("Format Timestamp was ran.");
-        const now: Date = new Date(); // Ensure 'now' is a Date object
-        const commentDate: Date = new Date(unixTimestamp * 1000); // Convert Unix timestamp to Date
-        console.log(commentDate);
-        const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000); // Use getTime() to ensure numeric operations
+    
+    // Memoize timestamp formatting to avoid recalculation on every render
+    const formatTimestamp = useCallback((unixTimestamp: number) => {
+        const now: Date = new Date();
+        const commentDate: Date = new Date(unixTimestamp * 1000);
+        const diffInSeconds: number = Math.floor((now.getTime() - commentDate.getTime()) / 1000);
     
         if (diffInSeconds < 60) {
             return "Just now";
@@ -80,55 +121,45 @@ function CommentList({
             const months = Math.floor(diffInSeconds / 2592000);
             return `${months} month${months > 1 ? 's' : ''} ago`;
         }
-    }
+    }, []);
 
-    useEffect(() => {
-        // A recursive function to traverse through all comments and nested replies
-        const updateTimestamps = (commentsList: any[]): { [key: string]: string } => {
-            const updatedTimestamps: { [key: string]: string } = {};
-    
-            commentsList.forEach(comment => {
-                const timestamp = formatTimestamp(Number(comment.commented_time));
-                updatedTimestamps[comment.id] = timestamp;
-                comment.timestamp = timestamp;
-    
-                if (comment.replies && comment.replies.length > 0) {
-                    comment.replies.forEach((reply: any) => {
-                        const reply_timestamp = formatTimestamp(Number(reply.commented_time));
-                        updatedTimestamps[reply.id] = reply_timestamp;
-                        reply.timestamp = reply_timestamp;
+    // Memoize timestamp updates to avoid unnecessary recalculations
+    const updateTimestamps = useCallback((commentsList: CommentType[]): { [key: string]: string } => {
+        const updatedTimestamps: { [key: string]: string } = {};
 
-                        // Recurse for nested replies
-                        if (reply.replies && reply.replies.length > 0) {
-                            const nestedRepliesTimestamps = updateTimestamps(reply.replies); // Recursive call for nested replies
-                            Object.assign(updatedTimestamps, nestedRepliesTimestamps);
-                        }
-                    });
-                }
-            });
+        const processComment = (comment: CommentType) => {
+            const timestamp = formatTimestamp(Number(comment.commented_time));
+            updatedTimestamps[comment.id] = timestamp;
+            comment.timestamp = timestamp;
 
-            console.log("Updated Timestamps: ", updatedTimestamps);
-
-            return updatedTimestamps;
+            if (comment.replies && comment.replies.length > 0) {
+                comment.replies.forEach(processComment);
+            }
         };
 
-        // Update the timestamps immediately after the first render
+        commentsList.forEach(processComment);
+        return updatedTimestamps;
+    }, [formatTimestamp]);
+
+    // Only update timestamps on initial load and every minute, not on every comment change
+    useEffect(() => {
         const initialTimestamps = updateTimestamps(comments);
-        setTimestamps(initialTimestamps); // Set initial timestamps
+        setTimestamps(initialTimestamps);
 
-        // Set the interval to update timestamps every minute
         const interval = setInterval(() => {
-            const updatedTimestamps = updateTimestamps(comments);
-            setTimestamps(updatedTimestamps);
-        }, 60000); // Update every minute (60,000 ms)
+            setTimestamps(prev => {
+                // Only update if component is still mounted and has comments
+                if (comments.length > 0) {
+                    return updateTimestamps(comments);
+                }
+                return prev;
+            });
+        }, 60000);
 
-        // Clean up the interval on component unmount
         return () => clearInterval(interval);
+    }, [comments, updateTimestamps]);
 
-    }, [comments]); // Dependency on comments to trigger updates
-
-
-    const itemVariants = {
+    const itemVariants = useMemo(() => ({
         hidden: { opacity: 0, y: -20 },
         visible: (i: number) => ({ 
             opacity: 1, 
@@ -142,14 +173,12 @@ function CommentList({
             } 
         }),
         exit: { opacity: 0, y: 20, transition: { duration: 0.15 } }
-    };
-
-    console.log(`[CommentList] Rendering. activeCommentIndex: ${activeCommentIndex}, comments.length: ${comments.length}`);
+    }), []);
 
     return (
         <div>
             <motion.div
-                className="space-y-6"
+                className="space-y-2"
                 initial="hidden"
                 animate="visible"
                 variants={{
@@ -166,58 +195,72 @@ function CommentList({
                 key={sortKey}
             >
                 <AnimatePresence mode="popLayout">
-                    {comments.map((comment, idx) => (
-                        <motion.div
-                            key={`comment-motion-${comment.id}`}
-                            custom={idx}
-                            variants={itemVariants}
-                            exit="exit"
-                            className={isSortTransitioning ? "comment-sort-transition" : ""}
-                        >
-                            <Comment
-                                key={comment.id}
-                                id={`comment-${idx}`}
-                                comment={comment}
-                                replyingTo={replyingTo}
-                                setReplyingTo={setReplyingTo}
-                                onReplySubmit={handleSubmit}
-                                insertFormat={insertFormat}
-                                timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
-                                onVote={handleVote}
-                                currentVote={votes[comment.id]}
-                                votes={votes}
-                                index={idx}
-                                totalComments={comments.length}
-                                onNavigateComment={handleNavigateComment}
-                                isActive={idx === activeCommentIndex}
-                                commentSectionId={commentSectionId}
-                                sortKey={sortKey}
-                            />
-                        </motion.div>
-                    ))}
+                    {comments.length > 0 ? (
+                        comments.map((comment, idx) => (
+                            <motion.div
+                                key={`comment-motion-${comment.id}`}
+                                custom={idx}
+                                variants={itemVariants}
+                                exit="exit"
+                                className={isSortTransitioning ? "comment-sort-transition" : ""}
+                            >
+                                <CommentComponent
+                                    key={comment.id}
+                                    id={`comment-${idx}`}
+                                    comment={comment}
+                                    replyingTo={replyingTo}
+                                    setReplyingTo={setReplyingTo}
+                                    onReplySubmit={handleSubmit}
+                                    insertFormat={insertFormat}
+                                    timestamp={timestamps[comment.id] || formatTimestamp(Number(comment.commented_time))}
+                                    onVote={handleVote}
+                                    currentVote={votes[comment.id]}
+                                    votes={votes}
+                                    index={idx}
+                                    totalComments={comments.length}
+                                    onNavigateComment={handleNavigateComment}
+                                    isActive={idx === activeCommentIndex}
+                                    commentSectionId={commentSectionId}
+                                    sortKey={sortKey}
+                                    userData={userData}
+                                    setHasAttachmentMainComment={setHasAttachmentMainComment}
+                                    hasAttachmentMainComment={hasAttachmentMainComment}
+                                    openImageModal={openImageModal}
+                                    errorWhenSubmitting={errorWhenSubmitting}
+                                    editingId={editingId}
+                                    setEditingId={setEditingId}
+                                    comments={comments}
+                                    setComments={setComments}
+                                    setErrorWhenSubmitting={setErrorWhenSubmitting}
+                                    whichCommentError={whichErrorComment}
+                                    setWhichCommentError={setWhichErrorComment}
+                                    setPinnedComment={setPinnedComment}
+                                    mods={mods}
+                                    mentionableUsers={mentionableUsers}
+                                    setMentionableUsers={setMentionableUsers}
+                                    setCommentsFromThread={setCommentsFromThread}
+                                    isCommentSectionLocked={isCommentSectionLocked}
+                                    gifResults={gifResults}
+                                    handleFetchGifs={handleFetchGifs}
+                                />
+                            </motion.div>
+                        ))
+                    ) : (
+                        <p className="text-text-secondary text-center">No comments yet, start the conversation now!</p>
+                    )}
                 </AnimatePresence>
+
+                <div id="loadingMoreComments">
+                    <p className="text-text-secondary text-center">Fetching more comments...</p>
+                </div>
             </motion.div>
 
-            <style jsx global>{`
-                .comment-sort-transition {
-                    transition: all 0.25s ease; // Faster transition
-                    background-color: rgba(243, 244, 246, 0.5);
-                    border-radius: 0.375rem;
-                }
-                
-                @keyframes highlight-fade {
-                    0% { background-color: rgba(219, 234, 254, 0.4); }
-                    100% { background-color: transparent; }
-                }
-                
-                .comment-active {
-                    animation: highlight-fade 0.6s ease-out; // Faster animation
-                }
-            `}</style>
+            <ImageModal imageUrl={modalImage} onClose={closeImageModal} />
+
             
             <CommentFooter />
         </div>
     );
 }
 
-export default CommentList;
+export default React.memo(CommentList);

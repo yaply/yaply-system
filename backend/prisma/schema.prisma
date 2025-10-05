@@ -16,50 +16,200 @@ datasource db {
 model Website {
   id                String   @id @db.Text
   url               String   @unique @db.Text
+  name              String?  @db.Text
   comment_sections  Int      @default(0)
-  reports           Int      @default(0)
   pending_comments  Int      @default(0)
-  owner             String   @db.Text
-  ownerRelation     Users    @relation(fields: [owner], references: [user_id], onDelete: Cascade)
+  owner_id          String   @db.Text @default("")
+  owner             Users    @relation(fields: [owner_id], references: [user_id], onDelete: Cascade)
   cachedActivities  CachedCommentActivity[]
   commentSections   CommentSection[]
+  moderators        Users[]  @relation("WebsiteModerators")
+  bans              WebsiteBan[]
+  reports           Reports[] @relation("WebsiteReports")
+  reports_yaply     YaplyAdminReports[] @relation("WebsiteReports_Yaply")
+  modInvitations    WebsiteModInvitations[]
+  moderationHistories ModerationHistory[]
+
+  minimum_account_age_in_days  Int     @default(0)
+  enable_auto_flag             Boolean @default(false)
+  bad_word_filter              Boolean @default(false)
+  spam_protection              Boolean @default(false)
+  auto_action_rules            Json?
+  theme    String @default("white")
+  website_rules String? @db.Text
+
+  analytics WebsiteAnalytics[]
+}
+
+model WebsiteAnalytics {
+  id           String   @id @default(cuid()) // unique ID
+  website_id   String   @db.Text
+  website      Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+
+  period       AnalyticsPeriod // enum below (7d, 30d, etc.)
+  expires_at   Int             // UNIX timestamp
+
+  total_comments    String?
+  total_comments__percentage_change  String?
+  active_users      String?
+  active_users__percentage_change   String?
+  total_views       String?
+  total_views__percentage_change   String?
+  flagged_content   String?
+  flagged_content__percentage_change String?
+
+  top_moderators Json?
+  top_commenters    Json?
+
+  total_reported      String?
+  pending_review     String?
+  total_banned       String?
+  total_auto_flagged String?
+
+  active_timeouts    String?
+  top_moderators_by_bans   Json?
+  top_moderators_by_mutes  Json?
+  top_moderators_by_warns Json?
+
+  top_countries      Json?
+
+  comments_chart     Json?
+  users_chart        Json?
+
+  @@unique([website_id, period]) // only one entry per period per website
+}
+
+enum AnalyticsPeriod {
+  SEVEN_DAYS   @map("7_DAYS")
+  THIRTY_DAYS  @map("30_DAYS")
+  NINETY_DAYS  @map("90_DAYS")
+  ONE_YEAR     @map("365_DAYS")
+}
+
+model WebsiteViewEvent {
+  id          String   @id @default(cuid())
+  website_id  String   @db.Text
+  country     String?
+  created_at  DateTime @default(now())
+}
+
+model WebsiteActivityEvent {
+  id          String   @id @default(cuid())
+  website_id  String   @db.Text
+  user_id     String?  @db.Text
+  action      String   // e.g. "posted_comment", "liked", etc.
+  created_at  DateTime @default(now())
+}
+
+model WebsiteBan {
+  id            String   @id @default(cuid())
+
+  user          Users    @relation("UserBans", fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id       String   @db.Text
+
+  website       Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+  website_id    String   @db.Text
+
+  reason        String   @default("") @db.Text
+  banned_at     DateTime @default(now())
+  unban_at      DateTime?
+
+  issued_by     Users?   @relation("IssuedBans", fields: [issued_by_id], references: [user_id], onDelete: Cascade)
+  issued_by_id  String?  @db.Text
+}
+
+model ModerationHistory {
+  id            String   @id @default(cuid())
+
+  user          Users    @relation("UserModHistory", fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id       String   @db.Text
+
+  website       Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+  website_id    String   @db.Text
+
+  type          String   @db.Text
+
+  issued_by     Users?   @relation("IssuedModerations", fields: [issued_by_id], references: [user_id], onDelete: Cascade)
+  issued_by_id  String?  @db.Text
+  is_automatic  Boolean  @default(false)
+
+  reason        String   @default("") @db.Text
+  created_at     DateTime
+
+  is_read_if_warn  Boolean  @default(false)
+}
+
+model WebsiteModInvitations {
+  id            String   @id @default(cuid())
+
+  invited_user_id String
+  for_website_id  String
+
+  invited_user  Users   @relation("InvitedUser", fields: [invited_user_id], references: [user_id], onDelete: Cascade)
+  for_website   Website @relation(fields: [for_website_id], references: [id], onDelete: Cascade)
+
+  invited_at    BigInt  @default(dbgenerated("EXTRACT(EPOCH FROM NOW())")) 
 }
 
 model CommentSection {
   id               String   @id @db.Text
-  website          Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
   website_id       String   @db.Text
+  website          Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
   comments_count   Int      @default(0)
   created_at       BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   comments         Comment[]
   reports          Reports[]
   autoFlags        AutoFlag[]
-  title            String   @db.Text()
+  reports_yaply    YaplyAdminReports[]
+  title            String   @db.Text
+
+  is_locked        Boolean   @default(false)
+
+  pinned_comment_id Int?     @unique
+  pinned_comment    Comment? @relation("PinnedComment", fields: [pinned_comment_id], references: [id], onDelete: SetNull)
 }
 
 model Comment {
-  id                 Int       @id @default(autoincrement())
-  comment_section_id String    @db.Text
-  commentSection     CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)  // Reverse relation
-  parent_comment_id  Int?
-  parentComment      Comment?  @relation("CommentParent", fields: [parent_comment_id], references: [id], onDelete: SetNull)
-  childComments      Comment[] @relation("CommentParent") // Reverse side of the self-relation
-  nested_level_2_comment_id String @db.Text @default("")
-  nested_level       Int       @default(0)
-  upvotes            Int       @default(0)
-  downvotes          Int       @default(0)
-  upvoters           Users[]   @relation("Upvotes")
-  downvoters         Users[]   @relation("Downvotes")
-  relevance          Int       @default(0)
-  commented_time     DateTime  @default(now())
-  commenter          Users?    @relation(fields: [commenter_id], references: [user_id], onDelete: SetNull)
-  commenter_id       String?   @db.Text
-  attachment         String?   @db.Text
-  content            String?   @db.Text
-  reports            Reports[]
-  auto_flags         AutoFlag[]
-  reply_count        Int       @default(0)
-  replying_to        String?   @db.Text // The ID of the user whom its being replied to
+  id                       Int       @id @default(autoincrement())
+  comment_section_id       String    @db.Text
+  commentSection           CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
+
+  parent_comment_id        Int?
+  parentComment            Comment?  @relation("CommentParent", fields: [parent_comment_id], references: [id], onDelete: SetNull)
+  childComments            Comment[] @relation("CommentParent")
+
+  nested_level_2_comment_id String    @db.Text @default("")
+  nested_level             Int       @default(0)
+
+  upvotes                  Int       @default(0)
+  downvotes                Int       @default(0)
+  upvoters                 Users[]   @relation("Upvotes")
+  downvoters               Users[]   @relation("Downvotes")
+
+  relevance                Int       @default(0)
+  commented_time           DateTime  @default(now())
+
+  commenter_id             String?   @db.Text
+  commenter                Users?    @relation("CommenterUser", fields: [commenter_id], references: [user_id], onDelete: SetNull)
+
+  replying_to_id           String?   @db.Text
+  replying_to              Users?    @relation("ReplyingToUser", fields: [replying_to_id], references: [user_id], onDelete: SetNull)
+
+  attachment               String?   @db.Text
+  content                  String?   @db.Text
+  attachment_is_spoiler    Boolean?  @default(false)
+
+  is_edited                Boolean?  @default(false)
+  is_deleted               Boolean?  @default(false)
+
+  reports                  Reports[]
+  reports_yaply            YaplyAdminReports[]
+  auto_flags               AutoFlag[]
+  reply_count              Int       @default(0)
+
+  pinned_in_section CommentSection? @relation("PinnedComment")
+
+  message_in_notifications Notification[] @relation("CommentForNotification")
 }
 
 model Reports {
@@ -68,14 +218,40 @@ model Reports {
   comment_id        Int
   commentSection    CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
   comment_section_id String @db.Text
-  user              Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  website_id        String  @db.Text
+  website           Website   @relation("WebsiteReports", fields: [website_id], references: [id], onDelete: Cascade)
+  user              Users    @relation("ReceivedReports", fields: [user_id], references: [user_id], onDelete: Cascade)
   user_id           String   @db.Text
+  reported_by_id    String  @db.Text
+  reported_by       Users   @relation("MadeReports", fields: [reported_by_id], references: [user_id], onDelete: Cascade)
   report_reason     String
   details           String?
   created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   resolved_at       BigInt?
   resolved          Boolean  @default(false)
   delete_at         BigInt?
+  resolved_action_taken  String? 
+}
+
+model YaplyAdminReports {
+  report_id         Int      @id @default(autoincrement())
+  comment           Comment  @relation(fields: [comment_id], references: [id], onDelete: Cascade)
+  comment_id        Int
+  commentSection    CommentSection @relation(fields: [comment_section_id], references: [id], onDelete: Cascade)
+  comment_section_id String @db.Text
+  website_id        String  @db.Text
+  website           Website   @relation("WebsiteReports_Yaply", fields: [website_id], references: [id], onDelete: Cascade)
+  user              Users    @relation("ReceivedReports_Yaply", fields: [user_id], references: [user_id], onDelete: Cascade)
+  user_id           String   @db.Text
+  reported_by_id    String  @db.Text
+  reported_by       Users   @relation("MadeReports_Yaply", fields: [reported_by_id], references: [user_id], onDelete: Cascade)
+  report_reason     String
+  details           String?
+  created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  resolved_at       BigInt?
+  resolved          Boolean  @default(false)
+  delete_at         BigInt?
+  resolved_action_taken  String? 
 }
 
 model AutoFlag {
@@ -87,11 +263,13 @@ model AutoFlag {
   user              Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
   user_id           String   @db.Text
   auto_flag_reason  String
+  bad_words         Json?
   details           String?
   created_at        BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   resolved_at       BigInt?
   resolved          Boolean  @default(false)
   delete_at         BigInt?
+  resolved_action_taken  String? 
 }
 
 model Users {
@@ -107,12 +285,54 @@ model Users {
   oauth_id         String?  @unique
   registered_at    BigInt   @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
   websites         Website[]
-  comments         Comment[]
-  reports          Reports[]
+  comments_made    Comment[] @relation("CommenterUser")
+  replies_received Comment[] @relation("ReplyingToUser")
+  reports          Reports[] @relation("ReceivedReports")
+  reports_made     Reports[] @relation("MadeReports")
+  reports_yaply    YaplyAdminReports[] @relation("ReceivedReports_Yaply")
+  reports_made_yaply YaplyAdminReports[] @relation("MadeReports_Yaply")
   autoFlags        AutoFlag[]
   oauths          OAuth[]
   upvoted    Comment[]  @relation("Upvotes")
   downvoted  Comment[]  @relation("Downvotes")
+  moderatedWebsites Website[] @relation("WebsiteModerators") // This line completes the many-to-many
+  bans          WebsiteBan[]   @relation("UserBans")       // bans this user has received
+  issued_bans   WebsiteBan[]   @relation("IssuedBans")     // bans this user has issued
+  user_notifications  Notification[]  @relation("UserNotifications")
+  notification_sources Notification[] @relation("NotificationSourceUser")
+  modInvitations      WebsiteModInvitations[] @relation("InvitedUser")
+  mod_history    ModerationHistory[]   @relation("UserModHistory")
+  issued_moderations    ModerationHistory[]   @relation("IssuedModerations")
+  yaply_admin_warnings YaplyAdminWarnings[]  @relation("ReceivedAdminWarnings")
+
+  has_colored_name_effect  Boolean @default(false)
+  name_color  String?
+  glow_color  String?
+  glow_enabled Boolean?
+  glow_animation String?
+  enable_name_effect Boolean?
+}
+
+enum NotificationTypes {
+  mentioned
+  replied
+}
+
+model Notification {
+  id            Int       @id @default(autoincrement())
+  user_id       String
+  user          Users     @relation("UserNotifications", fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  source_user_id String
+  source_user    Users     @relation("NotificationSourceUser", fields: [source_user_id], references: [user_id], onDelete: Cascade)
+
+  comment_id     Int
+  comment        Comment   @relation("CommentForNotification", fields: [comment_id], references: [id], onDelete: Cascade)
+
+  type           NotificationTypes
+
+  created_at     BigInt    @default(dbgenerated("EXTRACT(EPOCH FROM NOW())"))
+  read           Boolean   @default(false)
 }
 
 enum Provider {
@@ -140,4 +360,54 @@ model CachedCommentActivity {
   comment_count Int      @default(0)
 
   @@index([website_id, date], name: "idx_cached_comment_activity_website_date")
+}
+
+enum StatusesTypes {
+  degraded
+  partial
+  major
+  critical
+}
+
+enum Affects {
+  comment_interface
+  dashboard
+  cdn_and_assets
+  email_system
+  api
+  misc
+}
+
+model Statuses {
+  id      String    @id @default(uuid())
+  title   String
+  initial_message String
+  created_at  DateTime @default(now())
+  resolved_at DateTime?
+  type StatusesTypes
+  affects Affects
+  updates StatusUpdates[]
+}
+
+model StatusUpdates {
+  status_id String @db.Text
+  status Statuses @relation(fields: [status_id], references: [id], onDelete: Cascade)
+  id     String   @id @default(uuid())
+  message   String
+  posted_at   DateTime @default(now())
+  is_resolving_issue  Boolean @default(false)
+}
+
+model YaplyAdminWarnings {
+  id     String   @id @default(uuid())
+
+  user_id String @db.Text
+  user    Users  @relation("ReceivedAdminWarnings", fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  text String @db.Text 
+
+  comment_content String? @db.Text
+  comment_attachment String? @db.Text
+
+  issued_on DateTime @default(now())
 }

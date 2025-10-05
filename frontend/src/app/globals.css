@@ -1,28 +1,199 @@
 @import "tailwindcss";
 
+
+@theme {
+  /* Declare ALL variables you want Tailwind utilities for */
+  --color-primary: #2563eb; /* Blue-600 */
+  --color-background: #ffffff; /* White */
+  --color-foreground: #f9fafb; /* Gray-50 */
+  --color-text-primary: #111827; /* Gray-900 */
+  --color-text-secondary: #6b7280; /* Gray-500 */
+  --color-border: #e5e7eb; /* Gray-200 */
+  --color-accent: #5a2d23; /* Custom Accent */
+  --color-placeholder: #9ca3af;
+  --color-foreground-hover: #f3f4f6;
+  --color-primary-highlight: #DBEAFE66;
+  
+  --color-overlay: #00000099; /* Black @ 60% opacity */
+  --color-popover: var(--color-background); 
+  --color-popover-foreground: var(--color-text-primary); 
+  --color-popover-border: var(--color-border); 
+  --color-popover-hover: var(--color-foreground-hover); 
+  /* For shadows, rgba is often more practical for multiple layers & opacities. 
+     If a single color shadow is needed, hex could be used.
+     Example: --shadow-popover-hex: 0 0 15px #0000001A; (10% opacity black) */
+
+  --color-input: var(--color-background); 
+  --color-input-border: var(--color-border); 
+  --color-input-foreground: var(--color-text-primary); 
+  --color-input-placeholder: var(--color-placeholder); 
+
+  --color-scrollbar-thumb: var(--color-border); 
+  --color-scrollbar-thumb-hover: var(--color-text-secondary); 
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: #e0f2fe;    /* Light Sky Blue (approx. hsl(200 100% 97%)) */
+  --color-info-border: #7dd3fc;     /* Lighter Sky Blue (approx. hsl(200 90% 80%)) */
+  --color-info-text-primary: #0c4a6e; /* Darker Sky Blue (approx. hsl(205 70% 40%)) */
+  --color-info-icon: #38bdf8;       /* Sky Blue (approx. hsl(200 80% 55%)) */
+  --color-primary-foreground: #ffffff; /* Assuming white text for primary buttons */
+  --color-danger: #dc2626;          /* Red 600 */
+  --color-danger-hover: #b91c1c;    /* Red 700 */
+  --color-danger-text: #ffffff;     /* White for text on danger buttons */
+  --color-danger-ring: #ef4444;     /* Red 500 */
+  --color-danger-icon: #ef4444;     /* Red 500 */
+  --color-danger-soft-bg: #fee2e2;  /* Red 100 */
+  --color-danger-soft-border: #fecaca; /* Red 200 */
+  --color-danger-soft-text: #b91c1c; /* Red 700 */
+  --color-danger-border: #f87171;
+
+  --color-success-bg: #22c55e; /* Example: Green-500 */
+  --color-success-text: #ffffff;
+  --color-success-progress: #16a34a; /* Example: Green-600 */
+  --color-success-icon: #22c55e;
+
+  --color-warning-bg: #f59e0b; /* Example: Amber-500 */
+  --color-warning-text: #ffffff; /* Or a dark text like #78350f (Amber-800) if bg is lighter */
+  --color-warning-progress: #d97706; /* Example: Amber-600 */
+  --color-warning-icon: #f59e0b;
+
+  --color-info-progress: var(--color-info-icon);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Default Light Theme Values */
+  --color-primary: hsl(195 65% 55%);
+  --color-background: hsl(35 60% 97%);
+  --color-foreground: hsl(35 60% 95%);
+  --color-text-primary: hsl(25 20% 25%);
+  --color-text-secondary: hsl(25 15% 40%);
+  --color-border: hsl(35 40% 90%);
+  --color-accent: hsl(15 80% 95%);
+  --color-placeholder: hsl(25 15% 55%);
+  --color-foreground-hover: hsl(35 50% 94%);
+  --color-primary-highlight: hsl(195 65% 55% / 0.4);
+
+  --color-overlay: #00000099; /* Black @ 60% opacity */
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(25 20% 25%);
+  --color-popover-border: hsl(35 40% 90%);
+  --color-popover-hover: hsl(35 50% 94%);
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+
+  --color-input: hsl(35 40% 90%);
+  --color-input-border: hsl(35 40% 90%);
+  --color-input-foreground: hsl(25 20% 25%);
+  --color-input-placeholder: hsl(25 15% 55%);
+
+  --color-scrollbar-thumb: hsl(35 40% 90%);
+  --color-scrollbar-thumb-hover: hsl(25 15% 40%);
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: hsl(200 100% 97%);
+  --color-info-border: hsl(200 90% 80%);
+  --color-info-text-primary: hsl(205 70% 40%);
+  --color-info-icon: hsl(200 80% 55%);
+  --color-primary-foreground: hsl(210 40% 98%);
+
+  --color-danger: hsl(0 72% 51%);
+  --color-danger-hover: hsl(0 72% 45%);
+  --color-danger-text: hsl(0 0% 100%);
+  --color-danger-ring: hsl(0 72% 51%);
+  --color-danger-icon: hsl(0 72% 51%);
+  --color-danger-soft-bg: hsl(0 85% 97%);
+  --color-danger-soft-border: hsl(0 75% 90%);
+  --color-danger-soft-text: hsl(0 72% 45%);
+  --color-danger-border: hsl(0 75% 85%);
+
+  --color-share-bg-soft: hsl(262 83% 98%);
+  --color-share-border: hsl(262 83% 86%);
+  --color-share-text-primary: hsl(262 83% 58%);
+  --color-share-icon: hsl(262 83% 58%);
+
+  --color-success-bg: hsl(142 76% 36%);
+  --color-success-text: hsl(0 0% 100%);
+  --color-success-progress: hsl(142 76% 30%);
+  --color-success-icon: hsl(142 76% 36%);
+
+  --color-warning-bg: hsl(38 92% 50%);
+  --color-warning-text: hsl(0 0% 100%);
+  --color-warning-progress: hsl(38 92% 45%);
+  --color-warning-icon: hsl(38 92% 50%);
+
+  --color-info-progress: hsl(200 80% 55%);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+.dark {
+  /* Dark Theme Overrides */
+  --color-primary: hsl(195 70% 70%);
+  --color-background: hsl(210 25% 12%);
+  --color-foreground: hsl(210 25% 15%);
+  --color-text-primary: hsl(210 20% 92%);
+  --color-text-secondary: hsl(210 15% 65%);
+  --color-border: hsl(210 20% 22%);
+  --color-accent: hsl(210 20% 22%);
+  --color-placeholder: hsl(210 15% 65%);
+  --color-foreground-hover: hsl(210 20% 22%);
+  --color-primary-highlight: hsl(195 70% 70% / 0.2);
+
+  --color-overlay: #000000BF; /* Black @ 75% opacity */
+  --color-popover: hsl(210 25% 14%);
+  --color-popover-foreground: hsl(210 20% 92%);
+  --color-popover-border: hsl(210 20% 22%);
+  --color-popover-hover: hsl(210 20% 22%);
+  --shadow-popover: 0 10px 15px -3px rgba(0,0,0,0.4), 0 4px 6px -2px rgba(0,0,0,0.3);
+
+  --color-input: hsl(210 20% 22%);
+  --color-input-border: hsl(210 20% 22%);
+  --color-input-foreground: hsl(210 20% 92%);
+  --color-input-placeholder: hsl(210 15% 65%);
+
+  --color-scrollbar-thumb: hsl(210 20% 22%);
+  --color-scrollbar-thumb-hover: hsl(210 15% 65%);
+  --color-scrollbar-track: #00000000; /* Transparent */
+
+  --color-info-bg-soft: hsl(205 50% 15%);
+  --color-info-border: hsl(200 60% 35%);
+  --color-info-text-primary: hsl(200 90% 88%);
+  --color-info-icon: hsl(200 90% 75%);
+  --color-primary-foreground: hsl(195 30% 10%);
+
+  --color-danger: hsl(5 65% 55%);
+  --color-danger-hover: hsl(5 65% 50%);
+  --color-danger-text: hsl(210 20% 92%);
+  --color-danger-ring: hsl(5 65% 55%);
+  --color-danger-icon: hsl(0 75% 80%);
+  --color-danger-soft-bg: hsl(0 50% 15%);
+  --color-danger-soft-border: hsl(5 65% 50%);
+  --color-danger-soft-text: hsl(0 75% 80%);
+  --color-danger-border: hsl(5 65% 50%);
+
+  --color-share-bg-soft: hsl(262 83% 10%);
+  --color-share-border: hsl(262 83% 50%);
+  --color-share-text-primary: hsl(262 83% 85%);
+  --color-share-icon: hsl(262 83% 70%);
+
+  --color-success-bg: hsl(142 76% 36%);
+  --color-success-text: hsl(0 0% 100%);
+  --color-success-progress: hsl(142 76% 30%);
+  --color-success-icon: hsl(142 76% 70%);
+
+  --color-warning-bg: hsl(38 92% 50%);
+  --color-warning-text: hsl(0 0% 100%);
+  --color-warning-progress: hsl(38 92% 45%);
+  --color-warning-icon: hsl(38 92% 75%);
+
+  --color-info-progress: hsl(200 90% 75%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+
+
+/* Add more theme classes if needed (e.g., .theme-high-contrast) */
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: geist;
 }
 
 .comment-active {
@@ -45,11 +216,13 @@ body {
     outline-color: rgba(59, 130, 246, 0.8);
     transform: scale(1.005);
   }
+
   40% {
     background-color: rgba(59, 130, 246, 0.05);
     outline-color: rgba(59, 130, 246, 0.5);
     transform: scale(1);
   }
+
   100% {
     background-color: rgba(59, 130, 246, 0.05);
     outline-color: rgba(59, 130, 246, 0.5);
@@ -61,6 +234,7 @@ body {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
   }
+
   .comment-active-highlight {
     background-color: rgba(59, 130, 246, 0.1);
     outline-color: rgba(59, 130, 246, 0.6);
@@ -72,11 +246,25 @@ body {
   transition: border-color 0.2s ease;
 }
 
-.border-gray-200 { border-color: #e5e7eb; }
-.border-blue-200 { border-color: #bfdbfe; }
-.border-green-200 { border-color: #bbf7d0; }
-.border-purple-200 { border-color: #e9d5ff; }
-.border-orange-200 { border-color: #fed7aa; }
+.border-gray-200 {
+  border-color: #e5e7eb;
+}
+
+.border-blue-200 {
+  border-color: #bfdbfe;
+}
+
+.border-green-200 {
+  border-color: #bbf7d0;
+}
+
+.border-purple-200 {
+  border-color: #e9d5ff;
+}
+
+.border-orange-200 {
+  border-color: #fed7aa;
+}
 
 .markdown-content h1 {
   font-size: 1.5rem;
@@ -119,12 +307,12 @@ body {
   background-color: #f9f9f9;
 }
 
-.markdown-content p, 
-.markdown-content h1, 
-.markdown-content h2, 
-.markdown-content h3, 
-.markdown-content h4, 
-.markdown-content h5, 
+.markdown-content p,
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3,
+.markdown-content h4,
+.markdown-content h5,
 .markdown-content h6,
 .markdown-content li,
 .markdown-content pre,
@@ -137,9 +325,189 @@ body {
 }
 
 @media (max-width: 640px) {
+
   .markdown-content pre,
   .markdown-content code {
     max-width: calc(100vw - 4rem);
     overflow-x: auto;
   }
+}
+
+.Toastify__toast-container {
+  padding: 0.75rem; /* Add some padding around the container itself */
+  width: auto; /* Allow it to size based on content or max-width */
+  max-width: 380px; /* Adjust as needed */
+  z-index: 9999; /* Ensure it's on top */
+}
+
+.Toastify__toast {
+  font-family: geist, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  background-color: var(--color-popover);
+  color: var(--color-popover-foreground);
+  padding: 0.75rem 1rem; /* 12px 16px */
+  margin-bottom: 0.75rem; /* Spacing between toasts */
+  border-radius: 0.5rem; /* 8px */
+  box-shadow: var(--shadow-popover);
+  border: 1px solid var(--color-popover-border); /* Base border */
+  border-left-width: 4px; /* Thicker left border for accent */
+  border-left-color: var(--color-border); /* Default left border color, overridden by type */
+  display: flex;
+  align-items: center;
+  min-height: 56px; /* Ensure a decent minimum height */
+  position: relative; /* For progress bar positioning */
+  overflow: hidden; /* To contain the progress bar if it's inside */
+}
+
+.Toastify__toast-body {
+  font-size: 0.875rem; /* 14px */
+  line-height: 1.5;
+  padding: 0;
+  margin: 0;
+  flex-grow: 1;
+}
+
+.Toastify__toast-icon {
+  margin-right: 0.875rem; /* 14px space */
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  /* Default icon color will be overridden by type */
+}
+.Toastify__toast-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.Toastify__close-button {
+  color: var(--color-text-secondary);
+  opacity: 0.7;
+  background: transparent;
+  border: none;
+  padding: 0.25rem;
+  margin-left: 0.75rem;
+  align-self: center; /* Changed from center to flex-start for top alignment */
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.2s, color 0.2s;
+}
+.Toastify__close-button > svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.Toastify__close-button:hover,
+.Toastify__close-button:focus {
+  color: var(--color-text-primary);
+  opacity: 1;
+}
+
+.Toastify__progress-bar {
+  height: 3px; /* Slightly thinner */
+  background: var(--color-primary); /* Default, overridden by type */
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  /* Remove border-radius from progress bar if it's inside and flush */
+}
+
+/* --- Type-Specific Accent Styles --- */
+
+/* Success Toasts */
+.Toastify__toast--success {
+  border-left-color: var(--color-success-bg, #22c55e);
+}
+.Toastify__toast--success .Toastify__toast-icon svg {
+  fill: var(--color-success-icon, #22c55e);
+}
+.Toastify__toast--success .Toastify__progress-bar {
+  background: var(--color-success-progress, var(--color-success-bg, #16a34a));
+}
+
+/* Error Toasts */
+.Toastify__toast--error {
+  border-left-color: var(--color-danger, #dc2626);
+}
+.Toastify__toast--error .Toastify__toast-icon svg {
+  fill: var(--color-danger-icon, var(--color-danger, #dc2626));
+}
+.Toastify__toast--error .Toastify__progress-bar {
+  background: var(--color-danger-hover, var(--color-danger, #b91c1c));
+}
+
+/* Info Toasts */
+.Toastify__toast--info {
+  /* For info, we can use the softer background with its own border style */
+  background-color: var(--color-info-bg-soft);
+  color: var(--color-info-text-primary);
+  border: 1px solid var(--color-info-border); /* Override base border */
+  border-left-width: 4px;
+  border-left-color: var(--color-info-icon, #38bdf8);
+}
+.Toastify__toast--info .Toastify__toast-icon svg {
+  fill: var(--color-info-icon, #38bdf8);
+}
+.Toastify__toast--info .Toastify__progress-bar {
+  background: var(--color-info-progress, var(--color-info-icon, #38bdf8));
+}
+.Toastify__toast--info .Toastify__close-button { /* Adjust close button for info bg */
+  color: var(--color-info-text-primary);
+  opacity: 0.7;
+}
+.Toastify__toast--info .Toastify__close-button:hover {
+  opacity: 1;
+}
+
+
+/* Warning Toasts */
+.Toastify__toast--warning {
+  border-left-color: var(--color-warning-bg, #f59e0b);
+}
+.Toastify__toast--warning .Toastify__toast-icon svg {
+  fill: var(--color-warning-icon, #f59e0b);
+}
+.Toastify__toast--warning .Toastify__progress-bar {
+  background: var(--color-warning-progress, var(--color-warning-bg, #d97706));
+}
+
+/* Default toast (if no type is specified) */
+.Toastify__toast--default {
+   border-left-color: var(--color-primary); /* Or a neutral like --color-border */
+}
+.Toastify__toast--default .Toastify__toast-icon svg {
+  fill: var(--color-text-secondary); /* Neutral icon color */
+}
+.Toastify__toast--default .Toastify__progress-bar {
+  background: var(--color-primary);
+}
+
+
+/* --- End React Toastify Redesign --- */
+
+.markdown-content .spoiler {
+  background-color: var(--color-text-primary); /* Or a specific spoiler background like var(--color-border) */
+  color: var(--color-text-primary); /* Text color same as background to hide it */
+  padding: 0.1em 0.3em;
+  border-radius: 0.25rem; /* Consistent with your other rounded elements */
+  cursor: pointer;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  outline: none; /* Remove default focus outline if you handle focus differently */
+}
+
+.markdown-content .spoiler:hover,
+.markdown-content .spoiler:focus {
+  color: var(--color-popover-foreground); /* Revealed text color */
+  background-color: var(--color-popover); /* Revealed background color, or transparent */
+}
+
+/* Dark theme adjustments if needed, assuming .dark is on a parent */
+.dark .markdown-content .spoiler {
+  background-color: var(--color-text-primary); /* Dark theme: text color is light, so this hides it */
+  color: var(--color-text-primary);
+}
+
+.dark .markdown-content .spoiler:hover,
+.dark .markdown-content .spoiler:focus {
+  color: var(--color-popover-foreground);
+  background-color: var(--color-popover);
 }

@@ -1,0 +1,110 @@
+import bcrypt from 'bcrypt';
+import { PrismaClient } from '@prisma/client';
+import { Request, Response, Router } from 'express';
+import { generateAccessToken, generateRefreshToken } from './token';
+
+const prisma = new PrismaClient();
+const router = Router();
+
+router.post('/', async (req: Request, res: Response) => {
+  const { email, password, username, displayName } = req.body;
+
+  // Basic validation
+  if (!email || !password || !username) {
+    res.status(400).json({ message: 'Missing required fields.' });
+    return;
+  }
+
+  // Verify username
+  const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/; // Alphanumeric and underscores, 3-20 characters
+  if (!usernameRegex.test(username)) {
+    res.status(400).json({ message: 'Invalid username format.' });
+    return;
+  }
+
+  if (username in ["admin", "yaply", "owner", "create", "support", "team", "help", "modmail", "mod", "mods", "team", "yaplyteam", "yaplysupport", "yaplyhelp"]) {
+    res.status(400).json({ message: 'Sorry, the username you entered is reserved. Choose another one. ' });
+    return;
+  }
+
+  // Verify email
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Basic email format
+  if (!emailRegex.test(email)) {
+    res.status(400).json({ message: 'Invalid email format.' });
+    return;
+  }
+
+  // Verify display name
+  const displayNameRegex = /^[a-zA-Z0-9_ ]{3,20}$/; // Alphanumeric, spaces and underscores, 3-20 characters
+  if (displayName && !displayNameRegex.test(displayName)) {
+    res.status(400).json({ message: 'Invalid display name format.' });
+    return;
+  }
+
+  // Verify password
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
+  if (!passwordRegex.test(password)) {
+    res.status(400).json({ message: 'Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.' });
+    return;
+  }
+
+  try {
+    // Check if email or username already exists
+    const existingUser = await prisma.users.findFirst({
+      where: {
+        OR: [{ user_email: email }, { user_name: username }]
+      }
+    });
+
+    if (existingUser) {
+      res.status(409).json({ message: 'Email or username already taken.' });
+      return;
+    }
+
+    // Hash the password
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // Create the user
+    const userId = crypto.randomUUID(); // Generate a UUID for user_id
+
+    const newUser = await prisma.users.create({
+      data: {
+        user_id: userId,
+        user_email: email,
+        user_name: username,
+        user_display_name: displayName || username,
+        user_password: hashedPassword,
+        user_bio: "I am a very cool person.",
+        user_comments: 0,
+        user_pfp: null,
+      }
+    });
+
+    const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
+    const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);
+
+    res.cookie('refresh_token', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
+
+    res.cookie('access_token', accessToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 6 * 60 * 60 * 1000 // 6 hours
+    });
+
+    res.status(201).json({ message: 'User registered successfully.' });
+    return;
+  } catch (err) {
+    console.error('[REGISTER_ERROR]', err);
+    res.status(500).json({ message: 'Internal server error.' });
+    return;
+  }
+});
+
+
+export default router;

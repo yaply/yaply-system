@@ -14,17 +14,17 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     if (!comment_section_id) {
-        res.status(400).json({ message: 'Comment section ID is required' });
+        res.status(400).json({ message: 'Comment section ID is a required argument that is missing.', status: 'error' });
         return;
     }
 
     if (!website_id) {
-        res.status(400).json({ message: 'Website ID is required' });
+        res.status(400).json({ message: 'Website ID is a required argument that is missing.', status: 'error' });
         return;
     }
 
     if (!url) {
-        res.status(400).json({ message: 'URL is required' });
+        res.status(400).json({ message: 'URL is a required argument that is missing.', status: 'error' });
         return;
     }
 
@@ -59,6 +59,16 @@ router.post('/', async (req: Request, res: Response) => {
             },
         });
     }
+
+    // Fetch the website along with its theme
+    const website = await prisma.website.findUnique({
+        where: { id: website_id },
+        select: {
+            id: true,
+            theme: true,
+        },
+    });
+    (commentSection as any).website = website;
 
     // Handle any BigInt fields, like created_at
     const commentSectionResponse = JSON.parse(JSON.stringify(commentSection, (key, value) =>

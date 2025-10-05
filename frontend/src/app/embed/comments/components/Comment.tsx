@@ -1,11 +1,16 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect, useMemo } from "react";
-import { Comment as CommentType } from "../types";
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import Image from "next/image";
+import { Comment as CommentType, UserData, GifResult } from "../types";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
 import { useKeyboardShortcuts } from "../hooks/useKeyboardShortcuts";
 import { MarkdownRenderer } from "./MarkdownRenderer";
+import { RiEyeCloseLine, RiShieldStarLine, RiForbid2Line } from 'react-icons/ri';
+import Edit from "./Edit"
+import { ProfilePopout } from './ProfilePopout';
+import { sanitizeComment } from "../hooks/useSanitizeComment";
 
 interface CommentProps {
   comment: CommentType;
@@ -25,9 +30,30 @@ interface CommentProps {
   isActive?: boolean;
   commentSectionId: string;
   sortKey?: string; // Add this prop to identify the current sort method
+  userData: UserData | null;
+  setHasAttachmentMainComment: (value: boolean) => void;
+  hasAttachmentMainComment: boolean;
+  openImageModal: (imageUrl: string) => void;
+  errorWhenSubmitting?: string | null;
+  editingId: number | null;
+  setEditingId: (value: number | null) => void;
+  comments: CommentType[];
+  setComments: (value: CommentType[]) => void;
+  setErrorWhenSubmitting: (value: string | null) => void;
+  whichCommentError: number | null;
+  setWhichCommentError: (value: number | null) => void;
+  setPinnedComment: (value: CommentType | null) => void;
+  mods: string[];
+  mentionableUsers: string[];
+  setMentionableUsers: (value: string[]) => void;
+  setCommentsFromThread: (value: CommentType[]) => void;
+  isCommentSectionLocked: boolean;
+  // GIF-related props
+  gifResults: GifResult[];
+  handleFetchGifs: (query: string) => Promise<void>;
 }
 
-export const Comment = ({
+const CommentComponent = ({
   comment,
   replyingTo,
   setReplyingTo,
@@ -35,8 +61,7 @@ export const Comment = ({
   insertFormat,
   timestamp,
   onVote,
-  currentVote = null,
-  votes = {},
+  votes = {}, // eslint-disable-line @typescript-eslint/no-unused-vars
   isAuthor = false,
   index,
   totalComments,
@@ -45,14 +70,29 @@ export const Comment = ({
   isActive = false,
   commentSectionId,
   sortKey,
+  userData,
+  openImageModal,
+  errorWhenSubmitting,
+  editingId,
+  setEditingId,
+  comments,
+  setComments,
+  setErrorWhenSubmitting,
+  whichCommentError,
+  setWhichCommentError,
+  setPinnedComment,
+  mods,
+  mentionableUsers,
+  setMentionableUsers,
+  setCommentsFromThread,
+  isCommentSectionLocked,
+  gifResults,
+  handleFetchGifs
 }: CommentProps) => {
-  console.log(
-    `[Comment #${index}] Rendering. Received isActive prop: ${isActive}`
-  );
+  const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
   const [currentReplyIndex, setCurrentReplyIndex] = useState<number>(-1);
   const [navigatingReplies, setNavigatingReplies] = useState<boolean>(false);
-  const [isExiting, setIsExiting] = useState(false);
   const [isKeyboardNavigating, setIsKeyboardNavigating] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isEditing, setIsEditing] = useState(false); // Add this state
@@ -75,7 +115,7 @@ export const Comment = ({
         }
         return [...acc, reply, ...flattenReplies(reply.replies)];
       }, []);
-    };
+    }
 
     return flattenReplies(comment.replies);
   }, [comment.replies, collapsedReplies]);
@@ -157,6 +197,112 @@ export const Comment = ({
       setReplyingTo(null);
     }
   };
+
+  const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
+  const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Renamed ref
+  const avatarWrapperRef = useRef<HTMLDivElement>(null);
+
+  // --- Detect Touch Device on Mount ---
+  useEffect(() => {
+    // Basic check, consider more robust methods if needed
+    const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    setIsTouchDevice(touch);
+  }, []);
+
+  // --- Desktop Hover Logic ---
+  const startHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+    hideTimeoutRef.current = setTimeout(() => {
+      setIsPopoutVisible(false);
+    }, 200);
+  };
+
+  const clearHideTimeout = () => {
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current);
+  };
+
+  const handleMouseEnter = () => {
+    if (isTouchDevice) return; // Ignore on touch devices
+    clearHideTimeout();
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect);
+      setIsPopoutVisible(true);
+    } else {
+      console.error('Comment Avatar ref not available on mouse enter');
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (isTouchDevice) return; // Ignore on touch devices
+    startHideTimeout();
+  };
+
+  // --- Mobile Click/Tap Logic ---
+  const handleClick = () => {
+    if (!isTouchDevice) return; // Ignore on non-touch devices
+
+    const currentRect = avatarWrapperRef.current?.getBoundingClientRect() || null;
+    if (currentRect) {
+      setAvatarRect(currentRect); // Set rect needed for positioning
+      setIsPopoutVisible(prev => !prev); // Toggle visibility
+    } else {
+       console.error('Comment Avatar ref not available on click');
+    }
+  };
+
+  useEffect(() => {
+    if (!isPopoutVisible) {
+      return; // Only run if popout is visible
+    }
+
+    const handleScroll = () => {
+      if (avatarWrapperRef.current) {
+        // Recalculate rect on scroll and update state
+        setAvatarRect(avatarWrapperRef.current.getBoundingClientRect());
+      } else {
+        // If ref is lost for some reason, hide popout
+        setIsPopoutVisible(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true); // Use capture phase
+    window.addEventListener('resize', handleScroll, true); // Also update on resize
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleScroll, true);
+    };
+  }, [isPopoutVisible]);
+
+  // --- Effect for Click Outside (Mobile Only) ---
+  useEffect(() => {
+    if (!isPopoutVisible || !isTouchDevice) {
+      return; // Only run if popout is visible on a touch device
+    }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      // If click is outside the avatar wrapper, hide the popout
+      if (avatarWrapperRef.current && !avatarWrapperRef.current.contains(event.target as Node)) {
+        setIsPopoutVisible(false);
+      }
+    };
+
+    // Use mousedown to catch the event before potential clicks inside the popout portal
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isPopoutVisible, isTouchDevice]); // Dependencies
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      clearHideTimeout();
+    };
+  }, []);
 
   // Scroll active reply into view
   useEffect(() => {
@@ -241,16 +387,6 @@ export const Comment = ({
     }
   }, [isActive]);
 
-  // Add this to handle escape key properly
-  const handleCancel = () => {
-    if (isEditing) {
-      setIsEditing(false);
-    }
-    if (replyingTo === comment.id) {
-      setReplyingTo(null);
-    }
-  };
-
   useKeyboardShortcuts({
     // Keep these as they depend on the main comment's active state from parent
     onNextComment: handleNextComment,
@@ -285,8 +421,7 @@ export const Comment = ({
 
   const react = (
     voteType: "up" | "down",
-    commentId: string | number,
-    userId: string
+    commentId: string | number
   ) => {
     fetch(
       backendUrl +
@@ -297,39 +432,61 @@ export const Comment = ({
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify({
           commentId: commentId,
-          userId: userId,
         }),
       }
     );
   };
 
   const handleVote = (voteType: "up" | "down") => {
+    if (!userData) return; // Ensure userData is available
+
+    console.log("Vote type: " + voteType)
+    const currentVoteText = comment.upvoted ? "up" : comment.downvoted ? "down" : null;
     // If clicking the same vote type, treat as removing the vote
-    if (currentVote === voteType) {
+    if (currentVoteText === voteType) {
       onVote(comment.id, null);
-      react(voteType, comment.id, comment.commenter_id || "1234567890");
+      react(voteType, comment.id);
 
       if (voteType === "up") {
+        console.log(
+          "Vote type is UP and user wants to remove their vote."
+        );
         comment.relevance -= 1;
+        comment.upvoted = false;
       } else {
         comment.relevance += 1;
+        comment.downvoted = false;
       }
     } else {
       onVote(comment.id, voteType);
-      react(voteType, comment.id, comment.commenter_id || "1234567890");
+      react(voteType, comment.id);
 
-      if (voteType === "up") {
-        comment.relevance += 1;
+      if (!currentVoteText) {
+        if (voteType === "up") {
+          comment.relevance += 1;
+          comment.upvoted = true;
+        } else {
+          comment.relevance -= 1;
+          comment.downvoted = true;
+        }
       } else {
-        comment.relevance -= 1;
+        if (voteType === "up") {
+          comment.relevance += 2;
+          comment.upvoted = true;
+          comment.downvoted = false;
+        } else {
+          comment.relevance -= 2;
+          comment.downvoted = true;
+          comment.upvoted = false;
+        }
       }
     }
   };
 
   const handleBackToComments = () => {
-    setIsExiting(true);
     // *** RESET STATE WHEN EXITING FOCUSED MODE ***
     setCurrentReplyIndex(-1);
     setActiveReply(null);
@@ -337,7 +494,6 @@ export const Comment = ({
     // *** END RESET ***
     setTimeout(() => {
       setFocusedThread(null);
-      setIsExiting(false);
     }, 50); // Keep your timeout if needed for animation
   };
 
@@ -373,7 +529,7 @@ export const Comment = ({
         }));
       }
     }
-  }, [comment.replies]);
+  }, [comment.replies, focusedThread]);
 
   // Helper function to format timestamp based on time difference
   function formatTimestamp(unixTimestamp: number) {
@@ -406,41 +562,89 @@ export const Comment = ({
   }
 
   function buildCommentTree(comments: CommentType[]): CommentType[] {
+    // Initialize map with comment IDs
     const map = new Map<number, CommentType>();
-
-    // Random names for the author (for example purposes)
-    const randomNames = [
-      "John Doe",
-      "Jane Smith",
-      "Bob Johnson",
-      "Alice Brown",
-      "Charlie White",
-    ];
 
     // Initialize map with comment IDs
     comments.forEach((comment) => {
-      comment.relevance = comment.upvotes - comment.downvotes;
-
-      // Assign a random author name
-      const randomAuthor =
-        randomNames[Math.floor(Math.random() * randomNames.length)];
 
       // Convert commented_time to Unix timestamp (milliseconds)
       const unixTimestamp = String(
         Math.floor(Date.parse(comment.commented_time) / 1000)
       ); // Convert to seconds
 
-      const timestamp = formatTimestamp(Number(unixTimestamp));
+      let upvoted: boolean = false;
+      let downvoted: boolean = false;
+      if ((comment.upvoters ?? []).length > 0) {
+        upvoted = true;
+      }
+      if ((comment.downvoters ?? []).length > 0) {
+        downvoted = true;
+      }
 
       // Initialize each comment with the necessary properties
       map.set(comment.id, {
         ...comment,
-        author: randomAuthor,
-        commented_time: unixTimestamp,
+        content: comment.content ? sanitizeComment(comment.content) : null,
+        commented_time: unixTimestamp, // Convert to Unix timestamp
         replies: [],
-        timestamp: timestamp,
+        upvoted,
+        downvoted,
       });
+
+      // build mentionable users
+      let shouldAdd: boolean = true;
+      mentionableUsers.forEach(user => {
+        if (comment.commenter && comment.commenter?.user_id && user.endsWith(comment.commenter?.user_id)) {
+          shouldAdd = false;
+        }
+      });
+
+      if (shouldAdd && comment.commenter) {
+        mentionableUsers.push(
+          `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+        );
+      }
     });
+
+    comments.forEach((comment) => {
+      // now format mentions correctly
+      // in comment.content, find every @mention, and take its value (after the @)
+      // that will be the username, now what we need to do is check if username is in mentionableUsers
+      // the format of mentionableUsers is string[] containing `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+      // so split it by ::: and check if the second element is equal to the username
+      // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
+      if (comment.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@(\w+)/g;
+        const updatedContent = comment.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
+            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            return `<a href="${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        });
+
+        // Update the map with the new content
+        const commentInMap = map.get(comment.id);
+        if (commentInMap) {
+          commentInMap.content = updatedContent;
+          map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
+        }
+      }
+
+      console.log("After replacing content: ", comment.content);
+    })
 
     const result: CommentType[] = [];
 
@@ -482,6 +686,7 @@ export const Comment = ({
     const data = await response.json();
 
     let formatted_replies = buildCommentTree(data.data.comments);
+    setCommentsFromThread(data.data.comments);
 
     // Find any locally added replies that might not be in the API response yet
     if (comment.replies) {
@@ -541,6 +746,20 @@ export const Comment = ({
       setActiveReply(null);
       setNavigatingReplies(false); // Also reset temporary flag
       // *** END RESET ***
+
+      // Format the timestamp
+      console.log(formatted_replies);
+      const updateTimestampsRecursively = (comments: CommentType[]) => {
+        comments.forEach((comment) => {
+          comment.timestamp = formatTimestamp(parseInt(comment.commented_time, 10));
+          if (comment.replies.length > 0) {
+        updateTimestampsRecursively(comment.replies);
+          }
+        });
+      };
+
+      updateTimestampsRecursively(formatted_replies);
+
       setFocusedThread({
         replies: formatted_replies,
         parentId: parentId,
@@ -551,17 +770,70 @@ export const Comment = ({
     }
   };
 
+  // handle formatting mentions back after user clicks edit -> cancel
+  const onCancelEdit = () => {
+    console.log("Cancelling edit...");
+    setEditingId(null);
+    console.log(editingId);
+    if (comment.content) {
+        console.log("Comment has content");
+        const mentionRegex = /@([\w-]+)/g;
+        comment.content = comment.content.replace(mentionRegex, (match, username) => {
+          console.log("Looping through each mention match:", match); // Debugging line
+          const user = mentionableUsers.find((user) => {
+            const [, userName] = user.split(":::");
+            return userName === username;
+          });
+
+          if (user) {
+            console.log("Found user:", user); // Debugging line
+            const [displayName, userName, , UUID] = user.split(":::");
+            if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
+            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+            return `<a href="/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
+          }
+
+          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@unknown</a>`; // If no match, keep the original mention
+        });
+    }
+  }
+
+  const getDisplayNameStyle = (): React.CSSProperties => {
+    const style: React.CSSProperties = {};
+
+    if (comment.commenter?.has_colored_name_effect === false) return style
+    if (comment.commenter?.enable_name_effect === false) return style
+
+    // Only apply name color if user has set one
+    if (comment.commenter?.name_color) {
+      style.color = comment.commenter?.name_color;
+    }
+
+    // If glow is enabled, apply glow effects
+    if (comment.commenter?.glow_enabled && comment.commenter.glow_color) {
+      const glowIntensity = "0 0 10px";
+      style.textShadow = `${glowIntensity} ${comment.commenter.glow_color}, ${glowIntensity} ${comment.commenter.glow_color}`;
+
+      // Apply optional animation (only if valid)
+      if (comment.commenter.glow_animation && comment.commenter.glow_animation !== "none") {
+        if (comment.commenter.glow_animation === 'pulse') style.animation = `${comment.commenter.glow_animation}-glow 2s ease-in-out infinite`;
+      }
+    }
+
+    return style;
+  };
+
   const renderReplies = (
     replies: CommentType[],
     parentLevel: number = 0,
-    maxDisplayDepth: number = 2
+    maxDisplayDepth: number = 2,
   ) => {
     return (
       <div
         className="space-y-4"
         style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box" }}
       >
-        {replies.map((reply, index) => {
+        {replies.map((reply) => {
           const isReplyCollapsed = collapsedReplies[reply.id];
           const isReplyActive =
             navigatingReplies &&
@@ -570,7 +842,6 @@ export const Comment = ({
 
           // Count actual replies to determine if we should show the "Continue thread" button
           const actualReplyCount = reply.reply_count || reply.replies.length;
-
           // Increment parentLevel for nested replies
           const isLastReplyAtMaxDepth =
             parentLevel + 1 >= maxDisplayDepth && actualReplyCount > 0;
@@ -587,6 +858,7 @@ export const Comment = ({
             >
               <Reply
                 id={`reply-${reply.id}`}
+                openImageModal={openImageModal}
                 reply={reply}
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
@@ -615,21 +887,36 @@ export const Comment = ({
                     );
                   }
                   // Otherwise return null (don't render)
-                  return null;
-                }}
-                isCollapsed={isReplyCollapsed}
-                toggleCollapse={() => toggleReplyCollapse(reply.id)}
-                parentLevel={parentLevel}
-                onVote={onVote}
-                currentVote={votes[reply.id]}
-                isActive={isReplyActive}
-                isNavigating={navigatingReplies}
-              />
-              {shouldShowContinueThread && (
-                <div className="border-l-2 border-gray-100 pl-2 sm:pl-3">
+                    return null;
+                  }}
+                  isCollapsed={isReplyCollapsed}
+                  toggleCollapse={() => toggleReplyCollapse(reply.id)}
+                  parentLevel={parentLevel}
+                  onVote={onVote}
+                  isActive={isReplyActive}
+                  userData={userData}
+                  errorWhenSubmitting={errorWhenSubmitting}
+                  editingId={editingId}
+                  setEditingId={setEditingId}
+                  sectionId={commentSectionId}
+                  comments={[...comments, ...replies]} // Combine comments and replies arrays
+                  setComments={setComments}
+                  setErrorWhenSubmitting={setErrorWhenSubmitting}
+                  setWhichCommentError={setWhichCommentError}
+                  whichCommentError={whichCommentError}
+                  setPinnedComment={setPinnedComment}
+                  mods={mods}
+                  mentionableUsers={mentionableUsers}
+                  setMentionableUsers={setMentionableUsers}
+                  isCommentSectionLocked={isCommentSectionLocked}
+                  gifResults={gifResults}
+                  handleFetchGifs={handleFetchGifs}
+                  />
+                  {shouldShowContinueThread && (
+                <div className="border-l-2 border-border pl-2 sm:pl-3">
                   <button
                     onClick={() => fetchMoreReplies(reply.id)}
-                    className="text-sm text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 py-1"
+                    className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1 py-1"
                   >
                     <svg
                       className="w-4 h-4"
@@ -656,6 +943,7 @@ export const Comment = ({
     );
   };
 
+
   return (
     <AnimatePresence mode="wait">
       {focusedThread ? (
@@ -663,7 +951,7 @@ export const Comment = ({
           id={id}
           className={`${
             isActive && isKeyboardNavigating ? "comment-active" : ""
-          } bg-white rounded-lg shadow-md border border-gray-200 p-4 sm:p-5`}
+          } bg-foreground rounded-lg shadow-md border border-border p-4 sm:p-5`}
           key="focused-thread"
           initial={{ opacity: 0, scale: 0.98 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -673,6 +961,7 @@ export const Comment = ({
             ease: [0.4, 0.0, 0.2, 1], // Smooth easing function
           }}
         >
+          {/* Focused thread header */}
           <motion.div
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -681,11 +970,12 @@ export const Comment = ({
               duration: 0.2,
               ease: "easeOut",
             }}
-            className="flex items-center gap-2 pb-3 mb-4 border-b border-gray-200"
+            className="flex items-center gap-2 pb-3 mb-4 border-b border-border"
           >
+            {/* Back button */}
             <button
               onClick={handleBackToComments}
-              className="text-blue-500 hover:text-blue-600 font-medium flex items-center gap-1 transition-colors"
+              className="text-primary hover:text-primary/80 font-medium flex items-center gap-1 transition-colors"
             >
               <svg
                 className="w-4 h-4 transform rotate-180"
@@ -703,13 +993,15 @@ export const Comment = ({
               Back to all comments
             </button>
             <div className="ml-auto flex items-center gap-2">
-              <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-              <span className="text-gray-600 text-sm font-medium">
+              <span className="text-secondary text-sm font-medium">
                 Thread view
               </span>
             </div>
           </motion.div>
-
+  
+          {editingId === comment.id ? (
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
+          ) : (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -720,11 +1012,10 @@ export const Comment = ({
             }}
             className="px-1"
           >
-            {/* Optional parent context info */}
-
+            {/* Render replies */}
             {renderReplies(focusedThread.replies, focusedThread.level, 10)}
-
-            {/* Add a special case for replying to the parent comment of the focused thread */}
+  
+            {/* Reply form logic */}
             {replyingTo === focusedThread.parentId ? (
               <ReplyForm
                 commentId={focusedThread.parentId}
@@ -736,12 +1027,17 @@ export const Comment = ({
                 }}
                 onCancel={() => setReplyingTo(null)}
                 insertFormat={insertFormat}
+                userData={userData}
+                mentionableUsers={mentionableUsers}
+                setMentionableUsers={setMentionableUsers}
+                gifResults={gifResults}
+                handleFetchGifs={handleFetchGifs}
               />
             ) : (
-              <div className="mt-4 pt-2 border-t border-gray-100">
+              <div className="mt-4 pt-2 border-t border-border">
                 <button
                   onClick={() => setReplyingTo(focusedThread.parentId)}
-                  className="text-blue-500 hover:text-blue-600 transition-colors font-medium text-sm flex items-center gap-1"
+                  className="text-primary hover:text-primary/80 transition-colors font-medium text-sm flex items-center gap-1"
                 >
                   <svg
                     className="w-4 h-4"
@@ -755,6 +1051,7 @@ export const Comment = ({
               </div>
             )}
           </motion.div>
+          )}
         </motion.div>
       ) : (
         <motion.div
@@ -764,167 +1061,383 @@ export const Comment = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
-          className={`group border-b border-gray-100 pb-6 last:border-0 ${
+          className={`group border-b border-border pb-4 last:border-0 ${
             isActive && isKeyboardNavigating ? "comment-active" : ""
           }`}
         >
-          <div className="flex gap-2 sm:gap-3">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-              <span className="text-gray-600 font-semibold text-sm sm:text-base">
-                {comment.author
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")}
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1 sm:gap-2 mb-1 flex-wrap">
-                <span className="font-semibold text-gray-900 text-sm sm:text-base">
-                  {comment.author}
-                </span>
-                <span className="text-gray-400 text-xs sm:text-sm">•</span>
-                <span className="text-gray-500 text-xs sm:text-sm">
-                  {timestamp}
-                </span>
-                <button
-                  className="ml-2 text-gray-400 hover:text-gray-600 rounded px-1.5 py-0.5 hover:bg-gray-100"
-                  onClick={() => setIsCollapsed(!isCollapsed)}
-                >
-                  {isCollapsed ? (
-                    <svg
-                      className="w-4 h-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M12 6v12M6 12h12"
-                      />
-                    </svg>
-                  ) : (
-                    <svg
-                      className="w-4 h-4"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M6 12h12"
-                      />
-                    </svg>
-                  )}
-                </button>
-              </div>
+          <style jsx>{`
+            @keyframes pulse-glow {
+              0%,
+              100% {
+                text-shadow: 0 0 5px ${comment.commenter?.glow_color}, 0 0 10px ${comment.commenter?.glow_color}, 0 0 15px ${comment.commenter?.glow_color};
+              }
+              50% {
+                text-shadow: 0 0 10px ${comment.commenter?.glow_color}, 0 0 20px ${comment.commenter?.glow_color}, 0 0 30px ${comment.commenter?.glow_color};
+              }
+            }
+          `}</style>
 
-              <motion.div
-                initial={false}
-                animate={{
-                  height: isCollapsed ? 0 : "auto",
-                  opacity: isCollapsed ? 0 : 1,
-                }}
-                className="overflow-hidden w-full max-w-full"
+
+          {/* Only render editing interface if the comment is being edited */}
+          {editingId === comment.id ? (
+            <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
+          ) : (
+            <motion.div
+            id={id}
+            key="normal-comment"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className={`group border-b border-border pb-4 last:border-0 ${
+              isActive && isKeyboardNavigating ? "comment-active" : ""
+            }`}
+          >
+            <div className="flex gap-2 sm:gap-3">
+              <div className="flex-1 min-w-0">
+              {errorWhenSubmitting && Number(comment.id) === whichCommentError ? (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-2 text-sm flex items-start gap-2">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        className="h-4 w-4 mt-0.5 text-red-600 shrink-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 8v4m0 4h.01M4.93 4.93l14.14 14.14M1 12a11 11 0 1122 0 11 11 0 01-22 0z"
+                        />
+                      </svg>
+                      <span>{errorWhenSubmitting}</span>
+                    </div>
+                  ) : null}
+                <div className="relative mb-1"> {/* Use relative for positioning the button */}
+                  <div className="flex items-center gap-2 sm:gap-3"> {/* Flex for Avatar + Text Block */}
+                    {/* Avatar */}
+                    <div
+                ref={avatarWrapperRef}
+                className="relative flex-shrink-0"
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                onClick={handleClick}
+                // Add cursor pointer for mobile tap indication
+                style={{ cursor: isTouchDevice ? 'pointer' : 'default' }}
               >
-                <MarkdownRenderer content={comment.content} />
-                <div className="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm">
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      onClick={() => handleVote("up")}
-                      className={`p-1 hover:bg-gray-100 rounded ${
-                        currentVote === "up"
-                          ? "text-orange-500"
-                          : "text-gray-400 hover:text-gray-600"
-                      }`}
-                      aria-label="Upvote"
-                    >
-                      <svg
-                        className="w-5 h-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M5 15l7-7 7 7"
-                        />
-                      </svg>
-                    </button>
-                    <span
-                      className={`font-medium text-sm ${
-                        currentVote === "up"
-                          ? "text-orange-500"
-                          : currentVote === "down"
-                          ? "text-blue-500"
-                          : "text-gray-600"
-                      }`}
-                    >
-                      {comment.relevance}
-                    </span>
-                    <button
-                      onClick={() => handleVote("down")}
-                      className={`p-1 hover:bg-gray-100 rounded ${
-                        currentVote === "down"
-                          ? "text-blue-500"
-                          : "text-gray-400 hover:text-gray-600"
-                      }`}
-                      aria-label="Downvote"
-                    >
-                      <svg
-                        className="w-5 h-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
-                    </button>
-                  </div>
-                  <button
-                    className="text-gray-500 hover:text-blue-500 transition-colors font-medium"
-                    onClick={() => setReplyingTo(comment.id)}
-                  >
-                    Reply
-                  </button>
-                  <button className="text-gray-500 hover:text-blue-500 transition-colors font-medium">
-                    Share
-                  </button>
+                {/* 1. Avatar */}
+                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
+                  {/* --- CHANGE BACK to user_pfp --- */}
+                  {comment.commenter?.user_pfp ? (
+                    <Image
+                      // --- CHANGE BACK to user_pfp ---
+                      src={comment.commenter.user_pfp}
+                      alt="User Profile"
+                      width={40}
+                      height={40}
+                      loading="lazy"
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-primary/80 font-semibold text-sm sm:text-base">??</span>
+                  )}
                 </div>
+                {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
+                {isPopoutVisible && comment.commenter && (() => {
+                  const userData = {
+                    userId: comment.commenter.user_id || '', 
+                    userName: comment.commenter.user_name || '',
+                    userDisplayName: comment.commenter.user_display_name,
+                    userPfp: comment.commenter.user_pfp,
+                    userBio: comment.commenter.user_bio,
+                    has_colored_name_effect: comment.commenter.has_colored_name_effect,
+                    enable_name_effect: comment.commenter.enable_name_effect,
+                    name_color: comment.commenter.name_color,
+                    glow_enabled: comment.commenter.glow_enabled,
+                    glow_color: comment.commenter.glow_color,
+                  };
 
-                {/* Replies section */}
-                {comment.replies.length > 0 && (
-                  <div className="mt-4 space-y-4 pl-1 sm:pl-2">
-                    {renderReplies(comment.replies, 0)}
+                  return (
+                    <ProfilePopout
+                      userData={userData}
+                      avatarRect={avatarRect}
+                      onMouseEnter={clearHideTimeout}
+                      onMouseLeave={startHideTimeout}
+                      isVisible={isPopoutVisible}
+                    />
+                  );
+                })()}
+              </div>
+                    {/* Username and Timestamp/Edited Block */}
+                    <div className="flex-1 min-w-0">
+                      {/* Username */}
+                      <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
+                          <span style={getDisplayNameStyle()}>
+                            {comment.commenter?.user_display_name || "Anonymous"}
+                          </span>
+                          {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
+                            <span className="ml-1.5 sm:ml-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
+                              <RiShieldStarLine className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                              <span className="hidden sm:inline">Moderator</span> {/* Hide text on very small screens, show on sm and up */}
+                              <span className="sm:hidden">Mod</span> {/* Show "Mod" on very small screens */}
+                            </span>
+                          )}
+                        {comment.commenter?.bans?.length !== undefined && comment.commenter?.bans?.length > 0 && comment.commenter?.user_display_name && (
+                          <span className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-danger-text bg-danger rounded-full">
+                            <RiForbid2Line className="h-3.5 w-3.5" />
+                            Banned
+                          </span>
+                        )}
+                        </span>
+                      {/* Timestamp & Edited Status Row */}
+                      <div className="flex items-center flex-wrap gap-x-1.5 sm:gap-x-2 text-xs sm:text-sm text-text-secondary mt-0.5">
+                        {/* Timestamp */}
+                        <span>
+                          {timestamp}
+                        </span>
+                        {/* Edited Status */}
+                        {comment.is_edited ? (
+                          <>
+                            <span className="text-text-secondary/70" aria-hidden="true">•</span>
+                            <span>
+                              Edited
+                            </span>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
-                )}
+                  {/* Collapse Button (Positioned absolutely relative to the outer header block) */}
+                  <button
+                    className="absolute top-0 right-0 text-text-secondary/70 hover:text-text-secondary rounded p-0.5 hover:bg-foreground-hover" // Position like in Reply.tsx
+                    onClick={() => setIsCollapsed(!isCollapsed)}
+                    title={isCollapsed ? "Expand" : "Collapse"}
+                  >
+                    {isCollapsed ? (
+                      <svg
+                        className="w-4 h-4" // Use same size as Reply.tsx
+                        viewBox="0 0 20 20" // Use same viewBox as Reply.tsx
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        className="w-4 h-4" // Use same size as Reply.tsx
+                        viewBox="0 0 20 20" // Use same viewBox as Reply.tsx
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M5 10a1 1 0 011-1h8a1 1 0 110 2H6a1 1 0 01-1-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                </div> {/* End Header Block */}
+  
+                <motion.div
+                  initial={false}
+                  animate={{
+                    height: isCollapsed ? 0 : "auto",
+                    opacity: isCollapsed ? 0 : 1,
+                  }}
+                  className="overflow-hidden w-full max-w-full pb-1"
+                >
+                      <div className="pl-10 sm:pl-13" style={{ isolation: 'isolate' }}> {/* You can adjust padding here, e.g., pt-1 pb-2 */}
+                      {comment.content ? (
+                          <MarkdownRenderer content={comment.content} />
+                        ) : comment.is_deleted && comment.is_deleted === true && !comment.attachment ? (
+                          <div className="text-red-400 italic pb-2">
+                            This comment has been deleted.
+                          </div>
+                        ) : null}
+                      {/* Render the image if it exists */}
+                      {comment.attachment && (
+                      // Container for image and spoiler overlay
+                      <div className="mt-4 pb-2 relative max-w-full max-h-64 inline-block overflow-hidden rounded-lg">
+                        {/* Spoiler Overlay */}
+                        {comment.attachment_is_spoiler && !isSpoilerRevealed && (
+                          <motion.div
+                            initial={{ opacity: 1 }}
+                            animate={{ opacity: isSpoilerRevealed ? 0 : 1 }}
+                            transition={{ duration: 0.3 }}
+                            className="absolute inset-0 rounded-lg shadow-md bg-black/70 backdrop-blur-md flex items-center justify-center cursor-pointer z-10"
+                            onClick={(e) => {
+                              e.stopPropagation(); // Prevent image modal click
+                              setIsSpoilerRevealed(true);
+                            }}
+                            style={{ pointerEvents: isSpoilerRevealed ? 'none' : 'auto' }} // Disable pointer events when revealed
+                          >
+                            <div className="text-center p-4 flex flex-col items-center">
+                              <RiEyeCloseLine className="text-white w-8 h-8 mb-2" /> {/* Icon */}
+                              <span className="text-white font-semibold text-lg sm:text-xl block">
+                                Spoiler
+                              </span>
+                              <span className="text-gray-300 text-sm sm:text-base mt-1 block">
+                                Click to reveal
+                              </span>
+                            </div>
+                          </motion.div>
+                        )}
+                        {/* Image */}
+                        <Image
+                          src={comment.attachment}
+                          alt="Attachment"
+                          width={256}
+                          height={256}
+                          loading="lazy"
+                          unoptimized
+                          className={`block max-w-full max-h-64 rounded-lg shadow-md transition-filter duration-300 ${
+                            comment.attachment_is_spoiler && !isSpoilerRevealed ? 'blur-sm scale-105' : 'blur-0 scale-100'
+                          } ${
+                            // Add cursor pointer if not spoiler OR if spoiler is revealed
+                            !comment.attachment_is_spoiler || isSpoilerRevealed ? 'cursor-pointer' : ''
+                          }`}
+                          style={{
+                            objectFit: "contain",
+                          }}
+                          // Allow opening if not spoiler OR if spoiler is revealed
+                          onClick={() => {
+                            if (comment.attachment && (!comment.attachment_is_spoiler || isSpoilerRevealed)) {
+                              openImageModal(comment.attachment);
+                            }
+                          }}
+                        />
+                      </div>
+                      )}
+                      </div>
+                  <div className="pl-7.5 sm:pl-11 -mt-1.5">
+                  <div className="flex items-center gap-2 sm:gap-2 text-xs sm:text-sm">
+                  <div className="flex items-center gap-0"> {/* Use gap-0 */}
+                      <button
+                        onClick={() => handleVote("up")}
+                        className={`p-1 hover:bg-foreground-hover rounded ${
+                        comment.upvoted
+                          ? "text-orange-500"
+                          : "text-text-secondary/70 hover:text-text-secondary"
+                        }`}
+                        aria-label="Upvote"
+                      >
+                        <svg
+                          className="w-4.5 h-4.5"
+                          viewBox="0 0 24 24"
+                          fill="currentColor" // <<< Use fill="currentColor"
+                        >
+                          {/* Use the filled arrow path from Reply.tsx */}
+                          <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                        </svg>
+                      </button>
+                      <span
+                        // Use the exact classes from Reply.tsx for the score
+                        className={`font-medium text-xs w-5 text-center ${
+                          comment.upvoted
+                            ? "text-orange-500"
+                            : comment.downvoted
+                            ? "text-primary"
+                            : "text-secondary"
+                        }`}
+                      >
+                        {comment.relevance} {/* Still use comment.relevance */}
+                      </span>
+                      <button
+                        onClick={() => handleVote("down")}
+                        className={`p-1 hover:bg-foreground-hover rounded ${
+                          comment.downvoted
+                            ? "text-primary"
+                            : "text-text-secondary/70 hover:text-text-secondary"
+                        }`}
+                        aria-label="Downvote"
+                      >
+                        <svg
+                          className="w-4.5 h-4.5"
+                          viewBox="0 0 24 24"
+                          fill="currentColor" // <<< Use fill="currentColor"
+                        >
+                           {/* Use the filled arrow path from Reply.tsx */}
+                          <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
+                        </svg>
+                      </button>
+                    </div>
+                    {userData?.isBanned || (isCommentSectionLocked && !userData?.isModerator) ? (
+                      null
+                    ) : (
+                      <button
+                        className="flex items-center gap-1 text-text-secondary hover:text-primary transition-colors font-medium group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background p-1 rounded-md hover:bg-foreground-hover"
+                        onClick={() => setReplyingTo(comment.id)}
+                        aria-label="Reply to this comment"
+                      >
+                        <svg 
+                          xmlns="http://www.w3.org/2000/svg" 
+                          className="h-4 w-4 group-hover:text-primary transition-colors" // Icon size and color
+                          fill="none" 
+                          viewBox="0 0 24 24" 
+                          stroke="currentColor" 
+                          strokeWidth={2}
+                        >
+                          <path 
+                            strokeLinecap="round" 
+                            strokeLinejoin="round" 
+                            d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" 
+                          />
+                        </svg>
+                        <span>Reply</span>
+                      </button>
+                    )}
 
-                {/* Reply form */}
-                {replyingTo === comment.id && (
-                  <ReplyForm
-                    commentId={comment.id}
-                    onSubmit={(text) => onReplySubmit(text, comment.id)}
-                    onCancel={() => setReplyingTo(null)}
-                    // Wrap insertFormat to ensure parentId is always passed correctly
-                    insertFormat={(format) => insertFormat(format, comment.id)}
-                  />
-                )}
-              </motion.div>
+                    <CommentActions
+                      commentId={comment.id}
+                      commentObj={comment}
+                      setEditingId={setEditingId}
+                      userData={userData}
+                      setComments={setComments}
+                      comments={comments}
+                      setPinnedComment={setPinnedComment}
+                      isCommentSectionLocked={isCommentSectionLocked}
+                      mods={mods}
+                    />
+                    </div>
+                  </div>
+  
+                  {/* Replies section */}
+                  {comment.replies.length > 0 && (
+                    <div className="mt-4 space-y-4 pl-1 sm:pl-2 pb-4">
+                      {renderReplies(comment.replies, 0)}
+                    </div>
+                  )}
+  
+                  {/* Reply form */}
+                  {replyingTo === comment.id && (
+                    <ReplyForm
+                      commentId={comment.id}
+                      onSubmit={(text) => onReplySubmit(text, comment.id)}
+                      onCancel={() => setReplyingTo(null)}
+                      // Wrap insertFormat to ensure parentId is always passed correctly
+                      insertFormat={(format) => insertFormat(format, comment.id)}
+                      userData={userData}
+                      mentionableUsers={mentionableUsers}
+                      setMentionableUsers={setMentionableUsers}
+                      gifResults={gifResults}
+                      handleFetchGifs={handleFetchGifs}
+                    />
+                  )}
+                </motion.div>
+              </div>
+              
             </div>
-            <CommentActions commentId={comment.id} />
-          </div>
-        </motion.div>
+          </motion.div>
+        )}
+      </motion.div>
       )}
     </AnimatePresence>
-  );
-};
+    );
+  };
+
+// Memoize the component to prevent unnecessary re-renders
+export const Comment = React.memo(CommentComponent);

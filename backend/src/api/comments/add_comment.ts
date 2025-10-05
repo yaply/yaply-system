@@ -1,18 +1,52 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../middleware/authMiddleware';
+import multer from 'multer';
+import { uploadToImgBB, uploadToImgBB__link } from '../helper';
+import { check_for_bad_words, check_for_possible_spam, check_content_against_rules, handle_auto_action } from './add_comment_helper_functions';
+
+// Set up multer storage (storing files in memory here)
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
 
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', async (req: Request, res: Response) => {
-    const { comment_section_id, parent_comment_id, commenter_id, attachment, comment_content, replying_to } = req.body as {
+type Rule = {
+    words: string;
+    action: string;
+};
+
+const isValidRule = (obj: any): obj is Rule => {
+    return (
+        obj &&
+        typeof obj === "object" &&
+        typeof obj.words === "string" &&
+        typeof obj.action === "string"
+    );
+};
+
+router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
+    console.log("This is user", req.user);
+
+    if (!req.user) {
+        res.status(400).json({ message: 'You must be logged in to post comments.', status: 'error' });
+        return
+    }
+
+    const { comment_section_id, parent_comment_id, commenter_id, comment_content, replying_to, attachment_is_spoiler, attachment_tenor } = req.body as {
         comment_section_id: string;
         parent_comment_id?: number;
-        commenter_id?: string;
-        attachment?: string;
+        commenter_id: string;
         comment_content?: string;
         replying_to?: string;
+        attachment_is_spoiler?: string;
+        attachment_tenor?: string;
     };
+
+    console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
+
+    const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
 
     // Validate the input
     if (!comment_section_id) {
@@ -20,25 +54,165 @@ router.post('/', async (req: Request, res: Response) => {
         return;
     }
 
-    // Check if the comment section exists
+    // Check if the comment section exists and include website's minimum_account_age_in_days
     const commentSection = await prisma.commentSection.findUnique({
         where: { id: comment_section_id },
+        include: {
+            website: {
+                select: {
+                    minimum_account_age_in_days: true,
+                    enable_auto_flag: true,
+                    bad_word_filter: true,
+                    spam_protection: true,
+                    auto_action_rules: true,
+                },
+            },
+        },
     });
+
+    // start checking settings
+    if (commentSection && commentSection.website?.minimum_account_age_in_days) {
+        const user = await prisma.users.findUnique({
+            where: { user_id: req.user.userId },
+            select: { registered_at: true }
+        });
+
+        if (user && user.registered_at) {
+            const now = Math.floor(Date.now() / 1000); // seconds since epoch
+            const registeredAt = typeof user.registered_at === "bigint"
+                ? Number(user.registered_at)
+                : parseInt(user.registered_at as any, 10);
+
+            const accountAgeInDays = (now - registeredAt) / (60 * 60 * 24);
+
+            if (accountAgeInDays < commentSection.website.minimum_account_age_in_days) {
+                res.status(403).json({
+                    message: `Your account must be at least ${commentSection.website.minimum_account_age_in_days} days old to comment on this website.`,
+                    status: 'error'
+                });
+                return;
+            }
+        }
+    }
+
 
     if (!commentSection) {
         res.status(404).json({ message: 'Comment section not found', status: 'error' });
         return;
     }
 
-    // Validate attachment (if it's provided, ensure it's just 1 file in a string format)
-    if (attachment && typeof attachment !== 'string') {
-        res.status(400).json({ message: 'Attachment must be a string representing a file', status: 'error' });
+    // If comment section is currently locked
+    if (comment_section_id) {
+        const website_id = decodeURIComponent(comment_section_id).split('$$$<<<>>>...')[0];
+
+        // Check if the user is a moderator of the current website using website_id
+        const isModerator = await prisma.website.findFirst({
+            where: {
+                id: website_id,
+                moderators: {
+                    some: {
+                        user_id: req.user?.userId
+                    }
+                }
+            }
+        });
+
+        if (req.user) req.user.isModerator = isModerator ? true : false;
+    }
+
+    console.log("User is currently moderator:", req.user.isModerator);
+    if (commentSection.is_locked && !req.user.isModerator) {
+        res.status(400).json({ message: 'Comment section is currently locked and you may not add new comments.', status: 'error' })
         return;
     }
 
+    // Validata user
+    if (!commenter_id) {
+        res.status(404).json({ message: 'User ID is required', status: 'error' });
+        return;
+    }
+
+    // Check if user is not banned
+    if (commenter_id !== req.user.userId) {
+        res.status(400).json({ message: 'You are not authorized to comment on behalf of another user.', status: 'error' })
+        return;
+    }
+
+    // Extract website_id from comment_section_id
+    const decodedCommentSectionId = decodeURIComponent(comment_section_id);
+    const website_id = decodedCommentSectionId.split('$$$<<<>>>')[0];
+
+    // Check if the user is banned from the website
+    const userBan = await prisma.websiteBan.findFirst({
+        where: {
+            user_id: req.user.userId,
+            website_id: website_id,
+            OR: [
+                { unban_at: null }, // User is permanently banned
+                { unban_at: { gt: new Date() } }, // User is temporarily banned and the ban is still active
+            ],
+        },
+    });
+
+    if (userBan) {
+        res.status(403).json({
+            message: 'You are banned from commenting on this website. Refresh for more information.',
+            status: 'error',
+        });
+        return;
+    }
+
+    // Validata attachment_is_spoiler
+    let isSpoiler = false;
+    try {
+        isSpoiler = attachment_is_spoiler === "true";
+    } catch {
+        res.status(400).json({ message: 'Attachment_is_spoiler field must be a string that represents a bool.', status: 'error' });
+        return;
+    }
+
+    console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
+
+    // Validate attachment (if provided)
+    if (attachment) {
+        // Check if the file is of type 'Express.Multer.File'
+        if (!attachment || !attachment.mimetype || !attachment.size) {
+            res.status(400).json({ message: 'Invalid file', status: 'error' });
+            return;
+        }
+
+        // Check file type (make sure it's an image)
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']; // Adjust according to your needs
+        if (!allowedTypes.includes(attachment.mimetype)) {
+            res.status(400).json({ message: 'Only image files are allowed (JPEG, PNG, GIF, WebP)', status: 'error' });
+            return;
+        }
+
+        // Check file size
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        if (attachment.size > maxSize) {
+            res.status(400).json({ message: 'File size exceeds the maximum limit of 5MB', status: 'error' });
+            return;
+        }
+    }
+    if (attachment_tenor) {
+        // verify its a tenor gif
+        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.gif$/;
+        if (!tenorRegex.test(attachment_tenor)) {
+            res.status(400).json({ message: 'Invalid Tenor GIF URL', status: 'error' });
+            return;
+        }
+    }
+
     // Ensure that either content or attachment is provided
-    if (!comment_content && !attachment) {
+    if (!comment_content && !attachment && !attachment_tenor) {
         res.status(400).json({ message: 'Comment content or attachment is required', status: 'error' });
+        return;
+    }
+
+    // max comment content length is 1000 chars
+    if (comment_content && comment_content.length > 1000) {
+        res.status(400).json({ message: 'Max comment length is 1000 characters', status: 'error' });
         return;
     }
 
@@ -47,7 +221,7 @@ router.post('/', async (req: Request, res: Response) => {
     let nested_level_2_comment_id: string | undefined = "";
     if (parent_comment_id) {
         let parent = await prisma.comment.findUnique({
-            where: { id: parent_comment_id },
+            where: { id: Number(parent_comment_id) },
             include: { parentComment: true },  // Include the parentComment relation
         });
 
@@ -77,7 +251,7 @@ router.post('/', async (req: Request, res: Response) => {
 
         while (__temp_nested_level >= 2) {
             __nested_level_2_comment = await prisma.comment.findUnique({
-                where: { id: __parent_comment_id },
+                where: { id: Number(__parent_comment_id) },
                 include: { parentComment: true },  // Include the parentComment relation
             });
             if (__nested_level_2_comment && __nested_level_2_comment.parentComment) {
@@ -91,7 +265,7 @@ router.post('/', async (req: Request, res: Response) => {
                 nested_level_2_comment_id = __nested_level_2_comment?.id.toString(); // Store the ID of the comment at level 2
                 __nested_level_2_comment.reply_count = __nested_level_2_comment.reply_count + 1; // Increment the reply count
                 await prisma.comment.update({
-                    where: { id: __nested_level_2_comment.id },
+                    where: { id: Number(__nested_level_2_comment.id) },
                     data: { reply_count: __nested_level_2_comment.reply_count },
                 });
                 break;
@@ -100,24 +274,39 @@ router.post('/', async (req: Request, res: Response) => {
         }
     }
 
+    let uploaded_attachment: string | null = null;
+    if (attachment) {
+        // Convert Express.Multer.File to a File object
+        const file = new File([attachment.buffer], attachment.originalname, {
+            type: attachment.mimetype,
+        });
+
+        console.log("Got here");
+        uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+    } else if (attachment_tenor) {
+        uploaded_attachment = await uploadToImgBB__link(attachment_tenor);
+    }
+
     // Create the comment
     const comment = await prisma.comment.create({
         data: {
             content: comment_content || null,
-            comment_section_id: comment_section_id,
-            parent_comment_id: parent_comment_id || null,
+            comment_section_id,
+            parent_comment_id: Number(parent_comment_id) || null,
+            attachment: uploaded_attachment,
+            attachment_is_spoiler: isSpoiler,
+            nested_level,
+            nested_level_2_comment_id: nested_level_2_comment_id?.toString() ?? "",
+
             commenter_id: commenter_id || null,
-            attachment: attachment || null,
-            nested_level: nested_level,
-            nested_level_2_comment_id: nested_level_2_comment_id ? nested_level_2_comment_id.toString() : undefined, // Convert to string or undefined
-            replying_to: replying_to || null,
+            replying_to_id: replying_to || null,
         },
     });
 
     // Add child relation if it's a reply
     if (parent_comment_id) {
         await prisma.comment.update({
-            where: { id: parent_comment_id },
+            where: { id: Number(parent_comment_id) },
             data: {
                 childComments: {
                     connect: { id: comment.id },
@@ -135,6 +324,163 @@ router.post('/', async (req: Request, res: Response) => {
             },
         },
     });
+
+    let avoid_notifications_because_of_autoflag: boolean = false;
+    let found_issue: boolean = false;
+    if (commentSection && commentSection.website.enable_auto_flag) {
+        if (commentSection.website.bad_word_filter) {
+            // do bad word filtering
+            const results = await check_for_bad_words(comment_content || "");
+
+            if (results.length > 0) {
+                // we have bad words, create an autoflag
+
+                await prisma.autoFlag.create({
+                    data: {
+                        comment_id: comment.id,
+                        comment_section_id: commentSection.id,
+                        user_id: req.user.userId,
+                        auto_flag_reason: "Bad word(s) detected",
+                        bad_words: results,
+                        details: "No details available",
+                        resolved_at: null,
+                        resolved: false,
+                        delete_at: null,
+                        resolved_action_taken: null
+                    }
+                });
+                avoid_notifications_because_of_autoflag = true;
+                found_issue = true;
+            }
+        }
+
+        if (commentSection.website.spam_protection && found_issue === false) {
+            const check_spam = await check_for_possible_spam(req.user.userId, comment.content || "", prisma);
+
+            if (check_spam) {
+                found_issue = true;
+                avoid_notifications_because_of_autoflag = true;
+
+                await prisma.autoFlag.create({
+                    data: {
+                        comment_id: comment.id,
+                        comment_section_id: commentSection.id,
+                        user_id: req.user.userId,
+                        auto_flag_reason: "Spam detected",
+                        details: "No details available",
+                        resolved_at: null,
+                        resolved: false,
+                        delete_at: null,
+                        resolved_action_taken: null
+                    }
+                });
+            }
+        }
+
+        const rawRules = commentSection.website.auto_action_rules;
+
+        if (Array.isArray(rawRules) && found_issue === false) {
+            const validRules: Rule[] = rawRules.filter(isValidRule);
+
+            if (validRules.length > 0) {
+                const results = check_content_against_rules(comment.content || "", validRules);
+
+                if (results.length > 0) {
+                    const { found_issue_, avoid_notifications_because_of_autoflag_ } = await handle_auto_action({
+                        prisma,
+                        comment,
+                        commentSection,
+                        website: commentSection.website,
+                        results,
+                    });
+
+                    avoid_notifications_because_of_autoflag = avoid_notifications_because_of_autoflag_;
+                    found_issue = found_issue_;
+                }
+            }
+        }
+    }
+
+
+    // Handle notifications sending
+    // for user whos being replied to
+    // ONLY SEND OUT NOTIFICATIONS IF COMMENT IS NOT CURRENTLY PENDING AUTOFLAG
+    if (avoid_notifications_because_of_autoflag === false) {
+        if (replying_to) {
+            // Check if the replying_to user exists
+            const replyingToUser = await prisma.users.findUnique({
+                where: { user_id: replying_to },
+            });
+
+            if (replyingToUser && replyingToUser.user_id !== req.user.userId) {
+                // Create a notification for the user being replied to
+                await prisma.notification.create({
+                    data: {
+                        user_id: replying_to,
+                        source_user_id: req.user.userId,
+                        type: 'replied',
+                        read: false,
+                        comment_id: comment.id,
+                    },
+                });
+            }
+        }
+        // for any mentions in the comment
+        if (comment_content) {
+            const mentionRegex = /@(\w+)/g; // Matches @username
+            let match;
+            while ((match = mentionRegex.exec(comment_content)) !== null) {
+                const mentionedUsername = match[1];
+                // Find the user by username
+                const mentionedUser = await prisma.users.findUnique({
+                    where: { user_name: mentionedUsername },
+                });
+
+                if (mentionedUser && mentionedUser.user_id !== req.user.userId) { // Don't notify self
+                    // Create a notification for the mentioned user
+                    await prisma.notification.create({
+                        data: {
+                            user_id: mentionedUser.user_id,
+                            source_user_id: req.user.userId,
+                            type: 'mentioned',
+                            read: false,
+                            comment_id: comment.id,
+                        },
+                    });
+
+                    // Check if user has more than 250 notifications, and remove oldest if so
+                    const notifCount = await prisma.notification.count({
+                        where: { user_id: mentionedUser.user_id },
+                    });
+                    if (notifCount > 250) {
+                        // Find the oldest notifications exceeding the 250 most recent
+                        const excessNotifs = await prisma.notification.findMany({
+                            where: { user_id: mentionedUser.user_id },
+                            orderBy: { created_at: 'asc' },
+                            skip: 250,
+                            select: { id: true },
+                        });
+                        if (excessNotifs.length > 0) {
+                            await prisma.notification.deleteMany({
+                                where: {
+                                    id: { in: excessNotifs.map(n => n.id) },
+                                },
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Update website analystics
+    await prisma.websiteActivityEvent.create({
+        data: {
+            website_id: website_id,
+            user_id: req.user.userId,
+            action: "posted_comment"
+        }
+    })
 
     res.json({
         message: 'Comment added successfully',
