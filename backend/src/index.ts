@@ -30,19 +30,20 @@ app.use(cors({
     credentials: true,
 }));
 
-app.use((req: Request, res: Response, next: NextFunction): void => {
+app.use((req, res, next) => {
     const origin = req.headers.origin;
-    console.log("Origin:", origin);
-
     if (origin) {
         res.header('Access-Control-Allow-Origin', origin);
         res.header('Access-Control-Allow-Credentials', 'true');
         res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-        res.header('Access-Control-Allow-Headers', 'Content-Type, X-Referer, X-Forwarded-For');
+        res.header(
+            'Access-Control-Allow-Headers',
+            'Content-Type, Authorization, X-Requested-With, X-Referer, X-Forwarded-For'
+        );
     }
 
     if (req.method === 'OPTIONS') {
-        res.sendStatus(200);
+        res.sendStatus(204); // preflight response
         return;
     }
 
