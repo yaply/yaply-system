@@ -65,29 +65,8 @@ export default function OAuthRegisterPopup() {
     })
       .then(async (response) => {
         if (response.ok) {
-          const data = await response.json();
-          
-          // If we received tokens, set them as cookies
-          if (data.tokens) {
-            try {
-              const setCookiesResponse = await fetch(`${BACKEND_URL}/api/auth/set-cookies`, {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify(data.tokens),
-              });
-
-              if (!setCookiesResponse.ok) {
-                console.error('Failed to set cookies');
-              }
-            } catch (cookieError) {
-              console.error('Error setting cookies:', cookieError);
-            }
-          }
-          
-          // Close window after cookies are set
+          // Optionally send a message back to the opener window before closing
+          // window.opener.postMessage('registration_success', window.location.origin);
           closeWindow();
         } else {
           const error = await response.json();

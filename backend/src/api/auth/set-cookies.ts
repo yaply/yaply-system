@@ -27,11 +27,9 @@ router.post('/', async (req, res) => {
 
     console.log('[SET COOKIES] Cookie options:', {
       ...cookieOptions,
-      secure: cookieOptions.secure,
-      nodeEnv: process.env.NODE_ENV
+      secure: cookieOptions.secure, // Log the actual secure value
     });
 
-    // Set the cookies with proper security settings
     res.cookie('refresh_token', refresh_token, {
       ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
@@ -42,17 +40,10 @@ router.post('/', async (req, res) => {
       maxAge: 6 * 60 * 60 * 1000, // 6 hours
     });
 
-    console.log('[SET COOKIES] Cookies set successfully');
-    res.status(200).json({ 
-      message: 'Cookies set successfully',
-      debug: process.env.NODE_ENV !== 'production' ? {
-        secure: cookieOptions.secure,
-        domain: cookieOptions.domain,
-        sameSite: cookieOptions.sameSite
-      } : undefined
-    });
-  } catch (err) {
-    console.error('[SET COOKIES ERROR]', err);
+    console.log('[SET COOKIES] Cookies have been set successfully.');
+    res.status(200).json({ message: 'Cookies set successfully' });
+  } catch (error) {
+    console.error('[SET COOKIES] Failed to set cookies:', error);
     res.status(500).json({ message: 'Failed to set cookies' });
   }
 });

@@ -157,14 +157,14 @@ router.get('/callback', async (req, res) => {
       const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
       const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
 
-      // Instead of setting cookies here, pass tokens in URL hash (more secure than query params)
+      // Instead of setting cookies here, pass tokens in URL
       // The frontend will extract them and make a request to set the cookies
       const encodedTokens = encodeURIComponent(JSON.stringify({
         refresh_token: refreshToken,
-        access_token: accessToken
+        access_token: accessToken,
       }));
-      
-      res.redirect(`${redirectUrl}/auth/success?message=login-success&tokens=${encodedTokens}`);
+
+      res.redirect(`${redirectUrl}/auth/success?tokens=${encodedTokens}`);
       return;
     }
 

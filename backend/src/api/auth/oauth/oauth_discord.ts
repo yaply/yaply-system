@@ -150,13 +150,23 @@ router.get('/callback', async (req, res) => {
       const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
       const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
 
-      // Instead of setting cookies here, pass tokens in URL (frontend will set them)
-      const encodedTokens = encodeURIComponent(JSON.stringify({
-        refresh_token: refreshToken,
-        access_token: accessToken
-      }));
-      
-      res.redirect(`${redirectUrl}/auth/success?message=login-success&tokens=${encodedTokens}`);
+      res.cookie('refresh_token', refreshToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'none',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        domain: '.yaply.chat' // <---- important // 7 days
+      });
+
+      res.cookie('access_token', accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'none',
+        maxAge: 6 * 60 * 60 * 1000,
+        domain: '.yaply.chat' // <---- important // 6 hours
+      });
+
+      res.redirect(`${redirectUrl}/auth/success?message=login-success`);
       return;
     }
 
