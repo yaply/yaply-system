@@ -134,7 +134,7 @@ router.get('/callback', async (req, res) => {
 
       await prisma.oAuth.create({
         data: {
-          provider: "discord",
+          provider: "google",
           user_id: user.user_id,
           external_id: id,
           email,
