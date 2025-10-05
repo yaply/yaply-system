@@ -306,6 +306,11 @@ model Users {
   yaply_admin_warnings YaplyAdminWarnings[]  @relation("ReceivedAdminWarnings")
 
   has_colored_name_effect  Boolean @default(false)
+  name_color  String?
+  glow_color  String?
+  glow_enabled Boolean?
+  glow_animation String?
+  enable_name_effect Boolean?
 }
 
 enum NotificationTypes {

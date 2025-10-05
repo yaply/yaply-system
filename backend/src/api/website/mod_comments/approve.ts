@@ -13,9 +13,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    // 1. Check if user is a moderator for the website
     const userId = req.user?.userId;
+    const now = Math.floor(Date.now() / 1000);
 
+    // 1. Verify moderator permissions
     const isModerator = await prisma.website.findFirst({
         where: {
             id: websiteId,
@@ -32,9 +33,36 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    const now = Math.floor(Date.now() / 1000);
+    // 2. Fetch all comments to get commenter IDs
+    const comments = await prisma.comment.findMany({
+        where: {
+            id: { in: commentIds }
+        },
+        select: {
+            id: true,
+            commenter_id: true,
+            content: true,
+            attachment: true,
+        }
+    });
 
-    // 2. Approve comments by resolving their reports and auto_flags
+    const now_as_date = new Date(); // ✅ use Date object instead of timestamp
+
+    await prisma.moderationHistory.createMany({
+        data: comments
+            .filter(comment => comment.commenter_id !== null)
+            .map(comment => ({
+                type: 'approve',
+                issued_by_id: userId!,
+                website_id: websiteId,
+                user_id: comment.commenter_id!, // safe now
+                is_automatic: false,
+                reason: `Comment Content: ${comment.content} | Attachment (if any): ${comment.attachment}`, // safer than undefined
+                created_at: now_as_date // ✅ Date object
+            }))
+    });
+
+    // 4. Resolve reports and auto-flags for these comments
     await prisma.reports.updateMany({
         where: {
             comment_id: { in: commentIds },
@@ -45,7 +73,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             resolved: true,
             resolved_at: now,
             resolved_action_taken: 'approve',
-            delete_at: now + (3600 * 24)
+            delete_at: now + 3600 * 24
         }
     });
 
@@ -61,7 +89,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             resolved: true,
             resolved_at: now,
             resolved_action_taken: 'approve',
-            delete_at: now + (3600 * 24)
+            delete_at: now + 3600 * 24
         }
     });
 

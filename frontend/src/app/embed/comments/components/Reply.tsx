@@ -390,6 +390,64 @@ const ReplyComponent = ({
     }
   }, [reply, comments])
 
+  const getDisplayNameStyle = (): React.CSSProperties => {
+    console.log("🧩 [getDisplayNameStyle] Function called for reply:", reply.commenter);
+
+    const style: React.CSSProperties = {};
+
+    // Step 1: Check has_colored_name_effect
+    console.log("➡️ has_colored_name_effect:", reply.commenter?.has_colored_name_effect);
+    if (reply.commenter?.has_colored_name_effect === false) {
+      console.log("⛔ Skipping style — has_colored_name_effect is false");
+      return style;
+    }
+
+    // Step 2: Check enable_name_effect
+    console.log("➡️ enable_name_effect:", reply.commenter?.enable_name_effect);
+    if (reply.commenter?.enable_name_effect === false) {
+      console.log("⛔ Skipping style — enable_name_effect is false");
+      return style;
+    }
+
+    // Step 3: Apply name color if defined
+    console.log("➡️ name_color:", reply.commenter?.name_color);
+    if (reply.commenter?.name_color) {
+      style.color = reply.commenter.name_color;
+      console.log("✅ Applied name color:", style.color);
+    } else {
+      console.log("ℹ️ No name_color set — using default (Tailwind)");
+    }
+
+    // Step 4: Apply glow effects if enabled
+    console.log("➡️ glow_enabled:", reply.commenter?.glow_enabled);
+    console.log("➡️ glow_color:", reply.commenter?.glow_color);
+    console.log("➡️ glow_animation:", reply.commenter?.glow_animation);
+
+    if (reply.commenter?.glow_enabled && reply.commenter.glow_color) {
+      const glowIntensity = "0 0 10px";
+      style.textShadow = `${glowIntensity} ${reply.commenter.glow_color}, ${glowIntensity} ${reply.commenter.glow_color}`;
+      console.log("✨ Applied glow textShadow:", style.textShadow);
+
+      // Step 5: Apply animation if valid
+      if (reply.commenter.glow_animation && reply.commenter.glow_animation !== "none") {
+        if (reply.commenter.glow_animation === "pulse") {
+          style.animation = `${reply.commenter.glow_animation}-glow 2s ease-in-out infinite`;
+          console.log("💫 Applied glow animation:", style.animation);
+        } else {
+          console.log("⚠️ Unknown glow_animation type:", reply.commenter.glow_animation);
+        }
+      } else {
+        console.log("ℹ️ No glow animation applied.");
+      }
+    } else {
+      console.log("ℹ️ Glow disabled or no glow_color set — skipping glow styles.");
+    }
+
+    console.log("✅ Final computed style:", style);
+    return style;
+  };
+
+
   // Container for border line and hover
   const containerClassName = `border-l-2 ${dynamicBorderColor} relative group ${ // MODIFIED: Replaced border-border
     isActive ? "comment-active-highlight" : ""
@@ -406,6 +464,18 @@ const ReplyComponent = ({
         <Edit sectionId={sectionId} commentObj={reply}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
       ) : (
       <>
+        <style jsx>{`
+          @keyframes pulse-glow {
+            0%,
+            100% {
+              text-shadow: 0 0 5px ${reply.commenter?.glow_color}, 0 0 10px ${reply.commenter?.glow_color}, 0 0 15px ${reply.commenter?.glow_color};
+            }
+            50% {
+              text-shadow: 0 0 10px ${reply.commenter?.glow_color}, 0 0 20px ${reply.commenter?.glow_color}, 0 0 30px ${reply.commenter?.glow_color};
+            }
+          }
+        `}</style>
+
         {/* Clickable area to toggle collapse */}
         <div
           className={`absolute -left-px top-0 w-1 h-full cursor-pointer ${dynamicHoverBgColor} transition-colors`} // MODIFIED
@@ -536,21 +606,30 @@ const ReplyComponent = ({
                   )}
                 </div>
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
-                {isPopoutVisible && reply.commenter && (
+                {isPopoutVisible && reply.commenter && (() => {
+                  const userData = {
+                    userId: reply.commenter.user_id || '', 
+                    userName: reply.commenter.user_name || '',
+                    userDisplayName: reply.commenter.user_display_name,
+                    userPfp: reply.commenter.user_pfp,
+                    userBio: reply.commenter.user_bio,
+                    has_colored_name_effect: reply.commenter.has_colored_name_effect,
+                    enable_name_effect: reply.commenter.enable_name_effect,
+                    name_color: reply.commenter.name_color,
+                    glow_enabled: reply.commenter.glow_enabled,
+                    glow_color: reply.commenter.glow_color,
+                  };
+
+                  return (
                     <ProfilePopout
-                      userData={{
-                        userId: reply.commenter.user_id || '',
-                        userName: reply.commenter.user_name || '',
-                        userDisplayName: reply.commenter.user_display_name,
-                        userPfp: reply.commenter.user_pfp,
-                        userBio: reply.commenter.user_bio
-                      }}
+                      userData={userData}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}
                       onMouseLeave={startHideTimeout}
                       isVisible={isPopoutVisible}
                     />
-                  )}
+                  );
+                })()}
               </div>
               {/* --- END AVATAR WRAPPER --- */}
 
@@ -561,7 +640,9 @@ const ReplyComponent = ({
                 {/* First line: Name and (conditional inline) Replying To */}
                 <div className="flex flex-wrap items-center gap-1 relative">
                   <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
-                    <span>{reply.commenter?.user_display_name || 'Anonymous'}</span>
+                    <span style={getDisplayNameStyle()}>
+                      {reply.commenter?.user_display_name || "Anonymous"}
+                    </span>
                     {mods.includes(reply.commenter?.user_id || '') && reply.commenter?.user_display_name && (
                       <span className="ml-1.5 sm:ml-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
                         <RiShieldStarLine className="h-3 w-3 sm:h-3.5 sm:w-3.5" />

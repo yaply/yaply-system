@@ -798,6 +798,31 @@ const CommentComponent = ({
     }
   }
 
+  const getDisplayNameStyle = (): React.CSSProperties => {
+    const style: React.CSSProperties = {};
+
+    if (comment.commenter?.has_colored_name_effect === false) return style
+    if (comment.commenter?.enable_name_effect === false) return style
+
+    // Only apply name color if user has set one
+    if (comment.commenter?.name_color) {
+      style.color = comment.commenter?.name_color;
+    }
+
+    // If glow is enabled, apply glow effects
+    if (comment.commenter?.glow_enabled && comment.commenter.glow_color) {
+      const glowIntensity = "0 0 10px";
+      style.textShadow = `${glowIntensity} ${comment.commenter.glow_color}, ${glowIntensity} ${comment.commenter.glow_color}`;
+
+      // Apply optional animation (only if valid)
+      if (comment.commenter.glow_animation && comment.commenter.glow_animation !== "none") {
+        if (comment.commenter.glow_animation === 'pulse') style.animation = `${comment.commenter.glow_animation}-glow 2s ease-in-out infinite`;
+      }
+    }
+
+    return style;
+  };
+
   const renderReplies = (
     replies: CommentType[],
     parentLevel: number = 0,
@@ -1040,6 +1065,19 @@ const CommentComponent = ({
             isActive && isKeyboardNavigating ? "comment-active" : ""
           }`}
         >
+          <style jsx>{`
+            @keyframes pulse-glow {
+              0%,
+              100% {
+                text-shadow: 0 0 5px ${comment.commenter?.glow_color}, 0 0 10px ${comment.commenter?.glow_color}, 0 0 15px ${comment.commenter?.glow_color};
+              }
+              50% {
+                text-shadow: 0 0 10px ${comment.commenter?.glow_color}, 0 0 20px ${comment.commenter?.glow_color}, 0 0 30px ${comment.commenter?.glow_color};
+              }
+            }
+          `}</style>
+
+
           {/* Only render editing interface if the comment is being edited */}
           {editingId === comment.id ? (
             <Edit sectionId={commentSectionId} commentObj={comment}  userData={userData} onCancelEdit={onCancelEdit} onSubmitEdit={() => setEditingId(null)} comments={comments} setComments={setComments} setErrorWhenSubmitting={setErrorWhenSubmitting} whichCommentError={whichCommentError} setWhichCommentError={setWhichCommentError} mentionableUsers={mentionableUsers} setMentionableUsers={setMentionableUsers} gifResults={gifResults} handleFetchGifs={handleFetchGifs} />
@@ -1106,28 +1144,38 @@ const CommentComponent = ({
                   )}
                 </div>
                 {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
-                {isPopoutVisible && comment.commenter && (
-                    // --- ADAPT data structure for ProfilePopout ---
+                {isPopoutVisible && comment.commenter && (() => {
+                  const userData = {
+                    userId: comment.commenter.user_id || '', 
+                    userName: comment.commenter.user_name || '',
+                    userDisplayName: comment.commenter.user_display_name,
+                    userPfp: comment.commenter.user_pfp,
+                    userBio: comment.commenter.user_bio,
+                    has_colored_name_effect: comment.commenter.has_colored_name_effect,
+                    enable_name_effect: comment.commenter.enable_name_effect,
+                    name_color: comment.commenter.name_color,
+                    glow_enabled: comment.commenter.glow_enabled,
+                    glow_color: comment.commenter.glow_color,
+                  };
+
+                  return (
                     <ProfilePopout
-                      userData={{
-                        userId: comment.commenter.user_id || '', 
-                        userName: comment.commenter.user_name || '',
-                        userDisplayName: comment.commenter.user_display_name,
-                        userPfp: comment.commenter.user_pfp,
-                        userBio: comment.commenter.user_bio,
-                      }}
+                      userData={userData}
                       avatarRect={avatarRect}
                       onMouseEnter={clearHideTimeout}
                       onMouseLeave={startHideTimeout}
                       isVisible={isPopoutVisible}
                     />
-                  )}
+                  );
+                })()}
               </div>
                     {/* Username and Timestamp/Edited Block */}
                     <div className="flex-1 min-w-0">
                       {/* Username */}
                       <span className="font-semibold text-text-primary text-sm sm:text-base flex items-center flex-wrap">
-                          <span>{comment.commenter?.user_display_name || "Anonymous"}</span> {/* Wrapped name in span */}
+                          <span style={getDisplayNameStyle()}>
+                            {comment.commenter?.user_display_name || "Anonymous"}
+                          </span>
                           {mods.includes(comment.commenter?.user_id || '') && comment.commenter?.user_display_name && (
                             <span className="ml-1.5 sm:ml-2 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0 sm:py-0.5 text-xs font-medium text-primary-foreground bg-primary rounded-full">
                               <RiShieldStarLine className="h-3 w-3 sm:h-3.5 sm:w-3.5" />

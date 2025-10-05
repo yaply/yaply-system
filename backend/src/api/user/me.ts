@@ -88,6 +88,27 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       }
     }
 
+    // fetch cosmetics as well
+    const user = await prisma.users.findUnique({
+      where: { user_id: userId },
+      select: {
+        has_colored_name_effect: true,
+        name_color: true,
+        glow_color: true,
+        glow_enabled: true,
+        glow_animation: true,
+        enable_name_effect: true,
+      }
+    });
+
+    const has_colored_name_effect = user?.has_colored_name_effect || false;
+    const name_color = user?.name_color || null;
+    const glow_color = user?.glow_color || null;
+    const glow_enabled = user?.glow_enabled || false;
+    const glow_animation = user?.glow_animation || null;
+    const enable_name_effect = user?.enable_name_effect || false;
+
+
     res.status(200).json({
       userId: userId,
       userName: userName,
@@ -98,6 +119,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       isBanned: isBanned,
       banInfo: banInfo,
       warnings: warnings || [],
+      has_colored_name_effect,
+      name_color,
+      glow_color,
+      glow_enabled,
+      glow_animation,
+      enable_name_effect,
     });
   } catch (err) {
     console.error('[ERROR]', err);

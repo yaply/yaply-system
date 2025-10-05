@@ -13,16 +13,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    // 1. Check if user is a moderator for the website
     const userId = req.user?.userId;
 
+    // 1. Check if user is a moderator for the website
     const isModerator = await prisma.website.findFirst({
         where: {
             id: websiteId,
             moderators: {
-                some: {
-                    user_id: userId
-                }
+                some: { user_id: userId }
             }
         }
     });
@@ -32,9 +30,43 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    const now = Math.floor(Date.now() / 1000);
+    const now = new Date(); // ✅ use Date instead of timestamp for Prisma DateTime
 
-    // 2. Delete comments by resolving their reports and auto_flags
+    // 2. Fetch all comments BEFORE deletion to record moderation history
+    const comments = await prisma.comment.findMany({
+        where: {
+            id: { in: commentIds },
+            commentSection: { website_id: websiteId }
+        },
+        select: {
+            id: true,
+            commenter_id: true,
+            nested_level: true,
+            content: true,
+            attachment: true,
+        }
+    });
+
+    // ✅ Create moderation history logs for deletion
+    const validComments = comments.filter(c => c.commenter_id);
+
+    if (validComments.length > 0) {
+        await prisma.moderationHistory.createMany({
+            data: validComments.map(c => ({
+                type: 'delete',
+                issued_by_id: userId!,
+                website_id: websiteId,
+                user_id: c.commenter_id!, // the commenter being moderated
+                is_automatic: false,
+                reason: `Comment Content: ${c.content} | Attachment (if any): ${c.attachment}`,
+                created_at: now
+            }))
+        });
+    }
+
+    // 3. Resolve reports and auto-flags (mark them as "delete" resolved)
+    const unixNow = Math.floor(Date.now() / 1000);
+
     await prisma.reports.updateMany({
         where: {
             comment_id: { in: commentIds },
@@ -43,65 +75,46 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         },
         data: {
             resolved: true,
-            resolved_at: now,
+            resolved_at: unixNow,
             resolved_action_taken: 'delete',
-            delete_at: now + (3600 * 24)
+            delete_at: unixNow + 3600 * 24
         }
     });
 
     await prisma.autoFlag.updateMany({
         where: {
             comment_id: { in: commentIds },
-            commentSection: {
-                website_id: websiteId
-            },
+            commentSection: { website_id: websiteId },
             resolved: false
         },
         data: {
             resolved: true,
-            resolved_at: now,
+            resolved_at: unixNow,
             resolved_action_taken: 'delete',
-            delete_at: now + (3600 * 24)
+            delete_at: unixNow + 3600 * 24
         }
     });
 
-    // Fetch all comments to determine their nested_level
-    const comments = await prisma.comment.findMany({
-        where: {
-            id: { in: commentIds },
-            commentSection: {
-                website_id: websiteId
-            }
-        },
-        select: {
-            id: true,
-            nested_level: true
-        }
-    });
-
+    // 4. Delete or soft delete comments depending on nested_level
     const toDeleteIds = comments.filter(c => c.nested_level === 0).map(c => c.id);
     const toSoftDeleteIds = comments.filter(c => c.nested_level !== 0).map(c => c.id);
 
-    // Hard delete comments with nested_level 0
+    // Hard delete root-level comments
     if (toDeleteIds.length > 0) {
         await prisma.comment.deleteMany({
             where: {
                 id: { in: toDeleteIds },
-                commentSection: {
-                    website_id: websiteId
-                }
+                commentSection: { website_id: websiteId }
             }
         });
     }
 
-    // Soft delete comments with nested_level > 0
+    // Soft delete replies or nested comments
     if (toSoftDeleteIds.length > 0) {
         await prisma.comment.updateMany({
             where: {
                 id: { in: toSoftDeleteIds },
-                commentSection: {
-                    website_id: websiteId
-                }
+                commentSection: { website_id: websiteId }
             },
             data: {
                 is_deleted: true,
@@ -113,7 +126,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         });
     }
 
-    res.json({ message: 'Comments approved.', status: 'success' });
+    res.json({ message: 'Comments deleted.', status: 'success' });
 });
 
 export default router;
