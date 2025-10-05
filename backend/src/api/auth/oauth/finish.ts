@@ -99,20 +99,22 @@ router.post('/', async (req, res) => {
     const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
     const accessToken = generateAccessToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
 
+    const isProduction = process.env.NODE_ENV === 'production';
+
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'none',
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days,
-      domain: '.yaply.chat' // <---- important
+      domain: isProduction ? '.yaply.chat' : undefined
     });
 
     res.cookie('access_token', accessToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'none',
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
       maxAge: 6 * 60 * 60 * 1000, // 6 hours
-      domain: '.yaply.chat' // <---- important
+      domain: isProduction ? '.yaply.chat' : undefined
     });
 
     res.status(201).json({
