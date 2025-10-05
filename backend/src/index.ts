@@ -23,6 +23,13 @@ const prisma = new PrismaClient();
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+import cors from 'cors';
+
+app.use(cors({
+    origin: ['https://yaply.chat', 'https://embed.yaply.chat'],
+    credentials: true,
+}));
+
 app.use((req: Request, res: Response, next: NextFunction): void => {
     const origin = req.headers.origin;
     console.log("Origin:", origin);

@@ -87,14 +87,16 @@ router.post('/', async (req: Request, res: Response) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'none',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      domain: '.yaply.chat' // <---- important // 7 days
     });
 
     res.cookie('access_token', accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'none',
-      maxAge: 6 * 60 * 60 * 1000 // 6 hours
+      maxAge: 6 * 60 * 60 * 1000,
+      domain: '.yaply.chat' // <---- important // 6 hours
     });
 
     res.status(201).json({ message: 'User registered successfully.' });

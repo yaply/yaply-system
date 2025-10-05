@@ -103,14 +103,16 @@ router.post('/', async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'none',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days,
+      domain: '.yaply.chat' // <---- important
     });
 
     res.cookie('access_token', accessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'none',
-      maxAge: 6 * 60 * 60 * 1000 // 6 hours
+      maxAge: 6 * 60 * 60 * 1000, // 6 hours
+      domain: '.yaply.chat' // <---- important
     });
 
     res.status(201).json({
