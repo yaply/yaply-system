@@ -99,24 +99,8 @@ router.post('/', async (req, res) => {
     const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
     const accessToken = generateAccessToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
 
-    const isProduction = process.env.NODE_ENV === 'production';
-
-    res.cookie('refresh_token', refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days,
-      domain: isProduction ? '.yaply.chat' : undefined
-    });
-
-    res.cookie('access_token', accessToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      maxAge: 6 * 60 * 60 * 1000, // 6 hours
-      domain: isProduction ? '.yaply.chat' : undefined
-    });
-
+    // Return tokens in the response instead of setting cookies directly
+    // The frontend will handle setting cookies via a separate endpoint
     res.status(201).json({
       user: {
         id: newUser.user_id,
@@ -124,6 +108,10 @@ router.post('/', async (req, res) => {
         displayName: newUser.user_display_name,
         email: newUser.user_email,
         pfp: newUser.user_pfp,
+      },
+      tokens: {
+        refresh_token: refreshToken,
+        access_token: accessToken
       },
       message: 'User registered successfully.'
     });

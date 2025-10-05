@@ -83,22 +83,20 @@ router.post('/', async (req: Request, res: Response) => {
     const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
     const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);
 
-    const isProduction = process.env.NODE_ENV === 'production';
-
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'none',
       maxAge: 7 * 24 * 60 * 60 * 1000,
-      domain: isProduction ? '.yaply.chat' : undefined // 7 days
+      domain: '.yaply.chat' // <---- important // 7 days
     });
 
     res.cookie('access_token', accessToken, {
       httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'none',
       maxAge: 6 * 60 * 60 * 1000,
-      domain: isProduction ? '.yaply.chat' : undefined // 6 hours
+      domain: '.yaply.chat' // <---- important // 6 hours
     });
 
     res.status(201).json({ message: 'User registered successfully.' });
