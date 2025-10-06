@@ -302,6 +302,18 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     }, 1000);
   };
 
+    useEffect(() => {
+        const bc = new BroadcastChannel("auth_channel");
+        bc.onmessage = (event) => {
+            const { accessToken, refreshToken } = event.data;
+            localStorage.setItem("access_token", accessToken);
+            localStorage.setItem("refresh_token", refreshToken);
+
+            console.log("✅ Tokens received from popup:", accessToken, refreshToken);
+        };
+        return () => bc.close();
+    }, []);
+
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       console.log("Received message event:", event);
