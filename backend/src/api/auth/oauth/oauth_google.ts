@@ -157,6 +157,11 @@ router.get('/callback', async (req, res) => {
       const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
       const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
 
+      if (stateData.from === 'embed') {
+        res.redirect(`${redirectUrl}/auth/success?message=login-success&access_token=${accessToken}&refresh_token=${refreshToken}`);
+        return;
+      }
+
       res.cookie('refresh_token', refreshToken, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',

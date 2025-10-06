@@ -438,9 +438,16 @@ const Edit: React.FC<EditProps> = ({
               formData.append("attachment", selectedImage);
             }
     
+            const accessToken = localStorage.getItem('access_token');
+            const headers: Record<string, string> = {};
+            
+            if (accessToken) {
+              headers["Authorization"] = `Bearer ${accessToken}`;
+            }
+
             const response = await fetch(`${backendUrl}/api/comments/edit_comment`, {
               method: "POST",
-              credentials: "include", // Include cookies in the request
+              headers,
               body: formData,
             });
     

@@ -25,10 +25,18 @@ const LockSection: React.FC<LockSectionProps> = ({
         };
         const fetchUrl = `${backendUrl}/api/comment_section/lock`; // Original fetch URL, as requested
 
+        const accessToken = localStorage.getItem('access_token');
+        const headers: Record<string, string> = {
+            "Content-Type": "application/json"
+        };
+        
+        if (accessToken) {
+            headers["Authorization"] = `Bearer ${accessToken}`;
+        }
+
         fetch(fetchUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
+            headers,
             body: JSON.stringify(payload),
         })
         .then(async (response) => {

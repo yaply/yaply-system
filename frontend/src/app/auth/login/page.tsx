@@ -30,7 +30,7 @@ export default function LoginPopup() {
       document.querySelector('input[type="email"]') as HTMLInputElement
     )?.value;
     const password = (
-      document.querySelector('#password') as HTMLInputElement // Use ID selector
+      document.querySelector('#password') as HTMLInputElement
     )?.value;
     const errorElement = document.querySelector("#error") as HTMLParagraphElement;
 
@@ -42,12 +42,19 @@ export default function LoginPopup() {
 
     fetch(`${BACKEND_URL}/api/auth/login`, {
       method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Auth-Source": "embed"
+      },
       body: JSON.stringify({ email, password }),
     })
       .then(async (response) => {
         if (response.ok) {
+          const data = await response.json();
+          if (data.access_token && data.refresh_token) {
+            localStorage.setItem('access_token', data.access_token);
+            localStorage.setItem('refresh_token', data.refresh_token);
+          }
           closeWindow();
         } else {
           const error = await response.json();

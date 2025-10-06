@@ -57,16 +57,19 @@ export default function OAuthRegisterPopup() {
 
     fetch(`${BACKEND_URL}/api/auth/oauth/finish`, {
       method: "POST",
-      credentials: "include",
       headers: {
         "Content-Type": "application/json",
+        "X-Auth-Source": "embed"
       },
       body: JSON.stringify({ token, password }),
     })
       .then(async (response) => {
         if (response.ok) {
-          // Optionally send a message back to the opener window before closing
-          // window.opener.postMessage('registration_success', window.location.origin);
+          const data = await response.json();
+          if (data.access_token && data.refresh_token) {
+            localStorage.setItem('access_token', data.access_token);
+            localStorage.setItem('refresh_token', data.refresh_token);
+          }
           closeWindow();
         } else {
           const error = await response.json();

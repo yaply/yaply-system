@@ -79,13 +79,19 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
             return; // Do not allow pinning if the comment is deleted
         }
 
-        setPinnedComment(commentObj); // Set the commentObj as the pinned comment
+        setPinnedComment(commentObj);
+        const accessToken = localStorage.getItem('access_token');
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+        };
+        
+        if (accessToken) {
+            headers["Authorization"] = `Bearer ${accessToken}`;
+        }
+
         fetch(`${backendUrl}/api/comments/pin_comment`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            credentials: 'include',
+            headers,
             body: JSON.stringify({
                 comment_id: commentObj.id,
                 comment_section_id: commentObj.comment_section_id,
@@ -152,14 +158,19 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
             }));
         };
 
-        // Send a request to delete the comment
         try {
+            const accessToken = localStorage.getItem('access_token');
+            const headers: Record<string, string> = {
+                'Content-Type': 'application/json',
+            };
+            
+            if (accessToken) {
+                headers["Authorization"] = `Bearer ${accessToken}`;
+            }
+
             const response = await fetch(`${backendUrl}/api/comments/delete_comment`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            credentials: 'include',
+            headers,
             body: JSON.stringify({
                 comment_id: commentObj.id,
                 comment_section_id: commentObj.comment_section_id,
@@ -283,12 +294,18 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
         };
 
         try {
+            const accessToken = localStorage.getItem('access_token');
+            const headers: Record<string, string> = {
+                'Content-Type': 'application/json',
+            };
+            
+            if (accessToken) {
+                headers["Authorization"] = `Bearer ${accessToken}`;
+            }
+
             const response = await fetch(`${backendUrl}/api/website/moderation/unban`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
+                headers,
                 body: JSON.stringify(payload),
             });
 
@@ -370,12 +387,18 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
         };
 
         try {
+            const accessToken = localStorage.getItem('access_token');
+            const headers: Record<string, string> = {
+                'Content-Type': 'application/json',
+            };
+            
+            if (accessToken) {
+                headers["Authorization"] = `Bearer ${accessToken}`;
+            }
+
             const response = await fetch(`${backendUrl}/api/website/moderation/ban`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
+                headers,
                 body: JSON.stringify(payload),
             });
 
@@ -509,12 +532,18 @@ const openReportModal = (commentToReport: Comment) => {
         };
 
         try {
+            const accessToken = localStorage.getItem('access_token');
+            const headers: Record<string, string> = {
+                'Content-Type': 'application/json',
+            };
+            
+            if (accessToken) {
+                headers["Authorization"] = `Bearer ${accessToken}`;
+            }
+
             const response = await fetch(`${backendUrl}/api/user/report`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                credentials: 'include',
+                headers,
                 body: JSON.stringify(payload),
             });
 

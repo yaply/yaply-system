@@ -83,6 +83,24 @@ router.post('/', async (req: Request, res: Response) => {
     const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
     const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);
 
+    const authSource = req.headers['x-auth-source'];
+
+    if (authSource === 'embed') {
+      res.status(201).json({
+        message: 'User registered successfully.',
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        user: {
+          user_id: userId,
+          user_name: username,
+          user_display_name: newUser.user_display_name,
+          user_pfp: newUser.user_pfp,
+          user_email: newUser.user_email,
+        }
+      });
+      return;
+    }
+
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

@@ -7,9 +7,19 @@ const prisma = new PrismaClient();
 const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   console.log(req.cookies);
 
-  const token = req.cookies?.access_token;
+  let token = null;
+  let authSource = 'cookie';
 
-  console.log(token);
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.substring(7);
+    authSource = 'bearer';
+  } else {
+    token = req.cookies?.access_token;
+  }
+
+  console.log('Auth source:', authSource);
+  console.log('Token:', token);
 
   if (!token) {
     res.status(401).json({ message: 'Authentication token is required.' });

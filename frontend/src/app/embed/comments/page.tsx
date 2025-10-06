@@ -87,19 +87,34 @@ function CommentsEmbedContent() {
 
   const refreshAccessToken = useCallback(async () => {
     try {
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (!refreshToken) {
+        console.log("No refresh token found");
+        return false;
+      }
+
       const response = await fetch(`${backendUrl}/api/auth/refresh`, {
         method: "POST",
-        credentials: "include", // Include cookies in the request
+        headers: {
+          "Authorization": `Bearer ${refreshToken}`
+        },
       });
 
       if (!response.ok) {
         console.log("Failed to refresh access token...");
-        return;
+        return false;
       }
-      return true;
+
+      const data = await response.json();
+      if (data.access_token) {
+        localStorage.setItem('access_token', data.access_token);
+        return true;
+      }
+
+      return false;
     } catch (error) {
       console.error("Error refreshing access token:", error);
-      return null;
+      return false;
     }
   }, [backendUrl]);
 
@@ -119,12 +134,19 @@ useEffect(() => {
 
   const loadUserData = useCallback(async () => {
     try {
+      const accessToken = localStorage.getItem('access_token');
+      if (!accessToken) {
+        console.log("No access token found");
+        setUserData(null);
+        return;
+      }
+
       const response = await fetch(`${backendUrl}/api/user/me`, {
         method: "POST",
-        credentials: "include", // Include cookies in the request
         headers: {
           "Content-Type": "application/json",
           "X-Referer": decodeURIComponent(window.location.href),
+          "Authorization": `Bearer ${accessToken}`
         },
         body: JSON.stringify({
           comment_section_id: comment_section_id,
@@ -135,7 +157,6 @@ useEffect(() => {
         console.log("Token expired, attempting to refresh...");
         const tokenRefreshed = await refreshAccessToken();
         if (tokenRefreshed) {
-          // Retry fetching user data after refreshing the token
           return loadUserData();
         } else {
           console.log("Failed to refresh token");
@@ -144,15 +165,7 @@ useEffect(() => {
         }
       }
 
-      if (!response.ok) {
-        console.log("No user data found");
-        setUserData(null);
-        return;
-      }
-
       const data = await response.json();
-
-      // Directly set the user data since the response now matches the userData format
       setUserData(data);
     } catch (error) {
       console.error("Error loading user data:", error);
@@ -326,13 +339,19 @@ useEffect(() => {
 
           console.log("User IP Address:", userIp);
 
+          const accessToken = localStorage.getItem('access_token');
+          const headers: Record<string, string> = {
+            "Content-Type": "application/json",
+            "X-Forwarded-For": userIp,
+          };
+          
+          if (accessToken) {
+            headers["Authorization"] = `Bearer ${accessToken}`;
+          }
+
           const response = await fetch(url, {
             method: "GET",
-            credentials: 'include',
-            headers: {
-              "Content-Type": "application/json",
-              "X-Forwarded-For": userIp,
-            },
+            headers,
           });
 
           if (!response.ok) {
@@ -435,12 +454,18 @@ useEffect(() => {
       // Construct the full URL with query parameters
       const url = `${backendUrl}/api/comments/get_comments?${params}`;
 
+      const accessToken = localStorage.getItem('access_token');
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      
+      if (accessToken) {
+        headers["Authorization"] = `Bearer ${accessToken}`;
+      }
+
       const response = await fetch(url, {
         method: "GET",
-        credentials: 'include',
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
       });
 
       if (!response.ok) {
@@ -760,9 +785,16 @@ useEffect(() => {
           formData.append("attachment", selectedImage);
         }
 
+        const accessToken = localStorage.getItem('access_token');
+        const headers: Record<string, string> = {};
+        
+        if (accessToken) {
+          headers["Authorization"] = `Bearer ${accessToken}`;
+        }
+
         const response = await fetch(`${backendUrl}/api/comments/add_comment`, {
           method: "POST",
-          credentials: "include", // Include cookies in the request
+          headers,
           body: formData,
         });
 
@@ -866,12 +898,18 @@ useEffect(() => {
   // handle unpinning
   const handleUnpin = async () => {
     setPinnedComment(null);
+    const accessToken = localStorage.getItem('access_token');
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+
     await fetch(`${backendUrl}/api/comments/pin_comment`, {
       method: "POST",
-      credentials: "include", // Include cookies in the request
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({
         comment_section_id: decoded_comment_section_id,
         comment_id: -1

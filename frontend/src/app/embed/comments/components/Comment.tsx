@@ -423,16 +423,22 @@ const CommentComponent = ({
     voteType: "up" | "down",
     commentId: string | number
   ) => {
+    const accessToken = localStorage.getItem('access_token');
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    
+    if (accessToken) {
+      headers["Authorization"] = `Bearer ${accessToken}`;
+    }
+
     fetch(
       backendUrl +
         "/api/reactions/" +
         (voteType === "up" ? "upvote" : "downvote"),
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
+        headers,
         body: JSON.stringify({
           commentId: commentId,
         }),

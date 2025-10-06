@@ -63,13 +63,18 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     }, [userData])
 
     const handleAcknowledge = async (warningToRemove: typeof initialWarnings[0]) => {
-        // mark the warning as read on the backend
+        const accessToken = localStorage.getItem('access_token');
+        const headers: Record<string, string> = {
+            "Content-Type": "application/json"
+        };
+        
+        if (accessToken) {
+            headers["Authorization"] = `Bearer ${accessToken}`;
+        }
+
         await fetch(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/user/read_warn`, {
             method: "POST",
-            credentials: "include",
-            headers: {
-            "Content-Type": "application/json"
-            },
+            headers,
             body: JSON.stringify({ warn_id: warningToRemove.id })
         });
 
@@ -301,17 +306,9 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
   const handleLogout = () => {
     const logout = async () => {
       try {
-        const response = await fetch(`${backendUrl}/api/auth/logout`, {
-          method: "POST",
-          credentials: "include", // Include cookies in the request
-        });
-
-        if (response.ok) {
-          window.location.reload(); // Refresh the page on successful logout
-        } else {
-          const errorData = await response.json();
-          alert(`Logout failed: ${errorData.message || "Unknown error"}`);
-        }
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        window.location.reload();
       } catch (error) {
         console.error("Error during logout:", error);
         alert("An error occurred while logging out. Please try again.");

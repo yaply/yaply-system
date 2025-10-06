@@ -7,7 +7,16 @@ const router = Router();
 const prisma = new PrismaClient();
 
 router.post('/', async (req: Request, res: Response) => {
-  const token = req.cookies?.refresh_token;
+  let token = null;
+  let authSource = 'cookie';
+
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    token = authHeader.substring(7);
+    authSource = 'bearer';
+  } else {
+    token = req.cookies?.refresh_token;
+  }
 
   if (!token) {
     res.status(401).json({ message: 'Refresh token not found.' });
@@ -17,7 +26,6 @@ router.post('/', async (req: Request, res: Response) => {
   try {
     const payload = verifyRefreshToken(token) as { userId: string, userName: string, userDisplayName: string, userPfp: string };
 
-    // Fetch updated user details from the database
     const user = await prisma.users.findUnique({
       where: { user_id: payload.userId },
       select: { user_name: true, user_display_name: true, user_pfp: true }
@@ -27,12 +35,19 @@ router.post('/', async (req: Request, res: Response) => {
       throw new Error('User not found');
     }
 
-    // Update the payload with the latest user details
     payload.userName = user.user_name;
     payload.userDisplayName = user.user_display_name || "";
     payload.userPfp = user.user_pfp || "";
 
     const newAccessToken = generateAccessToken(payload.userId, payload.userName, payload.userDisplayName, payload.userPfp);
+
+    if (authSource === 'bearer') {
+      res.status(200).json({
+        message: "Successfully fetched new access token.",
+        access_token: newAccessToken
+      });
+      return;
+    }
 
     res.cookie('access_token', newAccessToken, {
       httpOnly: true,
