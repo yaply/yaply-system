@@ -29,10 +29,14 @@ export const ThemeProvider = ({ children, defaultTheme: initialDefaultTheme }: {
 
   useEffect(() => {
     // Apply theme class to root element and save preference
+    const storedTheme = localStorage.getItem('theme') as Theme | null;
+
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark'); // Remove previous theme classes
     root.classList.add(theme);
-    localStorage.setItem('theme', theme);
+    if (storedTheme !== theme) {
+      localStorage.setItem('theme', theme);
+    }
   }, [theme]);
 
   const setTheme = (newTheme: Theme) => {
