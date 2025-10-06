@@ -14,7 +14,10 @@ const SuccessPage = () => {
 
       // Send via BroadcastChannel to the parent iframe
       const bc = new BroadcastChannel("auth_channel");
+      console.log("Broadcasting tokens to parent iframe:", { accessToken, refreshToken });
       bc.postMessage({ accessToken, refreshToken });
+      // check if postMessage was successful
+      console.log("Tokens broadcasted via BroadcastChannel");
       bc.close();
 
       // Close popup

@@ -49,6 +49,8 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
     const initialWarnings = userData?.warnings || [];
 
+    const [shouldOpenBroadcastChannel, setShouldOpenBroadcastChannel] = useState(false);
+
     const [warnings, setWarnings] = useState(initialWarnings);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isWarningOpen, setIsWarningOpen] = useState(false);
@@ -292,6 +294,8 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
       `width=${width},height=${height},left=${left},top=${top}`
     );
 
+    setShouldOpenBroadcastChannel(true);
+
     popupRef.current = popup;
 
     // Independently track if popup was closed
@@ -303,6 +307,8 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
   };
 
     useEffect(() => {
+        if (!shouldOpenBroadcastChannel) return;
+
         const bc = new BroadcastChannel("auth_channel");
         bc.onmessage = (event) => {
             const { accessToken, refreshToken } = event.data;
@@ -311,8 +317,9 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
             console.log("✅ Tokens received from popup:", accessToken, refreshToken);
         };
+        setShouldOpenBroadcastChannel(false);
         return () => bc.close();
-    }, []);
+    }, [shouldOpenBroadcastChannel]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
