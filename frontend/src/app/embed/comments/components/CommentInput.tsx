@@ -291,7 +291,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     const popup = window.open(
       `${window.location.origin}/auth/login`,
       "LoginPopup",
-      `width=${width},height=${height},left=${left},top=${top}`
+      `width=${width},height=${height},left=${left},top=${top},noopener=no`
     );
 
     setShouldOpenBroadcastChannel(true);
