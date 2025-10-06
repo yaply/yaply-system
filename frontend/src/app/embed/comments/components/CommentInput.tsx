@@ -278,6 +278,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
   const popupRef = useRef<Window | null>(null);
   const [popupClosed, setPopupClosed] = useState(false);
+  const intervalRef = useRef<number | null>(null);
 
   const openLoginPopup = () => {
     const width = 400;
@@ -293,13 +294,50 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
     popupRef.current = popup;
 
-    const interval = setInterval(() => {
+    // Independently track if popup was closed
+    intervalRef.current = window.setInterval(() => {
       if (!popup || popup.closed) {
-        clearInterval(interval);
         setPopupClosed(true);
       }
     }, 500);
   };
+
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+
+      const { access_token, refresh_token } = event.data || {};
+
+      if (access_token && refresh_token) {
+        console.log("✅ Received tokens from popup:", {
+          access_token,
+          refresh_token,
+        });
+
+        // Store tokens
+        localStorage.setItem("access_token", access_token);
+        localStorage.setItem("refresh_token", refresh_token);
+
+        // Double-check they’re stored
+        console.log("LocalStorage check:", {
+          access_token: localStorage.getItem("access_token"),
+          refresh_token: localStorage.getItem("refresh_token"),
+        });
+
+        // Run popup cleanup logic (independent of close polling)
+        setPopupClosed(true);
+
+        // Close popup programmatically if still open
+        if (popupRef.current && !popupRef.current.closed) {
+          popupRef.current.close();
+          console.log("🔒 Popup closed programmatically after token receipt");
+        }
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
 
   const handleLogout = () => {
     const logout = async () => {

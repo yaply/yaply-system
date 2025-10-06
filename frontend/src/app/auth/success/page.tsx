@@ -24,6 +24,14 @@ const SuccessPage = () => {
       console.warn('Access token or refresh token missing:', { accessToken, refreshToken });
     }
 
+    if (window.opener) {
+      window.opener.postMessage(
+        { access_token: accessToken, refresh_token: refreshToken },
+        window.location.origin // must match the parent’s origin
+      );
+      console.log("✅ Sent tokens to parent window");
+    }
+
     //window.close();
   }, []);
 
