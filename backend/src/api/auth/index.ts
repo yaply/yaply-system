@@ -4,7 +4,6 @@ import loginRouter from './login';
 import logoutRouter from './logout';
 import refreshRouter from './refresh';
 import oauthRouter from './oauth';
-import setCookiesRouter from './set-cookies';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -15,6 +14,5 @@ router.use('/login', loginRouter);
 router.use('/logout', logoutRouter);
 router.use('/refresh', refreshRouter);
 router.use('/oauth', oauthRouter);
-router.use('/set-cookies', setCookiesRouter);
 
 export default router;

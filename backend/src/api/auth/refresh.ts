@@ -37,9 +37,8 @@ router.post('/', async (req: Request, res: Response) => {
     res.cookie('access_token', newAccessToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'none',
-      maxAge: 60 * 60 * 1000, // 1 hour,
-      domain: '.yaply.chat' // <---- important
+      sameSite: 'strict',
+      maxAge: 60 * 60 * 1000 // 1 hour
     });
 
     res.status(200).json({ message: "Successfully fetched new access token." });
