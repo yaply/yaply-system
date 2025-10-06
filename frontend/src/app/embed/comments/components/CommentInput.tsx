@@ -304,6 +304,9 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      console.log("Received message event:", event);
+      console.log("Current origin:", window.location.origin);
+      console.log("Event origin:", event.origin);
       if (event.origin !== window.location.origin) return;
 
       const { access_token, refresh_token } = event.data || {};
