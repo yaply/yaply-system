@@ -4,7 +4,7 @@ const JWT_ACCESS_SECRET = process.env.ACCESS_TOKEN_SECRET!;
 const JWT_REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET!;
 
 export function generateAccessToken(userId: string, userName: string | null = null, userDisplayName: string | null = null, userPfp: string | null = null) {
-  return jwt.sign({ userId, userName, userDisplayName, userPfp }, JWT_ACCESS_SECRET, { expiresIn: '6h' });
+  return jwt.sign({ userId, userName, userDisplayName, userPfp }, JWT_ACCESS_SECRET, { expiresIn: '6h' }); // 6h
 }
 
 export function generateRefreshToken(userId: string, userName: string | null = null, userDisplayName: string | null = null, userPfp: string | null = null) {

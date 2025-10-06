@@ -19,11 +19,11 @@ router.post('/', async (req, res) => {
 
   try {
     const isProduction = process.env.NODE_ENV === 'production';
-    
+
     const cookieOptions = {
       httpOnly: true,
       secure: isProduction,
-      sameSite: isProduction ? 'lax' as const : 'lax' as const,
+      sameSite: isProduction ? 'none' as const : 'lax' as const,
       domain: isProduction ? '.yaply.chat' : undefined
     };
 

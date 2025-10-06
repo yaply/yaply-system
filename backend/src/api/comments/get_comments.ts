@@ -124,7 +124,7 @@ router.get('/', async (req: Request, res: Response) => {
         glow_enabled: true,
         glow_animation: true,
         enable_name_effect: true,
-        ...(isModerator && {
+        ...(!isModerator && {
             bans: {
                 where: {
                     website_id: current_website_id,

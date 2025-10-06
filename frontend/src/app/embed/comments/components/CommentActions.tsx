@@ -562,7 +562,15 @@ const openReportModal = (commentToReport: Comment) => {
         closeReportModal(); // Close modal after submission attempt
     };
     
-
+    console.log("🔍 Ban Button Condition Debug:", {
+    "!commentObj.is_deleted": !commentObj.is_deleted,
+    "userData?.isModerator": userData?.isModerator,
+    "userData?.userId !== commentObj.commenter_id": userData?.userId !== commentObj.commenter_id,
+    "!mods.includes(commentObj.commenter_id || 'id')": !mods.includes(commentObj.commenter_id || "id"),
+    "commentObj.commenter.bans !== undefined": commentObj.commenter?.bans !== undefined,
+    "commentObj.commenter?.bans.length === 0": commentObj.commenter?.bans?.length === 0,
+    "commentObj.commenter.bans": commentObj.commenter?.bans,
+    });
 
     return (
         <div className="comment-actions">
@@ -657,7 +665,8 @@ const openReportModal = (commentToReport: Comment) => {
                             <span>Unban</span>
                         </button>
                     )}
-                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && commentObj.commenter.bans !== undefined && commentObj.commenter?.bans.length === 0 && (
+                    
+                    {!commentObj.is_deleted && userData?.isModerator && userData?.userId !== commentObj.commenter_id && !mods.includes(commentObj.commenter_id || "id") && (commentObj.commenter.bans === undefined || commentObj.commenter.bans.length === 0) && (
                         <button 
                             className="flex items-center gap-x-2.5 w-full text-left px-3 py-1.5 text-sm text-red-600 dark:text-red-500 hover:bg-foreground-hover rounded transition-colors" 
                             onClick={() => setShowBanModal(true)} // Changed this line

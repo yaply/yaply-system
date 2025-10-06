@@ -66,7 +66,7 @@ router.post('/', async (req: Request, res: Response) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 6 * 60 * 60 * 1000 // 6 hours
+      maxAge: 6 * 60 * 60 * 1000 //6 hours
     });
 
     res.status(200).json({

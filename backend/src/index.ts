@@ -26,7 +26,7 @@ const PORT = process.env.PORT || 4000;
 import cors from 'cors';
 
 app.use(cors({
-    origin: ['https://yaply.chat', 'https://embed.yaply.chat'],
+    origin: [process.env.FRONTEND_URL || 'http://localhost:3000', process.env.LANDING_PAGE_URL || 'http://localhost:3001'],
     credentials: true,
 }));
 
@@ -40,7 +40,7 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
         res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
         res.header(
             'Access-Control-Allow-Headers',
-            'Content-Type, Authorization, X-Requested-With, X-Referer, X-Forwarded-For'
+            'Content-Type, Authorization, X-Requested-With, X-Referer, X-Forwarded-For, X-Auth-Source'
         );
     }
 
