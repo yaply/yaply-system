@@ -49,7 +49,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
     const initialWarnings = userData?.warnings || [];
 
-    const [_shouldOpenBroadcastChannel, setShouldOpenBroadcastChannel] = useState(false);
+    const [, setShouldOpenBroadcastChannel] = useState(false);
 
     const [warnings, setWarnings] = useState(initialWarnings);
     const [currentIndex, setCurrentIndex] = useState(0);
