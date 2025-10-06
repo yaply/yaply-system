@@ -315,6 +315,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             console.log("Tokens received from BroadcastChannel:", { accessToken, refreshToken });
             localStorage.setItem("access_token", accessToken);
             localStorage.setItem("refresh_token", refreshToken);
+            window.location.reload();
         };
 
         return () => window.location.reload();
