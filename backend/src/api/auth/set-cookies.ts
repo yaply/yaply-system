@@ -18,16 +18,20 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    const isProduction = process.env.NODE_ENV === 'production';
+    
     const cookieOptions = {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'none' as const,
-      domain: '.yaply.chat'
+      secure: isProduction,
+      sameSite: isProduction ? 'lax' as const : 'lax' as const,
+      domain: isProduction ? '.yaply.chat' : undefined
     };
 
     console.log('[SET COOKIES] Cookie options:', {
       ...cookieOptions,
-      secure: cookieOptions.secure, // Log the actual secure value
+      secure: cookieOptions.secure,
+      sameSite: cookieOptions.sameSite,
+      domain: cookieOptions.domain || 'localhost'
     });
 
     res.cookie('refresh_token', refresh_token, {
