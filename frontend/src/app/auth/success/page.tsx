@@ -21,7 +21,7 @@ const SuccessPage = () => {
       bc.close();
 
       // Close popup
-      window.close();
+      //window.close();
     }
   }, []);
 
