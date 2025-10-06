@@ -307,11 +307,15 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
   };
 
     useEffect(() => {
+        console.log("BroadcastChannel effect triggered, shouldOpenBroadcastChannel:", shouldOpenBroadcastChannel);
         if (!shouldOpenBroadcastChannel) return;
 
         const bc = new BroadcastChannel("auth_channel");
+        console.log("BroadcastChannel opened, waiting for messages...");
         bc.onmessage = (event) => {
+            console.log("BroadcastChannel message received:", event);
             const { accessToken, refreshToken } = event.data;
+            console.log("Tokens received from BroadcastChannel:", { accessToken, refreshToken });
             localStorage.setItem("access_token", accessToken);
             localStorage.setItem("refresh_token", refreshToken);
 
