@@ -306,28 +306,19 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     }, 1000);
   };
 
-    const bcRef = useRef<BroadcastChannel | null>(null);
-
     useEffect(() => {
-    if (!shouldOpenBroadcastChannel || bcRef.current) return;
+        const bc = new BroadcastChannel("auth_channel");
+        console.log("BroadcastChannel opened, waiting for messages...");
 
-    const bc = new BroadcastChannel("auth_channel");
-    bcRef.current = bc;
+        bc.onmessage = (event) => {
+            const { accessToken, refreshToken } = event.data;
+            console.log("Tokens received from BroadcastChannel:", { accessToken, refreshToken });
+            localStorage.setItem("access_token", accessToken);
+            localStorage.setItem("refresh_token", refreshToken);
+        };
 
-    console.log("BroadcastChannel opened, waiting for messages...");
-
-    bc.onmessage = (event) => {
-        const { accessToken, refreshToken } = event.data;
-        console.log("Tokens received from BroadcastChannel:", { accessToken, refreshToken });
-        localStorage.setItem("access_token", accessToken);
-        localStorage.setItem("refresh_token", refreshToken);
-    };
-
-    return () => {
-        bc.close();
-        bcRef.current = null;
-    };
-    }, [shouldOpenBroadcastChannel]);
+        return () => bc.close();
+    }, []); // 👈 no dependencies — only runs once
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
