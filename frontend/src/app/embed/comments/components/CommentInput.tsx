@@ -276,8 +276,6 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         setHasAttachmentMainComment(false);
       };
 
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-
   const popupRef = useRef<Window | null>(null);
   const [popupClosed, setPopupClosed] = useState(false);
 
