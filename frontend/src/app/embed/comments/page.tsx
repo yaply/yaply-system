@@ -86,7 +86,7 @@ function CommentsEmbedContent() {
     window.addEventListener("message", handleMessage);
   }, []);
 
-  function requestLoginPopup(loginUrl: string) {
+  /*function requestLoginPopup(loginUrl: string) {
       // Send a message to parent Yaply object
       window.parent.postMessage(
           {
@@ -104,7 +104,7 @@ function CommentsEmbedContent() {
     } catch (error) {
       console.error("Failed to postMessage to parent:", error);
     }
-  }, []);
+  }, []);*/
 
   const handleFetchGifs = useCallback(async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
