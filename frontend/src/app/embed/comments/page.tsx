@@ -370,11 +370,6 @@ useEffect(() => {
           if (data.data.pinned_comment) {
             setPinnedComment(data.data.pinned_comment);
           }
-
-          if (data.data.theme.theme) {
-            setDefaultTheme(data.data.theme.theme);
-          }
-
           // hide "fetching more comments"
           if (data.data.comments_count < 100) {
               // Select the div with id loadingMoreComments and hide it
@@ -481,10 +476,6 @@ useEffect(() => {
           loadingDiv.remove();
         }
         return;
-      }
-
-      if (data.data.theme.theme) {
-        setDefaultTheme(data.data.theme.theme);
       }
 
       // Use callback version to avoid dependency on comments state
