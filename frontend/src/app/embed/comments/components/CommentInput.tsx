@@ -306,23 +306,27 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
     }, 1000);
   };
 
+    const bcRef = useRef<BroadcastChannel | null>(null);
+
     useEffect(() => {
-        console.log("BroadcastChannel effect triggered, shouldOpenBroadcastChannel:", shouldOpenBroadcastChannel);
-        if (!shouldOpenBroadcastChannel) return;
+    if (!shouldOpenBroadcastChannel || bcRef.current) return;
 
-        const bc = new BroadcastChannel("auth_channel");
-        console.log("BroadcastChannel opened, waiting for messages...");
-        bc.onmessage = (event) => {
-            console.log("BroadcastChannel message received:", event);
-            const { accessToken, refreshToken } = event.data;
-            console.log("Tokens received from BroadcastChannel:", { accessToken, refreshToken });
-            localStorage.setItem("access_token", accessToken);
-            localStorage.setItem("refresh_token", refreshToken);
+    const bc = new BroadcastChannel("auth_channel");
+    bcRef.current = bc;
 
-            console.log("✅ Tokens received from popup:", accessToken, refreshToken);
-        };
-        setShouldOpenBroadcastChannel(false);
-        return () => bc.close();
+    console.log("BroadcastChannel opened, waiting for messages...");
+
+    bc.onmessage = (event) => {
+        const { accessToken, refreshToken } = event.data;
+        console.log("Tokens received from BroadcastChannel:", { accessToken, refreshToken });
+        localStorage.setItem("access_token", accessToken);
+        localStorage.setItem("refresh_token", refreshToken);
+    };
+
+    return () => {
+        bc.close();
+        bcRef.current = null;
+    };
     }, [shouldOpenBroadcastChannel]);
 
   useEffect(() => {
