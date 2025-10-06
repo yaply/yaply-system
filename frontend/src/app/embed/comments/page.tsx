@@ -86,6 +86,15 @@ function CommentsEmbedContent() {
     window.addEventListener("message", handleMessage);
   }, []);
 
+  useEffect(() => {
+    // POST TO THE window.top example message test
+    try {
+      window.top?.postMessage({ type: "comments_iframe_loaded" }, "*");
+    } catch (error) {
+      console.error("Failed to postMessage to parent:", error);
+    }
+  })
+
   const handleFetchGifs = useCallback(async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
     
