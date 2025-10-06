@@ -23,6 +23,13 @@ const prisma = new PrismaClient();
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+import cors from 'cors';
+
+app.use(cors({
+    origin: ['https://yaply.chat', 'https://embed.yaply.chat'],
+    credentials: true,
+}));
+
 app.use((req: Request, res: Response, next: NextFunction): void => {
     const origin = req.headers.origin;
     console.log("Origin:", origin);
@@ -31,11 +38,14 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
         res.header('Access-Control-Allow-Origin', origin);
         res.header('Access-Control-Allow-Credentials', 'true');
         res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-        res.header('Access-Control-Allow-Headers', 'Content-Type, X-Referer, X-Forwarded-For');
+        res.header(
+            'Access-Control-Allow-Headers',
+            'Content-Type, Authorization, X-Requested-With, X-Referer, X-Forwarded-For'
+        );
     }
 
     if (req.method === 'OPTIONS') {
-        res.sendStatus(200);
+        res.sendStatus(204); // preflight response
         return;
     }
 
@@ -47,8 +57,8 @@ console.log('Frontend URL:', process.env.FRONTEND_URL);
 app.get('/test-cors', (req, res) => {
     res.json({ message: 'CORS test successful' });
 });
+const allowedOrigins = [process.env.FRONTEND_URL, process.env.LANDING_PAGE_URL, "http://localhost:3001"];
 
-const allowedOrigins = [process.env.FRONTEND_URL, "http://localhost:3001"];
 
 app.use(cookieParser());
 
