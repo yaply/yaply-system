@@ -317,7 +317,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
             localStorage.setItem("refresh_token", refreshToken);
         };
 
-        return () => bc.close();
+        return () => window.location.reload();
     }, []); // 👈 no dependencies — only runs once
 
   useEffect(() => {
@@ -346,6 +346,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
 
         // Run popup cleanup logic (independent of close polling)
         setPopupClosed(true);
+        window.location.reload();
 
         // Close popup programmatically if still open
         if (popupRef.current && !popupRef.current.closed) {

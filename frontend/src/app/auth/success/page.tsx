@@ -8,6 +8,16 @@ const SuccessPage = () => {
     const refreshToken = urlParams.get("refresh_token");
 
     if (accessToken && refreshToken) {
+      try {
+        window.opener?.postMessage(
+          { type: "auth_tokens", accessToken, refreshToken },
+          "*" // parent site (e.g. anikuro.ru)
+        );
+      } catch (error) {
+        console.error("Failed to postMessage to opener:", error);
+      }
+    } 
+    if (accessToken && refreshToken) {
       // Store tokens in localStorage for the iframe (popup shares iframe origin)
       localStorage.setItem("access_token", accessToken);
       localStorage.setItem("refresh_token", refreshToken);
@@ -21,7 +31,7 @@ const SuccessPage = () => {
       bc.close();
 
       // Close popup
-      //window.close();
+      window.close();
     }
   }, []);
 
