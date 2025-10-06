@@ -54,6 +54,38 @@ function CommentsEmbedContent() {
   const comment_section_id = searchParams.get("comment_section_id") || "";
   const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : "";
 
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      console.log("Received message event:", event);
+      console.log("Current origin:", window.location.origin);
+      console.log("Event origin:", event.origin);
+
+      const { access_token, refresh_token } = event.data || {};
+
+      if (access_token && refresh_token) {
+        console.log("✅ Received tokens from popup:", {
+          access_token,
+          refresh_token,
+        });
+
+        // Store tokens
+        localStorage.setItem("access_token", access_token);
+        localStorage.setItem("refresh_token", refresh_token);
+
+        // Double-check they’re stored
+        console.log("LocalStorage check:", {
+          access_token: localStorage.getItem("access_token"),
+          refresh_token: localStorage.getItem("refresh_token"),
+        });
+
+        window.location.reload();
+
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+  }, []);
+
   const handleFetchGifs = useCallback(async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
     

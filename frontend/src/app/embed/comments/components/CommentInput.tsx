@@ -321,45 +321,6 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
         return () => window.location.reload();
     }, []); // 👈 no dependencies — only runs once
 
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      console.log("Received message event:", event);
-      console.log("Current origin:", window.location.origin);
-      console.log("Event origin:", event.origin);
-
-      const { access_token, refresh_token } = event.data || {};
-
-      if (access_token && refresh_token) {
-        console.log("✅ Received tokens from popup:", {
-          access_token,
-          refresh_token,
-        });
-
-        // Store tokens
-        localStorage.setItem("access_token", access_token);
-        localStorage.setItem("refresh_token", refresh_token);
-
-        // Double-check they’re stored
-        console.log("LocalStorage check:", {
-          access_token: localStorage.getItem("access_token"),
-          refresh_token: localStorage.getItem("refresh_token"),
-        });
-
-        // Run popup cleanup logic (independent of close polling)
-        setPopupClosed(true);
-        window.location.reload();
-
-        // Close popup programmatically if still open
-        if (popupRef.current && !popupRef.current.closed) {
-          popupRef.current.close();
-          console.log("🔒 Popup closed programmatically after token receipt");
-        }
-      }
-    };
-
-    window.addEventListener("message", handleMessage);
-  }, []);
-
   const handleLogout = () => {
     const logout = async () => {
       try {
