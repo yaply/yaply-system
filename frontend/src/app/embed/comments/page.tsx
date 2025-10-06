@@ -546,7 +546,9 @@ useEffect(() => {
   // THIS IS FOR COMMUNICATION BETWEEN THE EMBED SCRIPT AND THE FRONTEND
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
+      console.log("Handle message trigered.");
       if (event.data.type === "SET_THEME") {
+        console.log("Setting theme to:", event.data.theme);
         setDefaultTheme(event.data.theme);
       }
     }
