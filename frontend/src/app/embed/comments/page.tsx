@@ -43,7 +43,7 @@ function CommentsEmbedContent() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const [defaultTheme, setDefaultTheme] = useState<string>('white');
+  const [defaultTheme, setDefaultTheme] = useState<string>('dark');
 
   const [hasWebsiteRules, setHasWebsiteRules] = useState<boolean>(false);
 
@@ -370,6 +370,11 @@ useEffect(() => {
           if (data.data.pinned_comment) {
             setPinnedComment(data.data.pinned_comment);
           }
+
+          if (data.data.theme.theme) {
+            setDefaultTheme(data.data.theme.theme);
+          }
+
           // hide "fetching more comments"
           if (data.data.comments_count < 100) {
               // Select the div with id loadingMoreComments and hide it
@@ -478,6 +483,10 @@ useEffect(() => {
         return;
       }
 
+      if (data.data.theme.theme) {
+        setDefaultTheme(data.data.theme.theme);
+      }
+
       // Use callback version to avoid dependency on comments state
       setComments((prevComments) => {
         const allComments: CommentType[] = [...prevComments, ...data.data.comments as CommentType[]];
@@ -546,9 +555,7 @@ useEffect(() => {
   // THIS IS FOR COMMUNICATION BETWEEN THE EMBED SCRIPT AND THE FRONTEND
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
-      console.log("Handle message trigered.");
       if (event.data.type === "SET_THEME") {
-        console.log("Setting theme to:", event.data.theme);
         setDefaultTheme(event.data.theme);
       }
     }
