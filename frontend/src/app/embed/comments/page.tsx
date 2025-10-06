@@ -86,10 +86,21 @@ function CommentsEmbedContent() {
     window.addEventListener("message", handleMessage);
   }, []);
 
+  function requestLoginPopup(loginUrl: string) {
+      // Send a message to parent Yaply object
+      window.parent.postMessage(
+          {
+              type: "OPEN_POPUP",
+              url: loginUrl
+          },
+          "*" // parent origin — can tighten to specific domain
+      );
+  }
+
   useEffect(() => {
     // POST TO THE window.top example message test
     try {
-      window.top?.postMessage({ type: "comments_iframe_loaded" }, "*");
+      requestLoginPopup("https://embed.yaply.chat/auth/login");
     } catch (error) {
       console.error("Failed to postMessage to parent:", error);
     }
