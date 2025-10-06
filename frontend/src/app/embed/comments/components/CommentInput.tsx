@@ -299,7 +299,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
       if (!popup || popup.closed) {
         setPopupClosed(true);
       }
-    }, 500);
+    }, 1000);
   };
 
   useEffect(() => {
