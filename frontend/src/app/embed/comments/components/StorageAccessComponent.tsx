@@ -112,9 +112,23 @@ export default function StorageAccessPrompt() {
                 </p>
                 <div className="flex justify-center">
                 <button
-                    onClick={requestSafariAccess}
+                    onClick={() => {
+                        // Direct call from user gesture
+                        if (document.requestStorageAccess) {
+                        document.requestStorageAccess()
+                            .then(() => {
+                            console.log("✅ Safari: Storage access granted");
+                            setIsSafariPopupOpen(false);
+                            })
+                            .catch(() => {
+                            console.warn("⚠️ Safari: Storage access denied by user");
+                            });
+                        } else {
+                        console.warn("⚠️ Safari: requestStorageAccess not supported");
+                        }
+                    }}
                     className="bg-blue-600 text-white px-5 py-2 rounded-xl text-base hover:bg-blue-700 transition"
-                >
+                    >
                     OK
                 </button>
                 </div>
