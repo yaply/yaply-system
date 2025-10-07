@@ -98,6 +98,7 @@ export default function StorageAccessPrompt() {
                 <div className="flex justify-center">
                 <button
                     onClick={() => {
+                        alert("Click registered!");
                         // Direct call from user gesture
                         if (document.requestStorageAccess) {
                         document.requestStorageAccess()
@@ -109,7 +110,7 @@ export default function StorageAccessPrompt() {
                             alert("⚠️ Safari: Storage access denied by user");
                             });
                         } else {
-                        alert("⚠️ Safari: requestStorageAccess not supported");
+                            alert("⚠️ Safari: requestStorageAccess not supported");
                         }
                     }}
                     className="bg-blue-600 text-white px-5 py-2 rounded-xl text-base hover:bg-blue-700 transition"
