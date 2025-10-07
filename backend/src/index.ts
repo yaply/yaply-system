@@ -26,7 +26,7 @@ const PORT = process.env.PORT || 4000;
 import cors from 'cors';
 
 app.use(cors({
-    origin: [process.env.FRONTEND_URL || 'http://localhost:3000', process.env.LANDING_PAGE_URL || 'http://localhost:3001'],
+    origin: true,
     credentials: true,
 }));
 

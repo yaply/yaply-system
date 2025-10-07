@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { FaDiscord, FaFacebook } from "react-icons/fa";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri"; 
+import { useSearchParams } from "next/navigation";
 
 export default function RegisterPopup() { 
+  const searchParams = useSearchParams();
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [showPassword, setShowPassword] = useState(false);
+  const noPopup = searchParams.get("nopopup") === "true";
 
   useEffect(() => {
     const openerTheme = window.opener?.document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -17,12 +20,59 @@ export default function RegisterPopup() {
   }, []);
 
   const closeWindow = () => {
+    if (window.parent !== window) {
+      // We're inside an iframe
+      window.parent.postMessage(
+          {
+          type: "CANCEL_LOGIN",
+          },
+          "*"
+      );
+      return;
+    }
+
     window.close();
   };
 
   const handleOAuthLogin = (provider: string) => {
     const state = encodeURIComponent(JSON.stringify({ from: 'embed' }));
-    window.location.href = `${BACKEND_URL}/api/auth/oauth/${provider}?state=${state}`;
+    const url = `${BACKEND_URL}/api/auth/oauth/${provider}?state=${state}`;
+
+    if (noPopup) {
+      const newTab = window.open(url, "_blank");
+
+      window.addEventListener("message", (e) => {
+        if (e.data.type === "auth_tokens") {
+          const { accessToken, refreshToken } = e.data;
+          console.log("Access Token:", accessToken);
+          console.log("Refresh Token:", refreshToken);
+
+          localStorage.setItem('access_token', accessToken);
+          localStorage.setItem('refresh_token', refreshToken);
+
+          if (window.parent) {
+            if (accessToken && refreshToken) {
+              try {
+                window.parent?.postMessage(
+                  { type: "LOGIN_SUCCESS", tokens: { accessToken, refreshToken } },
+                  "*" // parent site (e.g. anikuro.ru)
+                );
+                window.close();
+                return;
+              } catch (error) {
+                console.error("Failed to postMessage to opener:", error);
+              }
+            } else {
+              console.error("No access or refresh token found in URL parameters.");
+              window.close();
+              return;
+            }
+          }
+        }
+      });
+    } else {
+      window.location.href = url;
+    }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -78,7 +128,28 @@ export default function RegisterPopup() {
             localStorage.setItem('access_token', data.access_token);
             localStorage.setItem('refresh_token', data.refresh_token);
           }
-          closeWindow();
+          if (window.parent) {
+            if (data.access_token && data.refresh_token) {
+              const access_token = data.access_token;
+              const refresh_token = data.refresh_token;
+              try {
+                window.parent?.postMessage(
+                  { type: "LOGIN_SUCCESS", tokens: { accessToken: access_token, refreshToken: refresh_token } },
+                  "*" // parent site (e.g. anikuro.ru)
+                );
+                window.close();
+                return;
+              } catch (error) {
+                console.error("Failed to postMessage to opener:", error);
+              }
+            } else {
+              console.error("No access or refresh token found in URL parameters.");
+              window.close();
+              return;
+            }
+          } else {
+            window.close();
+          }
         } else {
           const error = await response.json();
           if (errorElement) {

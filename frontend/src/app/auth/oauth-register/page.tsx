@@ -16,9 +16,19 @@ export default function OAuthRegisterPopup() {
   }, []);
 
   const closeWindow = () => {
+    if (window.parent !== window) {
+      // We're inside an iframe
+      window.parent.postMessage(
+          {
+          type: "CANCEL_LOGIN",
+          },
+          "*"
+      );
+      return;
+    }
+
     window.close();
   };
-
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     const passwordInput = document.querySelector("#password") as HTMLInputElement;
@@ -70,7 +80,30 @@ export default function OAuthRegisterPopup() {
             localStorage.setItem('access_token', data.access_token);
             localStorage.setItem('refresh_token', data.refresh_token);
           }
-          closeWindow();
+          
+          if (window.parent) {
+            if (data.access_token && data.refresh_token) {
+              const access_token = data.access_token;
+              const refresh_token = data.refresh_token;
+              try {
+                window.parent?.postMessage(
+                  { type: "LOGIN_SUCCESS", tokens: { accessToken: access_token, refreshToken: refresh_token } },
+                  "*" // parent site (e.g. anikuro.ru)
+                );
+                window.close();
+                return;
+              } catch (error) {
+                console.error("Failed to postMessage to opener:", error);
+              }
+            } else {
+              console.error("No access or refresh token found in URL parameters.");
+              window.close();
+              return;
+            }
+          } else {
+            window.close();
+          }
+
         } else {
           const error = await response.json();
           if (errorElement) {

@@ -13,6 +13,7 @@ import { Bounce, ToastContainer } from "react-toastify";
 import LockSection from "./components/LockSection";
 import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 import { ThemeProvider } from "./context/ThemeContext";
+import StorageAccessPrompt from "./components/StorageAccessComponent";
 
 function CommentsEmbedContent() {
   const [isLoading, setIsLoading] = useState(true);
@@ -54,6 +55,7 @@ function CommentsEmbedContent() {
   const comment_section_id = searchParams.get("comment_section_id") || "";
   const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : "";
 
+
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       console.log("Received message event:", event);
@@ -86,7 +88,7 @@ function CommentsEmbedContent() {
     window.addEventListener("message", handleMessage);
   }, []);
 
-  /*function requestLoginPopup(loginUrl: string) {
+  /*requestLoginRedirect(loginUrl: string) {
       // Send a message to parent Yaply object
       window.parent.postMessage(
           {
@@ -1136,6 +1138,9 @@ useEffect(() => {
 
   return (
     <ThemeProvider defaultTheme={defaultTheme}>
+    
+      <StorageAccessPrompt />
+
       <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
       {hasWebsiteRules && (
         <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">

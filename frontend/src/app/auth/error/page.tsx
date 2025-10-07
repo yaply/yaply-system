@@ -6,6 +6,21 @@ function ErrorContent() {
   const searchParams = useSearchParams();
   const message = searchParams.get("message");
 
+  const closeWindow = () => {
+    if (window.parent !== window) {
+      // We're inside an iframe
+      window.parent.postMessage(
+          {
+          type: "CANCEL_LOGIN",
+          },
+          "*"
+      );
+      return;
+    }
+
+    window.close();
+  };
+
   let errorMessage = "";
   if (message === "email-taken") {
     errorMessage =
@@ -21,7 +36,7 @@ function ErrorContent() {
         <>
           <p>{errorMessage}</p>
           <button
-            onClick={() => window.close()}
+            onClick={() => closeWindow()}
             style={{
               marginTop: "20px",
               padding: "10px 20px",

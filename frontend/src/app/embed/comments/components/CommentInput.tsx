@@ -283,6 +283,20 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
   const intervalRef = useRef<number | null>(null);
 
   const openLoginPopup = () => {
+    // ${window.location.origin}/auth/login
+
+    if (window.parent !== window) {
+        // We're inside an iframe
+        window.parent.postMessage(
+            {
+            type: "OPEN_LOGIN",
+            url: `${window.location.origin}/auth/login?nopopup=true`,
+            },
+            "*"
+        );
+        return;
+    }
+
     const width = 400;
     const height = 500;
     const left = window.screenX + (window.innerWidth - width) / 2;
