@@ -182,7 +182,7 @@ router.get('/callback', async (req, res) => {
       { expiresIn: '15m' }
     );
 
-    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=google`);
+    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=facebook&roomid=${stateData.roomid}&key=${stateData.key}`);
     return;
   } catch (err) {
     console.error('[FACEBOOK OAUTH ERROR]', err);

@@ -197,7 +197,7 @@ router.get('/callback', async (req, res) => {
       { expiresIn: '15m' }
     );
 
-    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=google`);
+    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=google&roomid=${stateData.roomid}&key=${stateData.key}`);
     return;
   } catch (err) {
     console.error('[GOOGLE OAUTH ERROR]', err);
