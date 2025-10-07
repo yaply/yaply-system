@@ -73,7 +73,7 @@ export default function StorageAccessPrompt() {
       )}
 
       {/* --- Safari Popup --- */}
-      {isSafariPopupOpen && (
+      {/*{isSafariPopupOpen && (
         <div className="fixed top-1/4 z-[9999] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-gray-300 px-6 py-5 w-[90%] max-w-md animate-fadeIn"
              style={{ left: '50%', transform: 'translate(-50%, -50%)' }}>
           <p className="text-gray-900 mb-2 text-center" style={{ fontSize: '4rem' }}>⚠️</p>
@@ -88,7 +88,7 @@ export default function StorageAccessPrompt() {
             </button>
           </div>
         </div>
-      )}
+      )}*/}
 
       {/* --- Firefox Popup --- */}
       {isFirefoxPopupOpen && (
