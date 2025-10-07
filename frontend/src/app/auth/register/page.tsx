@@ -1,11 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { FaDiscord, FaFacebook } from "react-icons/fa";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri"; 
 import { useSearchParams } from "next/navigation";
 
-export default function RegisterPopup() { 
+function RegisterPopupContent() { 
   const searchParams = useSearchParams();
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [showPassword, setShowPassword] = useState(false);
@@ -274,5 +274,15 @@ export default function RegisterPopup() {
 
       </div>
     </div>
+  );
+}
+
+
+// Main component with Suspense boundary
+export default function RegisterPopup() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <RegisterPopupContent />
+    </Suspense>
   );
 }

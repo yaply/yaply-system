@@ -48,31 +48,31 @@ export default function StorageAccessPrompt() {
     }
   };
 
-  // --- Firefox Enhanced Tracking Protection Check ---
-  const checkFirefoxTrackingProtection = () => {
-    const hasAccess = canUseLocalStorage();
-    if (!hasAccess) {
-      setIsFirefoxPopupOpen(true);
-    } else {
-      console.log("✅ Firefox: localStorage access confirmed");
-      setIsFirefoxPopupOpen(false);
-    }
-  };
-
     useEffect(() => {
-    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
-    const isFirefox = /firefox/i.test(navigator.userAgent);
+        // --- Firefox Enhanced Tracking Protection Check ---
+        const checkFirefoxTrackingProtection = () => {
+            const hasAccess = canUseLocalStorage();
+            if (!hasAccess) {
+            setIsFirefoxPopupOpen(true);
+            } else {
+            console.log("✅ Firefox: localStorage access confirmed");
+            setIsFirefoxPopupOpen(false);
+            }
+        };
 
-    if (isSafari && document.hasStorageAccess) {
-        document.hasStorageAccess().then((hasAccess) => {
-        if (!hasAccess) setIsSafariPopupOpen(true);
-        });
-    }
+        const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+        const isFirefox = /firefox/i.test(navigator.userAgent);
 
-    if (isFirefox) {
-        checkFirefoxTrackingProtection();
-    }
-    }, [checkFirefoxTrackingProtection]);
+        if (isSafari && document.hasStorageAccess) {
+            document.hasStorageAccess().then((hasAccess) => {
+            if (!hasAccess) setIsSafariPopupOpen(true);
+            });
+        }
+
+        if (isFirefox) {
+            checkFirefoxTrackingProtection();
+        }
+    }, []);
 
   return (
     <>
