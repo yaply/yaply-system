@@ -33,21 +33,6 @@ export default function StorageAccessPrompt() {
     }
   };
 
-  // --- Safari Storage Access ---
-  const requestSafariAccess = async () => {
-    try {
-      if (document.requestStorageAccess) {
-        await document.requestStorageAccess();
-        console.log("✅ Safari: Storage access granted");
-        setIsSafariPopupOpen(false);
-      } else {
-        console.warn("⚠️ Safari: requestStorageAccess not supported");
-      }
-    } catch {
-      console.warn("⚠️ Safari: Storage access denied by user");
-    }
-  };
-
     useEffect(() => {
         // --- Firefox Enhanced Tracking Protection Check ---
         const checkFirefoxTrackingProtection = () => {
