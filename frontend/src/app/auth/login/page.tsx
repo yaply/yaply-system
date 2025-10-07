@@ -38,7 +38,7 @@ export default function LoginPopup() {
     const url = `${BACKEND_URL}/api/auth/oauth/${provider}?state=${state}`;
 
     if (noPopup) {
-      const newTab = window.open(url, "_blank");
+      window.open(url, "_blank");
 
       window.addEventListener("message", (e) => {
         if (e.data.type === "auth_tokens") {

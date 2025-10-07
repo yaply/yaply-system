@@ -10,7 +10,7 @@ export default function StorageAccessPrompt() {
     try {
       const key = "__test__";
       localStorage.setItem(key, "1");
-      let item = localStorage.getItem(key);
+      const item = localStorage.getItem(key);
         if (item !== "1") {
             const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
             const isFirefox = /firefox/i.test(navigator.userAgent);
@@ -59,21 +59,20 @@ export default function StorageAccessPrompt() {
     }
   };
 
-  useEffect(() => {
-    console.log("Navigator.UserAgent", navigator.userAgent);
+    useEffect(() => {
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
     const isFirefox = /firefox/i.test(navigator.userAgent);
 
     if (isSafari && document.hasStorageAccess) {
-      document.hasStorageAccess().then((hasAccess) => {
+        document.hasStorageAccess().then((hasAccess) => {
         if (!hasAccess) setIsSafariPopupOpen(true);
-      });
+        });
     }
 
     if (isFirefox) {
-      checkFirefoxTrackingProtection();
+        checkFirefoxTrackingProtection();
     }
-  }, []);
+    }, [checkFirefoxTrackingProtection]);
 
   return (
     <>
