@@ -5,11 +5,35 @@ import { FaDiscord, FaFacebook } from "react-icons/fa";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
 import { useSearchParams } from "next/navigation";
 
+import CryptoJS from "crypto-js";
+
+// Utility to generate a strong random key
+function generateRandomKey(length = 32) {
+  const array = new Uint8Array(length);
+  crypto.getRandomValues(array);
+  return Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Utility to generate a long random room ID
+function generateRoomId(length = 32) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  const array = new Uint8Array(length);
+  crypto.getRandomValues(array);
+  for (let i = 0; i < length; i++) {
+    result += chars[array[i] % chars.length];
+  }
+  return result;
+}
+
+
 function LoginPopupContent() {
   const searchParams = useSearchParams();
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [showPassword, setShowPassword] = useState(false);
   const noPopup = searchParams.get("nopopup") === "true";
+  const [roomId] = useState(generateRoomId());
+  const [sharedKey] = useState(generateRandomKey());
 
   useEffect(() => {
     const openerTheme = window.opener?.document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -34,28 +58,50 @@ function LoginPopupContent() {
   };
 
   const handleOAuthLogin = (provider: string) => {
-    const state = encodeURIComponent(JSON.stringify({ from: 'embed' }));
+    const state = encodeURIComponent(JSON.stringify({ from: 'embed', roomid: roomId, key: sharedKey }));
     const url = `${BACKEND_URL}/api/auth/oauth/${provider}?state=${state}`;
 
     if (noPopup) {
       window.open(url, "_blank");
 
-      window.addEventListener("message", (e) => {
-        if (e.data.type === "auth_tokens") {
-          const { accessToken, refreshToken } = e.data;
-          console.log("Access Token:", accessToken);
-          console.log("Refresh Token:", refreshToken);
+      const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!; // e.g. "https://example.com"
 
-          localStorage.setItem('access_token', accessToken);
-          localStorage.setItem('refresh_token', refreshToken);
+      const protocol =
+        process.env.NEXT_PUBLIC_NODE_ENV === "production"
+          ? "wss"
+          : "ws";
+
+      // Remove the http(s):// from the URL to get host + port if any
+      const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
+
+      const ws = new WebSocket(`${protocol}://${ws_url}`); // assuming your backend WS endpoint is /ws
+
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "join", roomid: roomId }));
+        console.log("Websocket opened, listening...", roomId);
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log("Received message from Websocket:", event.data);
+        if (data.type === "relay") {
+          const bytes = CryptoJS.AES.decrypt(data.ciphertext, sharedKey);
+          const decrypted = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+          
+          const access_token = decrypted.access_token;
+          const refresh_token = decrypted.refresh_token;
+          localStorage.setItem('access_token', access_token);
+          localStorage.setItem('refresh_token', refresh_token);
 
           if (window.parent) {
-            if (accessToken && refreshToken) {
+            if (access_token && refresh_token) {
               try {
                 window.parent?.postMessage(
-                  { type: "LOGIN_SUCCESS", tokens: { accessToken, refreshToken } },
+                  { type: "LOGIN_SUCCESS", tokens: { access_token, refresh_token } },
                   "*" // parent site (e.g. anikuro.ru)
                 );
+                ws.close();
                 window.close();
                 return;
               } catch (error) {
@@ -63,12 +109,13 @@ function LoginPopupContent() {
               }
             } else {
               console.error("No access or refresh token found in URL parameters.");
+              ws.close();
               window.close();
               return;
             }
           }
         }
-      });
+      };
     } else {
       window.location.href = url;
     }
