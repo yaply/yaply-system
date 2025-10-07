@@ -23,7 +23,9 @@ export default function StorageAccessPrompt() {
     const isFirefox = /firefox/i.test(navigator.userAgent);
 
     // Check Firefox ETP
+    console.log("Checking Firefox");
     if (isFirefox && !canUseLocalStorage()) {
+        console.log("Firefox: Showing popup")
       setIsFirefoxPopupOpen(true);
     }
 
