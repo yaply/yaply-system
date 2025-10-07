@@ -49,7 +49,7 @@ router.get('/callback', async (req, res) => {
   const { code } = req.query;
 
   const stateParam = req.query.state;
-  let stateData: { from?: string, link_account?: string } = {};
+  let stateData: { from?: string, link_account?: string, roomid?: string, key?: string } = {};
 
   if (stateParam && typeof stateParam === 'string') {
     try {
@@ -151,7 +151,7 @@ router.get('/callback', async (req, res) => {
       const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
 
       if (stateData.from === 'embed') {
-        res.redirect(`${redirectUrl}/auth/success?message=login-success&access_token=${accessToken}&refresh_token=${refreshToken}`);
+        res.redirect(`${redirectUrl}/auth/success?message=login-success&access_token=${accessToken}&refresh_token=${refreshToken}&roomid=${stateData.roomid}&key=${stateData.key}`);
         return;
       }
 
