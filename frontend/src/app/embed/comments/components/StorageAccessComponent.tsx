@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 export default function StorageAccessPrompt() {
   const [isFirefoxPopupOpen, setIsFirefoxPopupOpen] = useState(false);
-  const [isSafariPopupOpen, setIsSafariPopupOpen] = useState(false);
+  //const [isSafariPopupOpen, setIsSafariPopupOpen] = useState(false);
   const [generalPopupOpen, setGeneralPopupOpen] = useState(false);
 
   // --- Helper functions ---
@@ -33,8 +33,8 @@ export default function StorageAccessPrompt() {
     }
 
     // Safari: always show the popup immediately if inside iframe
-        if (isSafari && window.self !== window.top && typeof document.requestStorageAccess === "function") {
-        setIsSafariPopupOpen(true);
+    if (isSafari && window.self !== window.top && typeof document.requestStorageAccess === "function") {
+        //setIsSafariPopupOpen(true);
     }
 
     // General storage failure (non-Safari, non-Firefox)
@@ -44,7 +44,7 @@ export default function StorageAccessPrompt() {
   }, []);
 
   // --- Safari Button Handler ---
-  const handleSafariGrant = () => {
+  /*const handleSafariGrant = () => {
     if (document.requestStorageAccess) {
       document.requestStorageAccess()
         .then(() => {
@@ -57,7 +57,7 @@ export default function StorageAccessPrompt() {
     } else {
       alert("⚠️ Safari: requestStorageAccess not supported");
     }
-  };
+  };*/
 
   return (
     <>
