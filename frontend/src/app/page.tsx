@@ -4,7 +4,7 @@ import { useEffect } from "react";
 export default function Home() {
   useEffect(() => {
     // Set a first-party cookie for this domain
-    document.cookie = "yaply_first_party=1; path=/; secure; samesite=lax; max-age=31536000"; 
+    document.cookie = "yaply_first_party=1; path=/; secure; samesite=None";
     console.log("✅ First-party cookie set for embed.yaply.chat");
   }, []);
 
