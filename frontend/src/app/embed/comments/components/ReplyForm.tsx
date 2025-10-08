@@ -576,9 +576,12 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         <input
                             type="file"
                             accept="image/*"
-                            id="reply-image-upload-input"
                             ref={fileInputRef}
-                            style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
+                            style={{
+                                ...(typeof window !== 'undefined' && /WebKit/.test(navigator.userAgent) && !/Edge/.test(navigator.userAgent)
+                                    ? { position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }
+                                    : { display: 'none' })
+                            }}
                             onChange={handleImageChange}
                         />
                     </div>
@@ -590,7 +593,6 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         parentId={commentId}
                         fileInputRef={fileInputRef}
                         textAreaRef={textareaRef}
-                        imageInputId="reply-image-upload-input"
                     />
 
 {!userData ? (

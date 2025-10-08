@@ -706,9 +706,12 @@ const Edit: React.FC<EditProps> = ({
                         <input
                             type="file"
                             accept="image/*"
-                            id="edit-image-upload-input"
                             ref={fileInputRef}
-                            style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
+                            style={{
+                                ...(typeof window !== 'undefined' && /WebKit/.test(navigator.userAgent) && !/Edge/.test(navigator.userAgent)
+                                    ? { position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }
+                                    : { display: 'none' })
+                            }}
                             onChange={handleImageChange}
                         />
                     </div>
@@ -718,9 +721,6 @@ const Edit: React.FC<EditProps> = ({
                         isVisible={iseditTextareaFocused} 
                         insertFormat={handleFormat} // Use our local handler instead
                         parentId={commentObj?.id}
-                        fileInputRef={fileInputRef}
-                        textAreaRef={textareaRef}
-                        imageInputId="edit-image-upload-input"
                     />               
 
                     <div className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2" style={{ flexWrap: 'wrap' }}>
