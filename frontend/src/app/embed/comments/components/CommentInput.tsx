@@ -254,24 +254,58 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
       }
     };
 
-    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const compressImage = (file: File, quality = 0.7): Promise<File> => {
+        return new Promise((resolve, reject) => {
+            const img = new window.Image();
+            img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return reject(new Error('Cannot get canvas context'));
+            ctx.drawImage(img, 0, 0);
+
+            canvas.toBlob(
+                (blob) => {
+                if (!blob) return reject(new Error('Canvas is empty'));
+                const compressedFile = new File([blob], file.name, { type: 'image/jpeg' });
+                resolve(compressedFile);
+                },
+                'image/jpeg',
+                quality // lower quality = smaller file
+            );
+            };
+            img.onerror = reject;
+            img.src = URL.createObjectURL(file);
+        });
+    };
+
+    const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-      
+
         if (!file.type.startsWith('image/')) {
-          alert('Only image files are allowed.');
-          return;
+            alert('Only image files are allowed.');
+            return;
         }
-      
-        if (file.size > 5 * 1024 * 1024) {
-          alert('Image must be under 5MB.');
-          return;
+
+        // Compress if the file is too big
+        let processedFile = file;
+        const MAX_SIZE_MB = 5;
+        if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+            try {
+            processedFile = await compressImage(file, 0.7);
+            } catch (err) {
+            console.error('Image compression failed', err);
+            alert('Failed to process image. Try a smaller one.');
+            return;
+            }
         }
-      
-        setSelectedGif(null); // Clear any selected GIF
+
+        setSelectedGif(null);
         setHasAttachmentMainComment(true);
-        setSelectedImage(file);
-      };
+        setSelectedImage(processedFile);
+    };
 
       const removeGif = () => {
         setSelectedGif(null);
