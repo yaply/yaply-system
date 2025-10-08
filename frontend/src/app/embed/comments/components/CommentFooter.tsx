@@ -9,9 +9,15 @@ export const CommentFooter = () => {
         <div className="mt-8 pt-4 border-t border-border">
             <div className="flex items-center justify-between text-sm text-text-secondary">
                 <div className="flex items-center gap-2">
-                    <Yaply className="font-semibold text-text-primary h-4 w-auto" />
+                    <Link 
+                        href="https://yaply.chat/" 
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        <Yaply className="font-semibold text-text-primary h-4 w-auto" />
+                    </Link>
                     <button 
-                        className="p-1.5 hover:bg-foreground-hover rounded-md transition-colors"
+                        className="p-1.5 hover:bg-foreground-hover rounded-md transition-colors hidden md:block"
                         onClick={() => setShowKeyboardHelp(true)}
                         aria-label="Keyboard shortcuts"
                         title="Keyboard shortcuts"
@@ -38,7 +44,7 @@ export const CommentFooter = () => {
                 </div>
                 <div className="flex items-center gap-4">
                     <Link 
-                        href="/" 
+                        href="https://yaply.chat/" 
                         className="hover:text-text-primary transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -46,7 +52,7 @@ export const CommentFooter = () => {
                         Home
                     </Link>
                     <Link 
-                        href="/terms" 
+                        href="https://yaply.chat/terms" 
                         className="hover:text-text-primary transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"

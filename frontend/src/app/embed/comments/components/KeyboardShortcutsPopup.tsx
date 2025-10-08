@@ -34,6 +34,12 @@ export const KeyboardShortcutsPopup: FC<KeyboardShortcutsPopupProps> = ({
             </svg>
           </button>
         </div>
+
+        <div className="mb-5 p-3 bg-primary/5 border border-primary/20 rounded-md">
+          <p className="text-sm text-popover-foreground">
+            You can turn it on by using <kbd className="px-1.5 py-0.5 text-xs font-mono bg-primary/10 border border-primary/30 text-primary rounded">Shift</kbd> + <kbd className="px-1.5 py-0.5 text-xs font-mono bg-primary/10 border border-primary/30 text-primary rounded">K</kbd>
+          </p>
+        </div>
         
         <div className="grid grid-cols-2 gap-x-6 gap-y-5 mb-5">
           <div>
