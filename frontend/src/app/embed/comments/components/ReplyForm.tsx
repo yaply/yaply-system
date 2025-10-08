@@ -579,7 +579,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                             ref={fileInputRef}
                             style={{
                                 ...(typeof window !== 'undefined' && /WebKit/.test(navigator.userAgent) && !/Edge/.test(navigator.userAgent)
-                                    ? { position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }
+                                    ? { position: 'absolute', left: '-9999px', opacity: 0 }
                                     : { display: 'none' })
                             }}
                             onChange={handleImageChange}
