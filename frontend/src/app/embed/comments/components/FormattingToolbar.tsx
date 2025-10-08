@@ -20,23 +20,35 @@ interface FormattingToolbarProps {
     parentId?: number | null;
     fileInputRef?: React.RefObject<HTMLInputElement | null>;
     textAreaRef?: React.RefObject<HTMLTextAreaElement | null>;
+    imageInputId?: string;
 }
 
 interface FormatButtonProps {
     icon: React.ReactNode;
     title: string;
-    onClick: () => void;
+    onClick?: () => void;
+    isImageButton?: boolean;
 }
 
-const FormatButton = ({ icon, title, onClick }: FormatButtonProps) => (
-    <button
-        type="button"
-        className="p-1.5 sm:p-2 text-gray-500 hover:text-blue-500 hover:bg-gray-100 rounded flex-shrink-0"
-        title={title}
-        onClick={onClick}
-    >
-        {icon}
-    </button>
+const FormatButton = ({ icon, title, onClick, isImageButton, imageInputId }: FormatButtonProps & { isImageButton?: boolean; imageInputId?: string }) => (
+    isImageButton ? (
+        <label
+            htmlFor={imageInputId}
+            className="p-1.5 sm:p-2 text-gray-500 hover:text-blue-500 hover:bg-gray-100 rounded flex-shrink-0 cursor-pointer"
+            title={title}
+        >
+            {icon}
+        </label>
+    ) : (
+        <button
+            type="button"
+            className="p-1.5 sm:p-2 text-gray-500 hover:text-blue-500 hover:bg-gray-100 rounded flex-shrink-0"
+            title={title}
+            onClick={onClick}
+        >
+            {icon}
+        </button>
+    )
 );
 
 const Divider = () => (
@@ -49,6 +61,7 @@ export const FormattingToolbar = ({
     parentId = null,
     fileInputRef,
     textAreaRef,
+    imageInputId = "image-upload-input",
 }: FormattingToolbarProps) => {
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
     const [isClient, setIsClient] = useState(false);
@@ -106,8 +119,8 @@ export const FormattingToolbar = ({
                 }}
                 className="overflow-hidden"
             >
-                <div className="overflow-x-auto -mx-2 px-2">
-                    <div className="flex items-center gap-1 pt-2 w-max">
+                <div className="-mx-2 px-2">
+                    <div className="flex flex-wrap items-center gap-1 pt-2">
                         {formatButtons.map((buttonInfo, index) => {
                             if (buttonInfo === null) {
                                 return <Divider key={`divider-${index}`} />;
@@ -120,12 +133,12 @@ export const FormattingToolbar = ({
                                     onClick={() => {
                                         if (buttonInfo.formatAction === "link_modal_trigger") {
                                             setIsLinkModalOpen(true);
-                                        } else if (buttonInfo.formatAction === "image" && fileInputRef?.current) {
-                                            fileInputRef.current.click();
-                                        } else {
+                                        } else if (buttonInfo.formatAction !== "image") {
                                             insertFormat(buttonInfo.formatAction, parentId, fileInputRef, textAreaRef, false);
                                         }
                                     }}
+                                    isImageButton={buttonInfo.formatAction === "image"}
+                                    imageInputId={imageInputId}
                                 />
                             );
                         })}

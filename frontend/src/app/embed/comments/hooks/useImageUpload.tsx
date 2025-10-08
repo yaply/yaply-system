@@ -31,7 +31,7 @@ export function useImageUpload(onValidImage: (file: File) => void) {
     <input
       type="file"
       accept="image/*"
-      style={{ display: 'none' }}
+      style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
       ref={fileInputRef}
       onChange={handleFileChange}
     />

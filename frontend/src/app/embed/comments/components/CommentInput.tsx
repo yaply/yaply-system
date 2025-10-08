@@ -717,7 +717,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                                         </div>
                                     </div>
                                 )}
-                                <input type="file" accept="image/*" ref={fileInputRef} style={{ display: 'none' }} onChange={handleImageChange} />
+                                <input type="file" accept="image/*" id="image-upload-input" ref={fileInputRef} style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }} onChange={handleImageChange} />
                             </div>
                         </div>
 
@@ -759,6 +759,7 @@ export const CommentInput = ({ onSubmit, insertFormat, userData, setHasAttachmen
                             parentId={null}
                             fileInputRef={fileInputRef ? fileInputRef : undefined}
                             textAreaRef={textareaRef ? textareaRef : undefined}
+                            imageInputId="image-upload-input"
                         />
 
                         {/* Submit/Cancel Buttons Container */}

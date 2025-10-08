@@ -181,6 +181,17 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
       const toggleSpoilerImage = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.stopPropagation(); // Prevent potential parent clicks
         setIsSpoilerActive(prev => !prev);
+
+        if (fileInputRef.current) {
+          fileInputRef.current.dataset.spoiler = (!isSpoilerActive).toString();
+        }
+
+        if (selectedGif) {
+          const gifElement = document.querySelector(`img[src="${selectedGif}"]`);
+          if (gifElement) {
+            (gifElement as HTMLImageElement).dataset.spoiler = (!isSpoilerActive).toString();
+          }
+        }
     };
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -404,9 +415,12 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
         setReplyText('');
 
         setSelectedImage(null);
+        setSelectedGif(null); // Clear selected GIF
         setHasAttachmentReply(false);
+        setIsSpoilerActive(false); // Reset spoiler state
         if (fileInputRef.current) {
           fileInputRef.current.value = ''; // Clear input
+          delete fileInputRef.current.dataset.spoiler; // Clear spoiler dataset just in case
         }
     };
     
@@ -562,8 +576,9 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         <input
                             type="file"
                             accept="image/*"
+                            id="reply-image-upload-input"
                             ref={fileInputRef}
-                            style={{ display: 'none' }}
+                            style={{ position: 'absolute', left: '-9999px', opacity: 0, pointerEvents: 'none' }}
                             onChange={handleImageChange}
                         />
                     </div>
@@ -575,6 +590,7 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
                         parentId={commentId}
                         fileInputRef={fileInputRef}
                         textAreaRef={textareaRef}
+                        imageInputId="reply-image-upload-input"
                     />
 
 {!userData ? (
