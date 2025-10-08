@@ -389,7 +389,15 @@ const Edit: React.FC<EditProps> = ({
         const attachmentReplyDiv = document.getElementById("attachment_edit");
         const fileInput = attachmentReplyDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
         const gifElement = attachmentReplyDiv?.querySelector("img");
-        const gif = gifElement ? gifElement.src : null;
+        let gif = gifElement ? gifElement.src : null;
+
+        // check if gif contains /image?url=
+        // if it does only take part after ?url= as the link
+        if (gif && gif.includes('/image?url=')) {
+            const urlPart = gif.split('?url=')[1];
+            gif = decodeURIComponent(urlPart);
+        }
+
 
         if (fileInput && fileInput.files && fileInput.files.length > 0) {
         selectedImage = fileInput.files[0];
