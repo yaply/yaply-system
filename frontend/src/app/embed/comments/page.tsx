@@ -250,10 +250,15 @@ useEffect(() => {
 
       let upvoted: boolean = false;
       let downvoted: boolean = false;
-      if ((comment.upvoters ?? []).length > 0) {
+      console.log("UPVOTE CHECK");
+      console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
+      console.log("UPVOTE CHECK COMMENT.COMMENTER.USER_ID", userData?.userId)
+      console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
+      if ((comment.upvoters ?? []).some(u => u.user_id === userData?.userId)) {
         upvoted = true;
       }
-      if ((comment.downvoters ?? []).length > 0) {
+
+      if ((comment.downvoters ?? []).some(u => u.user_id === userData?.userId)) {
         downvoted = true;
       }
 
@@ -335,7 +340,7 @@ useEffect(() => {
     });
 
     return result;
-  }, [mentionableUsers]); // Only depends on mentionableUsers for mention processing
+  }, [mentionableUsers, userData]); // Only depends on mentionableUsers for mention processing
 
   // Separate effect to handle highlighted comments (moved out of buildCommentTree)
   useEffect(() => {
