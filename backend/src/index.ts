@@ -59,6 +59,22 @@ console.log('Frontend URL:', process.env.FRONTEND_URL);
 app.get('/test-cors', (req, res) => {
     res.json({ message: 'CORS test successful' });
 });
+
+app.get("/api/set_test_cookie", (req: Request, res: Response) => {
+    // Set a cookie that expires after 1 day
+    res.cookie("yaply_first_party", "1", {
+        httpOnly: false,       // visible to JS (set to true if you want it hidden)
+        secure: true,          // must be true for HTTPS
+        sameSite: "none",      // needed for cross-site cookies
+        domain: ".yaply.chat", // share across subdomains
+        path: "/",
+        maxAge: 24 * 60 * 60 * 1000, // 1 day in milliseconds
+    });
+
+    res.status(200).json({ message: "✅ Test cookie set successfully (expires in 1 day)" });
+});
+
+
 const allowedOrigins = [process.env.FRONTEND_URL, process.env.LANDING_PAGE_URL, "http://localhost:3001"];
 
 
