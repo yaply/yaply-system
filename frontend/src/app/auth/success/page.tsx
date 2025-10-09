@@ -107,7 +107,7 @@ const SuccessPage = () => {
         if (accessToken && refreshToken) {
           try {
             window.opener.postMessage(
-              { type: "auth_tokens", accessToken, refreshToken },
+              { type: "auth_tokens" },
               "*" // tighten this in production
             );
             window.close();
@@ -133,7 +133,6 @@ const SuccessPage = () => {
         window.parent.postMessage(
           {
             type: "LOGIN_SUCCESS",
-            tokens: { accessToken, refreshToken },
           },
           "*" // parent origin — can tighten to specific domain
         );

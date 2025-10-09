@@ -30,6 +30,7 @@ export default function OAuthRegisterPopup() {
 
     window.close();
   };
+
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     const passwordInput = document.querySelector("#password") as HTMLInputElement;
