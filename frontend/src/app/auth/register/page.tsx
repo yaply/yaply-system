@@ -35,6 +35,12 @@ function RegisterPopupContent() {
   const [roomId] = useState(generateRoomId());
   const [sharedKey] = useState(generateRandomKey());
 
+  const [accessToken, setAccessToken] = useState<string>("");
+  const [refreshToken, setRefreshToken] = useState<string>("");
+  const [wss, setWss] = useState<WebSocket | null>(null);
+
+  const [isPopupOpen, setIsPopupOpen] = useState(false);
+
   useEffect(() => {
     const openerTheme = window.opener?.document.documentElement.classList.contains('dark') ? 'dark' : 'light';
     const savedTheme = localStorage.getItem('theme') || openerTheme;
@@ -58,6 +64,60 @@ function RegisterPopupContent() {
     window.close();
   };
 
+  // Function to test localStorage availability
+  const checkLocalStoragePermission = (): boolean => {
+    try {
+      const testKey = "__storage_test__";
+      localStorage.setItem(testKey, "test");
+      localStorage.removeItem(testKey);
+      console.log("✅ localStorage is available and writable.");
+      return true;
+    } catch (e) {
+      console.warn("⚠️ localStorage not writable or permission denied:", e);
+      return false;
+    }
+  };
+
+  // Handle the permission request
+  const handleGrantPermission = async () => {
+    if ("requestStorageAccess" in document) {
+      try {
+        await document.requestStorageAccess();
+        console.log("✅ Storage access granted.");
+        localStorage.setItem('access_token', accessToken);
+        localStorage.setItem('refresh_token', refreshToken);
+      
+        if (window.parent) {
+          if (accessToken && refreshToken) {
+              try {
+                window.parent?.postMessage(
+                  { type: "LOGIN_SUCCESS" },
+                  "*" // parent site (e.g. anikuro.ru)
+                );
+                if (wss) wss.close();
+                window.close();
+                return;
+              } catch (error) {
+                console.error("Failed to postMessage to opener:", error);
+              }
+            } else {
+              console.error("No access or refresh token found in URL parameters.");
+              if (wss) wss.close();
+              window.close();
+              return;
+            }
+        }
+      } catch (err) {
+        console.warn("❌ Storage access denied:", err);
+      }
+    } else {
+      console.log("ℹ️ requestStorageAccess() not supported in this browser.");
+    }
+
+    setIsPopupOpen(false);
+  };
+
+
   const handleOAuthLogin = (provider: string) => {
     const state = encodeURIComponent(JSON.stringify({ from: 'embed', roomid: roomId, key: sharedKey }));
     const url = `${BACKEND_URL}/api/auth/oauth/${provider}?state=${state}`;
@@ -76,7 +136,7 @@ function RegisterPopupContent() {
       const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
 
       const ws = new WebSocket(`${protocol}://${ws_url}`); // assuming your backend WS endpoint is /ws
-
+      setWss(ws);
 
       ws.onopen = () => {
         ws.send(JSON.stringify({ type: "join", roomId }));
@@ -90,28 +150,37 @@ function RegisterPopupContent() {
           
           const access_token = decrypted.access_token;
           const refresh_token = decrypted.refresh_token;
-          localStorage.setItem('access_token', access_token);
-          localStorage.setItem('refresh_token', refresh_token);
 
-          if (window.parent) {
-            if (access_token && refresh_token) {
-              try {
-                window.parent?.postMessage(
-                  { type: "LOGIN_SUCCESS", tokens: { access_token, refresh_token } },
-                  "*" // parent site (e.g. anikuro.ru)
-                );
-                ws.close();
-                window.close();
-                return;
-              } catch (error) {
-                console.error("Failed to postMessage to opener:", error);
-              }
-            } else {
-              console.error("No access or refresh token found in URL parameters.");
-              ws.close();
-              window.close();
-              return;
+          const canWriteToLocalStorage = checkLocalStoragePermission();
+
+          if (canWriteToLocalStorage) {
+            localStorage.setItem('access_token', access_token);
+            localStorage.setItem('refresh_token', refresh_token);
+          
+            if (window.parent) {
+              if (access_token && refresh_token) {
+                  try {
+                    window.parent?.postMessage(
+                      { type: "LOGIN_SUCCESS" },
+                      "*" // parent site (e.g. anikuro.ru)
+                    );
+                    ws.close();
+                    window.close();
+                    return;
+                  } catch (error) {
+                    console.error("Failed to postMessage to opener:", error);
+                  }
+                } else {
+                  console.error("No access or refresh token found in URL parameters.");
+                  ws.close();
+                  window.close();
+                  return;
+                }
             }
+          } else {
+            setAccessToken(access_token);
+            setRefreshToken(refresh_token);
+            setIsPopupOpen(true);
           }
         }
       };
@@ -169,31 +238,36 @@ function RegisterPopupContent() {
       .then(async (response) => {
         if (response.ok) {
           const data = await response.json();
-          if (data.access_token && data.refresh_token) {
+          const canWriteToLocalStorage = checkLocalStoragePermission();
+
+          if (canWriteToLocalStorage) {
             localStorage.setItem('access_token', data.access_token);
             localStorage.setItem('refresh_token', data.refresh_token);
-          }
-          if (window.parent) {
-            if (data.access_token && data.refresh_token) {
-              const access_token = data.access_token;
-              const refresh_token = data.refresh_token;
-              try {
-                window.parent?.postMessage(
-                  { type: "LOGIN_SUCCESS", tokens: { accessToken: access_token, refreshToken: refresh_token } },
-                  "*" // parent site (e.g. anikuro.ru)
-                );
-                window.close();
-                return;
-              } catch (error) {
-                console.error("Failed to postMessage to opener:", error);
-              }
-            } else {
-              console.error("No access or refresh token found in URL parameters.");
-              window.close();
-              return;
+          
+            if (window.parent) {
+              if (data.access_token && data.refresh_token) {
+                  try {
+                    window.parent?.postMessage(
+                      { type: "LOGIN_SUCCESS" },
+                      "*" // parent site (e.g. anikuro.ru)
+                    );
+                    if (wss) wss.close();
+                    window.close();
+                    return;
+                  } catch (error) {
+                    console.error("Failed to postMessage to opener:", error);
+                  }
+                } else {
+                  console.error("No access or refresh token found in URL parameters.");
+                  if (wss) wss.close();
+                  window.close();
+                  return;
+                }
             }
           } else {
-            window.close();
+            setAccessToken(data.access_token);
+            setRefreshToken(data.refresh_token);
+            setIsPopupOpen(true);
           }
         } else {
           const error = await response.json();
@@ -212,6 +286,29 @@ function RegisterPopupContent() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background text-text-primary p-4">
+
+      {isPopupOpen && (
+        <div
+          className="fixed top-1/4 z-[9999] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-gray-300 px-6 py-5 w-[90%] max-w-md animate-fadeIn"
+          style={{ left: "50%", transform: "translate(-50%, -50%)" }}
+        >
+          <p className="text-gray-900 mb-2 text-center" style={{ fontSize: "4rem" }}>
+            ⚠️
+          </p>
+          <p className="text-base text-gray-800 mb-4 text-center">
+            We need special permission for Yaply to sign you in properly.
+          </p>
+          <div className="flex justify-center">
+            <button
+              onClick={handleGrantPermission}
+              className="bg-blue-600 text-white px-5 py-2 rounded-xl text-base hover:bg-blue-700 transition"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="relative bg-foreground p-6 pt-10 rounded-lg shadow-xl w-full max-w-sm border border-border">
         <button
           onClick={closeWindow}

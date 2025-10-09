@@ -198,7 +198,7 @@ router.get('/callback', async (req, res) => {
       { expiresIn: '15m' }
     );
 
-    return res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=discord`);
+    return res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=discord&roomid=${stateData.roomid}&key=${stateData.key}`);
   } catch (err) {
     console.error('[DISCORD OAUTH ERROR]', err);
     return res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);
