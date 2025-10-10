@@ -106,8 +106,8 @@ export const FormattingToolbar = ({
                 }}
                 className="overflow-hidden"
             >
-                <div className="overflow-x-auto -mx-2 px-2">
-                    <div className="flex items-center gap-1 pt-2 w-max">
+                <div className="overflow-x-auto sm:overflow-x-visible -mx-2 px-2">
+                    <div className="flex items-center gap-1 pt-2 flex-wrap sm:flex-nowrap w-full sm:w-max">
                         {formatButtons.map((buttonInfo, index) => {
                             if (buttonInfo === null) {
                                 return <Divider key={`divider-${index}`} />;
