@@ -1,18 +1,54 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import authMiddleware from '../../../middleware/authMiddleware';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
-router.get('/:websiteId', async (req, res) => {
+router.get('/:websiteId', authMiddleware, async (req, res) => {
     const { websiteId } = req.params;
     const page = parseInt(req.query.page as string) || 1;
     const type = (req.query.type as string) || 'all';
     const search = (req.query.search as string) || '';
     const take = 10;
     const skip = (page - 1) * take;
+    const userId = req.user?.userId;
 
     let where: any = { website_id: websiteId };
+
+    // Check ownership or moderation
+    const isOwner = await prisma.website.findFirst({
+        where: { id: websiteId, owner_id: userId },
+    });
+
+    const moderators = await prisma.website.findUnique({
+        where: {
+            id: websiteId,
+        },
+        select: {
+            moderators: {
+                select: {
+                    user_id: true,
+                },
+            },
+            admins: {
+                select: {
+                    user_id: true,
+                }
+            }
+        },
+    });
+
+    const moderatorIds = moderators?.moderators.map(moderator => moderator.user_id) || [];
+    const adminIds = moderators?.admins.map(admin => admin.user_id) || [];
+    const isModerator = moderatorIds.includes(userId);
+    const isAdmin = adminIds.includes(userId);
+
+    if (!isOwner && !isModerator && !isAdmin) {
+        res.status(403).json({ message: 'Unauthorized', status: 'error' });
+        return;
+    }
+
 
     if (type === 'muted') {
         where.unban_at = { not: null };

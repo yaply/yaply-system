@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../../middleware/authMiddleware';
 
@@ -9,7 +9,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { minimum_account_age_in_days, website_id } = req.body as {
         minimum_account_age_in_days: number;
         website_id: string;
-    }
+    };
 
     // Validate input
     if (
@@ -25,10 +25,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     try {
-        // Check ownership
+        // Fetch website with owner and admins
         const website = await prisma.website.findUnique({
             where: { id: website_id },
-            select: { owner_id: true },
+            select: {
+                owner_id: true,
+                admins: { select: { user_id: true } },
+            },
         });
 
         if (!website) {
@@ -39,9 +42,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        if (website.owner_id !== req.user?.userId) {
+        const requesterId = req.user?.userId;
+        const isOwner = website.owner_id === requesterId;
+        const isAdmin = website.admins.some(admin => admin.user_id === requesterId);
+
+        if (!isOwner && !isAdmin) {
             res.status(403).json({
-                message: 'You are not the owner of this website.',
+                message: 'You do not have permission to update this setting.',
                 status: 'error',
             });
             return;
@@ -58,6 +65,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             status: 'success',
         });
     } catch (error) {
+        console.error(error);
         res.status(500).json({
             message: 'Internal server error.',
             status: 'error',

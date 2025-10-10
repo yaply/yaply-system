@@ -9,56 +9,51 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { websiteId } = req.body;
 
     if (!req.user) {
-        res.status(400).json({ message: 'You must be logged in to leave your position as a moderator from a certain website.', status: 'error' });
-        return
+        res.status(400).json({ message: 'You must be logged in to leave your position as a moderator from a website.', status: 'error' });
+        return;
     }
 
     if (!websiteId) {
-        res.status(400).json({ error: 'websiteId is a required field, but is missing or invalid.' });
+        res.status(400).json({ message: 'websiteId is required.', status: 'error' });
         return;
     }
 
     try {
         const website = await prisma.website.findUnique({
             where: { id: websiteId },
+            select: {
+                owner_id: true,
+            },
         });
 
         if (!website) {
-            res.status(404).json({ error: 'Website not found' });
+            res.status(404).json({ message: 'Website not found', status: 'error' });
             return;
         }
 
-
-        // DO NOT ALLOW owner to remove themselves as a moderator
-        if (website.owner_id === req.user.userName) {
-            res.status(400).json({ error: 'You cannot remove yourself as a moderator, as you are the website owner.' });
+        // DO NOT ALLOW owner to remove themselves
+        if (website.owner_id === req.user.userId) {
+            res.status(400).json({ message: 'You cannot remove yourself as a moderator, as you are the website owner.', status: 'error' });
             return;
         }
 
-        // Find the user by userName
-        const user = await prisma.users.findUnique({
-            where: { user_id: req.user.userId },
-        });
-
-        if (!user) {
-            res.status(404).json({ error: 'User not found' });
-            return;
-        }
-
-        // Update the website to remove the user as a moderator
+        // Disconnect user from moderators and admins
         await prisma.website.update({
             where: { id: websiteId },
             data: {
                 moderators: {
-                    disconnect: { user_id: user.user_id },
+                    disconnect: { user_id: req.user.userId },
+                },
+                admins: {
+                    disconnect: { user_id: req.user.userId },
                 },
             },
         });
 
-        res.status(200).json({ message: 'Successfully left your position as a moderator.' });
+        res.status(200).json({ message: 'Successfully left your position as a moderator/admin.', status: 'success' });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'An error occurred while removing you from the moderator position.' });
+        res.status(500).json({ message: 'An error occurred while removing you from the moderator/admin position.', status: 'error' });
     }
 });
 

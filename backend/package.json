@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node dist/index.js",
     "dev": "nodemon --exec ts-node src/index.ts",
-    "build": "npx tsc && cp -r src/api/comments/lists/bad_words_en.txt dist/api/comments/lists/"
+    "build": "npx tsc && cp -r src/api/comments/lists/bad_words_en.txt dist/api/comments/lists/ && mkdir -p dist/templates && cp -r src/templates/* dist/templates"
   },
   "keywords": [],
   "author": "",

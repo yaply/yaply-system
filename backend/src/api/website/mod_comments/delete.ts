@@ -15,17 +15,25 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
     const userId = req.user?.userId;
 
-    // 1. Check if user is a moderator for the website
-    const isModerator = await prisma.website.findFirst({
+    const hasPermission = await prisma.website.findFirst({
         where: {
             id: websiteId,
-            moderators: {
-                some: { user_id: userId }
-            }
-        }
+            OR: [
+                {
+                    moderators: {
+                        some: { user_id: userId },
+                    },
+                },
+                {
+                    admins: {
+                        some: { user_id: userId },
+                    },
+                },
+            ],
+        },
     });
 
-    if (!isModerator) {
+    if (!hasPermission) {
         res.status(403).json({ message: 'Forbidden: Not a moderator for this website', status: 'error' });
         return;
     }

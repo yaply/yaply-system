@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../../middleware/authMiddleware';
 
@@ -9,12 +9,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { theme, website_id } = req.body as {
         theme: 'dark' | 'white' | string,
         website_id: string,
-    }
+    };
 
     // Validate input
-    if (
-        theme !== 'dark' && theme !== 'white'
-    ) {
+    if (theme !== 'dark' && theme !== 'white') {
         res.status(400).json({
             message: 'Invalid input: theme must be either dark or white.',
             status: 'error',
@@ -23,10 +21,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     try {
-        // Check ownership
+        // Fetch website with owner and admins
         const website = await prisma.website.findUnique({
             where: { id: website_id },
-            select: { owner_id: true },
+            select: {
+                owner_id: true,
+                admins: { select: { user_id: true } },
+            },
         });
 
         if (!website) {
@@ -37,9 +38,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        if (website.owner_id !== req.user?.userId) {
+        const requesterId = req.user?.userId;
+        const isOwner = website.owner_id === requesterId;
+        const isAdmin = website.admins.some(admin => admin.user_id === requesterId);
+
+        if (!isOwner && !isAdmin) {
             res.status(403).json({
-                message: 'You are not the owner of this website.',
+                message: 'You do not have permission to update the theme.',
                 status: 'error',
             });
             return;
@@ -56,6 +61,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             status: 'success',
         });
     } catch (error) {
+        console.error(error);
         res.status(500).json({
             message: 'Internal server error.',
             status: 'error',

@@ -24,6 +24,7 @@ model Website {
   cachedActivities  CachedCommentActivity[]
   commentSections   CommentSection[]
   moderators        Users[]  @relation("WebsiteModerators")
+  admins            Users[]  @relation("WebsiteAdmins")
   bans              WebsiteBan[]
   reports           Reports[] @relation("WebsiteReports")
   reports_yaply     YaplyAdminReports[] @relation("WebsiteReports_Yaply")
@@ -149,6 +150,8 @@ model WebsiteModInvitations {
   for_website   Website @relation(fields: [for_website_id], references: [id], onDelete: Cascade)
 
   invited_at    BigInt  @default(dbgenerated("EXTRACT(EPOCH FROM NOW())")) 
+
+  invited_for String? // either "mod" or "admin"
 }
 
 model CommentSection {
@@ -296,6 +299,7 @@ model Users {
   upvoted    Comment[]  @relation("Upvotes")
   downvoted  Comment[]  @relation("Downvotes")
   moderatedWebsites Website[] @relation("WebsiteModerators") // This line completes the many-to-many
+  adminWebsites Website[] @relation("WebsiteAdmins")
   bans          WebsiteBan[]   @relation("UserBans")       // bans this user has received
   issued_bans   WebsiteBan[]   @relation("IssuedBans")     // bans this user has issued
   user_notifications  Notification[]  @relation("UserNotifications")

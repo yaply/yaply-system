@@ -9,6 +9,7 @@ declare global {
         userDisplayName: string | null;
         userPfp: string | null;
         isModerator?: boolean;
+        isAdmin?: boolean;
         isBanned?: boolean;
         banInfo?: {
           reason: string,

@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../../../middleware/authMiddleware';
 
@@ -9,12 +9,16 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { new_rules, website_id } = req.body as {
         new_rules: string | null | undefined;
         website_id: string;
-    }
+    };
 
     try {
-        // Check if website exists
+        // Fetch website with owner and admins
         const website = await prisma.website.findUnique({
-            where: { id: website_id }
+            where: { id: website_id },
+            select: {
+                owner_id: true,
+                admins: { select: { user_id: true } },
+            },
         });
 
         if (!website) {
@@ -22,10 +26,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        // Check if the requester is the owner
-        // @ts-ignore
-        if (website.owner_id !== req.user.userId) {
-            res.status(403).json({ message: 'Forbidden: Not the website owner', status: 'error' });
+        const requesterId = req.user?.userId;
+        const isOwner = website.owner_id === requesterId;
+        const isAdmin = website.admins.some(admin => admin.user_id === requesterId);
+
+        if (!isOwner && !isAdmin) {
+            res.status(403).json({ message: 'Forbidden: You do not have permission to edit rules', status: 'error' });
             return;
         }
 
@@ -34,7 +40,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             where: { id: website_id },
             data: {
                 website_rules: new_rules || null,
-            }
+            },
         });
 
         res.status(200).json({ status: 'success' });
@@ -42,7 +48,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         console.error(error);
         res.status(500).json({ message: 'Internal server error', status: 'error' });
     }
-
 });
 
 export default router;

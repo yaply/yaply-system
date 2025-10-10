@@ -8,6 +8,29 @@ const router = Router();
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
     const { userId, websiteId } = req.body;
 
+    const hasPermission = await prisma.website.findFirst({
+        where: {
+            id: websiteId,
+            OR: [
+                {
+                    moderators: {
+                        some: { user_id: userId },
+                    },
+                },
+                {
+                    admins: {
+                        some: { user_id: userId },
+                    },
+                },
+            ],
+        },
+    });
+
+    if (!hasPermission) {
+        res.status(403).json({ message: 'Forbidden: Not a moderator for this website', status: 'error' });
+        return;
+    }
+
     if (!userId || !websiteId) {
         res.status(400).json({ message: 'Missing required arguments userId or websiteId.', status: 'error' });
         return;

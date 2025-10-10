@@ -14,39 +14,54 @@ router.post("/", authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    // Find the invitation
-    const invitation = await prisma.websiteModInvitations.findUnique({
-        where: { id: invitationId },
-    });
-
-    if (!invitation) {
-        res.status(404).json({ message: "Invitation not found", status: 'error' });
-        return;
-    }
-
-    if (invitation.invited_user_id !== userId) {
-        res.status(403).json({ message: "Not authorized for this invitation", status: 'error' });
-        return;
-    }
-
-    if (response === 'accept') {
-        // Add user as moderator
-        await prisma.website.update({
-            where: { id: invitation.for_website_id },
-            data: {
-                moderators: {
-                    connect: { user_id: userId },
-                },
+    try {
+        // Find the invitation including "invited_for"
+        const invitation = await prisma.websiteModInvitations.findUnique({
+            where: { id: invitationId },
+            select: {
+                id: true,
+                invited_user_id: true,
+                for_website_id: true,
+                invited_for: true, // "mod" or "admin"
             },
         });
+
+        if (!invitation) {
+            res.status(404).json({ message: "Invitation not found", status: 'error' });
+            return;
+        }
+
+        if (invitation.invited_user_id !== userId) {
+            res.status(403).json({ message: "Not authorized for this invitation", status: 'error' });
+            return;
+        }
+
+        if (response === 'accept') {
+            const updateData: any = {
+                moderators: { connect: { user_id: userId } }, // mods always get added to moderators
+            };
+
+            if (invitation.invited_for === 'admin') {
+                // If invitation is for admin, also connect to admins
+                updateData.admins = { connect: { user_id: userId } };
+            }
+
+            await prisma.website.update({
+                where: { id: invitation.for_website_id },
+                data: updateData,
+            });
+        }
+
+        // Delete the invitation after responding
+        await prisma.websiteModInvitations.delete({
+            where: { id: invitationId },
+        });
+
+        res.json({ message: 'Invitation processed successfully.', status: 'success' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal server error.', status: 'error' });
     }
-
-    // Delete the invitation
-    await prisma.websiteModInvitations.delete({
-        where: { id: invitationId },
-    });
-
-    res.json({ message: 'OK', status: 'success' });
 });
 
 export default router;

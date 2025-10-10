@@ -39,6 +39,7 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
             owner: invite.for_website.owner,
             invited_at: invite.invited_at,
             invitation_id: invite.id,
+            invited_for: invite.invited_for,
         })));
 
         res.json(JSON.parse(JSON.stringify({

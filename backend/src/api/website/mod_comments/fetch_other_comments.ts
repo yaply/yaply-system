@@ -11,7 +11,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     // 1. Check website exists
     const website = await prisma.website.findUnique({
         where: { id: websiteId },
-        include: { moderators: { select: { user_id: true } } }
+        include: { moderators: { select: { user_id: true } }, admins: { select: { user_id: true } } }
     });
     if (!website) {
         res.status(404).json({ message: "Website not found", status: 'error' });
@@ -20,6 +20,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 
     // 2. Check user is moderator
     const isMod = website.moderators.some((mod) => mod.user_id === req.user?.userId);
+    const isAdmin = website.admins.some((admin) => admin.user_id === req.user?.userId);
     if (!isMod) {
         res.status(403).json({ message: "Not a moderator", status: 'error' });
         return;

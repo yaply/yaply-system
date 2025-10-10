@@ -8,12 +8,13 @@ const router = express.Router();
 // Protect this route with the authMiddleware
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
   try {
-    const { userId, userName, userDisplayName, userPfp, isModerator = false, isBanned, banInfo } = req.user as {
+    const { userId, userName, userDisplayName, userPfp, isModerator = false, isAdmin = false, isBanned, banInfo } = req.user as {
       userId: string;
       userName: string;
       userDisplayName: string | null;
       userPfp: string | null;
       isModerator?: boolean;
+      isAdmin?: boolean;
       isBanned?: boolean;
       banInfo?: {
         reason: string,

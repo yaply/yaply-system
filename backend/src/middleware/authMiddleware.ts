@@ -58,7 +58,19 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction): 
         }
       });
 
+      const isAdmin = await prisma.website.findFirst({
+        where: {
+          id: website_id,
+          admins: {
+            some: {
+              user_id: req.user?.userId
+            }
+          }
+        }
+      });
+
       if (req.user) req.user.isModerator = isModerator ? true : false;
+      if (req.user) req.user.isAdmin = isAdmin ? true : false;
     }
 
     // Check if user is currently banned from the website

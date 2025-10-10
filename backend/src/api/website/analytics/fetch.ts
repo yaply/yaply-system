@@ -31,13 +31,20 @@ router.post('/', authMiddleware, async (req, res) => {
                         user_id: true,
                     },
                 },
+                admins: {
+                    select: {
+                        user_id: true,
+                    }
+                }
             },
         });
 
         const moderatorIds = moderators?.moderators.map(moderator => moderator.user_id) || [];
+        const adminIds = moderators?.admins.map(admin => admin.user_id) || [];
         const isModerator = moderatorIds.includes(userId);
+        const isAdmin = adminIds.includes(userId);
 
-        if (!isOwner && !isModerator) {
+        if (!isOwner && !isModerator && !isAdmin) {
             res.status(403).json({ message: 'Unauthorized', status: 'error' });
             return;
         }

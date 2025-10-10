@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../../middleware/authMiddleware';
 
@@ -13,39 +13,49 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
-    // Check ownership
-    const website = await prisma.website.findUnique({
-        where: { id: website_id },
-        select: {
-            owner_id: true,
-            minimum_account_age_in_days: true,
-            enable_auto_flag: true,
-            bad_word_filter: true,
-            spam_protection: true,
-            auto_action_rules: true,
-            theme: true,
-        },
-    });
+    try {
+        // Fetch website with owner and admins
+        const website = await prisma.website.findUnique({
+            where: { id: website_id },
+            select: {
+                owner_id: true,
+                admins: { select: { user_id: true } },
+                minimum_account_age_in_days: true,
+                enable_auto_flag: true,
+                bad_word_filter: true,
+                spam_protection: true,
+                auto_action_rules: true,
+                theme: true,
+            },
+        });
 
-    if (!website) {
-        res.status(404).json({ message: 'Website not found.', status: 'error' });
-        return;
+        if (!website) {
+            res.status(404).json({ message: 'Website not found.', status: 'error' });
+            return;
+        }
+
+        const requesterId = req.user?.userId;
+        const isOwner = website.owner_id === requesterId;
+        const isAdmin = website.admins.some(admin => admin.user_id === requesterId);
+
+        if (!isOwner && !isAdmin) {
+            res.status(403).json({ message: 'You do not have permission to view this website settings.', status: 'error' });
+            return;
+        }
+
+        res.json({
+            minimum_account_age_in_days: website.minimum_account_age_in_days,
+            enable_auto_flag: website.enable_auto_flag,
+            bad_word_filter: website.bad_word_filter,
+            spam_protection: website.spam_protection,
+            auto_action_rules: website.auto_action_rules,
+            theme: website.theme,
+            status: 'success',
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Internal server error', status: 'error' });
     }
-
-    if (website.owner_id !== req.user?.userId) {
-        res.status(403).json({ message: 'You are not the owner of this website.', status: 'error' });
-        return;
-    }
-
-    res.json({
-        minimum_account_age_in_days: website.minimum_account_age_in_days,
-        enable_auto_flag: website.enable_auto_flag,
-        bad_word_filter: website.bad_word_filter,
-        spam_protection: website.spam_protection,
-        auto_action_rules: website.auto_action_rules,
-        theme: website.theme,
-        status: 'success',
-    });
 });
 
 export default router;

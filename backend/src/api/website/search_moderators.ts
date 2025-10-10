@@ -24,9 +24,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     }
 
     try {
-        // first check if the req.user.userId is the owner of the website
+        // first, fetch website with owner and admins
         const website = await prisma.website.findUnique({
             where: { id: websiteId },
+            select: {
+                owner_id: true,
+                admins: { select: { user_id: true } },
+            },
         });
 
         if (!website) {
@@ -34,10 +38,10 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
-        console.log("owner id:", website.owner_id);
-        console.log("req.user.userId:", req.user?.userId);
+        const isOwner = website.owner_id === req.user?.userId;
+        const isAdmin = website.admins.some(admin => admin.user_id === req.user?.userId);
 
-        if (website.owner_id !== req.user?.userId) {
+        if (!isOwner && !isAdmin) {
             res.status(403).json({ message: 'You are not authorized to search for moderators.', status: 'error' });
             return;
         }
