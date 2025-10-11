@@ -185,6 +185,21 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         filters.content = { contains: searchFilters.content };
     if (searchFilters.hasattachment !== undefined)
         filters.attachment = searchFilters.hasattachment === "true" ? { not: null } : null;
+    if (searchFilters.link) {
+        try {
+            const url = new URL(searchFilters.link);
+            const highlightParam = url.searchParams.get("highlight");
+
+            if (highlightParam !== null) {
+                const highlightId = parseInt(highlightParam, 10);
+                if (!isNaN(highlightId)) {
+                    filters.id = highlightId; // ✅ highlightId is a number
+                }
+            }
+        } catch (e) {
+            console.error("Invalid link provided in searchFilters.link:", e);
+        }
+    }
 
     // 3. Sorting
     let orderBy: any = {};
