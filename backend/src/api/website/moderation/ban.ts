@@ -7,7 +7,7 @@ const router = Router();
 
 // Endpoint to ban a user from a website
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { website_id, user_id, banned_user_id, ban_reason, ban_permanent, ban_for_time, delete_comments } = req.body as {
+    const { website_id, user_id, banned_user_id, ban_reason, ban_permanent, ban_for_time, delete_comments, comment_id } = req.body as {
         website_id: string;
         user_id: string;
         banned_user_id: string;
@@ -15,6 +15,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         ban_permanent: boolean;
         ban_for_time?: string;
         delete_comments?: string;
+        comment_id: string;
     };
 
     console.log("Ban for time:", ban_for_time);
@@ -67,11 +68,25 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
+        const comment = await prisma.comment.findUnique({
+            where: {
+                id: Number(comment_id),
+            },
+            select: {
+                content: true,
+                attachment: true,
+            },
+        });
+
+        let reason = ban_reason || 'No reason provided';
+        reason += ` | Comment Content: ${comment?.content || 'No content'} | Attachment (if any): ${comment?.attachment || 'No attachment'}`;
+
+
         // Create a new ban entry
         const banData = {
             website_id: website_id,
             user_id: banned_user_id,
-            reason: ban_reason || 'No reason provided',
+            reason: reason,
             unban_at: ban_permanent ? null : ban_for_time ? new Date(Date.now() + parseInt(ban_for_time) * 1000) : null,
             issued_by_id: req.user?.userId || null,
         };
@@ -85,7 +100,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 website_id: banData.website_id,
                 user_id: banned_user_id,
                 issued_by_id: req.user?.userId || null,
-                reason: banData.reason || 'No reason provided',
+                reason: reason,
                 created_at: new Date(),
                 type: ban_permanent ? 'ban' : 'mute',
             },

@@ -44,6 +44,19 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             return;
         }
 
+        const comment = await prisma.comment.findUnique({
+            where: {
+                id: Number(comment_id),
+            },
+            select: {
+                content: true,
+                attachment: true,
+            },
+        });
+
+        let reason = warn_reason || 'No reason provided';
+        reason += ` | Comment Content: ${comment?.content || 'No content'} | Attachment (if any): ${comment?.attachment || 'No attachment'}`;
+
         // Create a new warn entry
         const warnData = {
             website_id: website_id,
@@ -51,7 +64,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             type: "warning",
             issued_by_id: req.user?.userId,
             is_automatic: false,
-            reason: warn_reason || 'No reason provided',
+            reason: reason,
             created_at: new Date(),
         };
 

@@ -14,12 +14,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             OR: [
                 {
                     moderators: {
-                        some: { user_id: userId },
+                        some: { user_id: req.user?.userId },
                     },
                 },
                 {
                     admins: {
-                        some: { user_id: userId },
+                        some: { user_id: req.user?.userId },
                     },
                 },
             ],

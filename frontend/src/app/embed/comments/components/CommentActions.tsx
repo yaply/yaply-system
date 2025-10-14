@@ -74,6 +74,12 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
         setEditingId(commentId); // Set the commentId as the editingId
     };
 
+
+    useEffect(() => {
+        const snapshot_temp = JSON.parse(JSON.stringify(comments));
+        console.log('updating comments: Comments snapshot from useEffect:', snapshot_temp);
+    }, [comments]);
+
     const handlePin = () => {
         if (commentObj.is_deleted) {
             return; // Do not allow pinning if the comment is deleted
@@ -122,41 +128,63 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
                 user_bio: null,
             },
         };
+        const snapshot = JSON.parse(JSON.stringify(comments));
+        console.log('updating comments: Comments snapshot before delete:', snapshot);
 
-        if (commentObj.level <= 2) {
+        /*if (commentObj.level <= 2) {
+            console.log('--- START updating comments ---');
             setComments(comments.map((comment: Comment) => {
-                console.log(comment.id, commentObj.id);
+                console.log(`updating comments: Visiting comment id=${comment.id}, level=${comment.level}`);
+                
                 if (comment.id === commentObj.id) {
-                return commentObj; // Update the specific comment
+                    console.log(`updating comments: MATCH main comment id=${comment.id}, replacing with deleted version`);
+                    return commentObj;
                 }
+
                 if (comment.replies.length > 0) {
-                // Perform a recursive check for replies
-                const updatedReplies = comment.replies.map((reply: Comment) => {
-                    if (reply.id === commentObj.id) {
-                    return commentObj; // Update the specific reply
-                    }
-                    if (reply.replies.length > 0) {
-                    // Recursive call for nested replies
-                    return {
-                        ...reply,
-                        replies: reply.replies.map((nestedReply: Comment) => {
-                        if (nestedReply.id === commentObj.id) {
-                            return commentObj; // Update the nested reply
+                    console.log(`updating comments: Comment id=${comment.id} has ${comment.replies.length} replies, checking...`);
+                    
+                    const updatedReplies = comment.replies.map((reply: Comment) => {
+                        console.log(`updating comments:  Visiting reply id=${reply.id}, level=${reply.level}`);
+
+                        if (reply.id === commentObj.id) {
+                            console.log(`updating comments:  MATCH reply id=${reply.id}, replacing with deleted version`);
+                            return commentObj;
                         }
-                        return nestedReply; // Return other nested replies unchanged
-                        }),
+
+                        if (reply.replies.length > 0) {
+                            console.log(`updating comments:  Reply id=${reply.id} has ${reply.replies.length} nested replies, checking...`);
+                            return {
+                                ...reply,
+                                replies: reply.replies.map((nestedReply: Comment) => {
+                                    console.log(`updating comments:    Visiting nestedReply id=${nestedReply.id}, level=${nestedReply.level}`);
+                                    if (nestedReply.id === commentObj.id) {
+                                        console.log(`updating comments:    MATCH nestedReply id=${nestedReply.id}, replacing with deleted version`);
+                                        return commentObj;
+                                    }
+                                    return nestedReply;
+                                }),
+                            };
+                        }
+
+                        return reply;
+                    });
+
+                    console.log(`updating comments:  Finished updating replies for comment id=${comment.id}`);
+                    return {
+                        ...comment,
+                        replies: updatedReplies,
                     };
-                    }
-                    return reply; // Return other replies unchanged
-                });
-                return {
-                    ...comment,
-                    replies: updatedReplies, // Update the replies array
-                };
                 }
-                return comment; // Return other comments unchanged
+
+                return comment;
             }));
-        };
+            console.log('--- END updating comments ---');
+        }*/
+
+        const snapshot2 = JSON.parse(JSON.stringify(comments));
+        console.log('updating comments: Comments snapshot after delete:', snapshot2);
+        debugger;
 
         try {
             const accessToken = localStorage.getItem('access_token');
