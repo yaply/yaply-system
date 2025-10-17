@@ -280,15 +280,12 @@ export const CommentActions = ({ commentId, commentObj, setEditingId, userData, 
             return; // Do not allow copying link if the comment is deleted
         }
 
-        const currentUrl = new URL(window.location.href);
-        currentUrl.searchParams.delete('highlight');
-        currentUrl.searchParams.append('highlight', commentId.toString());
-        const url = currentUrl.toString();
-        navigator.clipboard.writeText(url).then(() => {
-    
-        }).catch(err => {
-            console.error('Failed to copy link: ', err);
-        });
+        console.log("Sending link to Yaply...")
+
+        window.parent.postMessage({
+            type: 'COPY_LINK',
+            commentId: commentId.toString()
+        }, '*');
 
         toast.success('Link copied to clipboard.', {
             position: "bottom-right",

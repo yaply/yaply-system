@@ -195,17 +195,12 @@ function CommentList({
                 key={sortKey}
             >
                 <AnimatePresence mode="popLayout">
-                    {comments.length > 0 ? (
+                    <div>
+                        {comments.length > 0 ? (
                         comments.map((comment, idx) => (
-                            <motion.div
-                                key={`comment-motion-${comment.id}`}
-                                custom={idx}
-                                variants={itemVariants}
-                                exit="exit"
-                                className={isSortTransitioning ? "comment-sort-transition" : ""}
-                            >
+                            <motion.div key={`comment-motion-${comment.id}`} custom={idx} variants={itemVariants} exit="exit">
                                 <CommentComponent
-                                    key={comment.id}
+                                    key={comment.id || `temp-comment`}
                                     id={`comment-${idx}`}
                                     comment={comment}
                                     replyingTo={replyingTo}
@@ -245,9 +240,17 @@ function CommentList({
                                 />
                             </motion.div>
                         ))
-                    ) : (
-                        <p className="text-text-secondary text-center">No comments yet, start the conversation now!</p>
-                    )}
+                        ) : (
+                        <motion.p
+                            className="text-text-secondary text-center"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                        >
+                            No comments yet, start the conversation now!
+                        </motion.p>
+                        )}
+                    </div>
                 </AnimatePresence>
 
                 <div id="loadingMoreComments">

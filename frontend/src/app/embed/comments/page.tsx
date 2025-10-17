@@ -885,68 +885,70 @@ useEffect(() => {
 
         // Once the comment is successfully added, update the comment with the real ID
         console.log("📝 Updating comment with real ID from backend:", data.data.id);
-        setComments((prevComments) => {
-          const updateCommentId = (comments: CommentType[]): CommentType[] => {
-            return comments.map((c) => {
-              // If this is the newly added comment, set the actual ID from the backend
-              if (c.id === newComment.id) {
-                if (c.content) {
-                  console.log("Comment has content");
-                  const mentionRegex = /@(\w+)/g;
-                  c.content = c.content.replace(mentionRegex, (match, username) => {
-                    console.log("Looping through each mention match:", match); // Debugging line
-                    const user = mentionableUsers.find((user) => {
-                      const [, userName] = user.split(":::");
-                      return userName === username;
-                    });
-          
-                    if (user) {
-                      console.log("Found user:", user); // Debugging line
-                      const [displayName, userName, , UUID] = user.split(":::");
-                      if (c.mentions) c.mentions.push(UUID); // Add the UUID to the mentions array
-                      else c.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-                      return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
-                    }
-          
-                    return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        setComments((prevComments) =>
+          prevComments.map((c) => {
+            // If this is the newly added comment, set the actual ID from the backend
+            if (c.id === newComment.id) {
+              let updatedContent = c.content;
+
+              if (updatedContent) {
+                const mentionRegex = /@(\w+)/g;
+                updatedContent = updatedContent.replace(mentionRegex, (match, username) => {
+                  const user = mentionableUsers.find((user) => {
+                    const [, userName] = user.split(":::");
+                    return userName === username;
                   });
-                }
 
-                return {
-                  ...c,
-                  content: c.content ? sanitizeComment(c.content) : null,
-                  id: data.data.id, // Replace with the actual ID from the response
-                  attachment: data.data.attachment,
-                  commenter_id: data.data.commenter_id,
-                  commenter: {
-                    user_id: userData?.userId || "",
-                    user_name: userData?.userName || "",
-                    user_display_name: userData?.userDisplayName || "",
-                    user_pfp: userData?.userPfp || "",
-                    user_bio: userData?.userBio || "",
-                    has_colored_name_effect: userData?.has_colored_name_effect || false,
-                    name_color: userData?.name_color || null,
-                    glow_color: userData?.glow_color || null,
-                    glow_enabled: userData?.glow_enabled || false,
-                    glow_animation: userData?.glow_animation || null,
+                  if (user) {
+                    const [displayName, userName, , UUID] = user.split(":::");
+                    if (c.mentions) {
+                      c.mentions.push(UUID);
+                    } else {
+                      c.mentions = [UUID];
+                    }
+                    return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
                   }
-                };
+
+                  return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
+                });
               }
 
-              if (c.replies.length > 0) {
-                return {
-                  ...c,
-                  replies: updateCommentId(c.replies),
-                };
-              }
+              return {
+                ...c,
+                content: updatedContent ? sanitizeComment(updatedContent) : null,
+                id: data.data.id, // backend ID
+                attachment: data.data.attachment,
+                commenter_id: data.data.commenter_id,
+                commenter: {
+                  user_id: userData?.userId || "",
+                  user_name: userData?.userName || "",
+                  user_display_name: userData?.userDisplayName || "",
+                  user_pfp: userData?.userPfp || "",
+                  user_bio: userData?.userBio || "",
+                  has_colored_name_effect: userData?.has_colored_name_effect || false,
+                  name_color: userData?.name_color || null,
+                  glow_color: userData?.glow_color || null,
+                  glow_enabled: userData?.glow_enabled || false,
+                  glow_animation: userData?.glow_animation || null,
+                },
+              };
+            }
 
-              return c;
-            });
-          };
+            // Recursively update replies if any
+            if (c.replies.length > 0) {
+              return {
+                ...c,
+                replies: c.replies.map((r) =>
+                  r.id === newComment.id
+                    ? { ...r, id: data.data.id, attachment: data.data.attachment }
+                    : r
+                ),
+              };
+            }
 
-          return updateCommentId(prevComments);
-        });
-      } catch (error) {
+            return c;
+          })
+        )} catch (error) {
         console.error("Error submitting comment:", error);
       }
     };

@@ -188,7 +188,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     if (searchFilters.link) {
         try {
             const url = new URL(searchFilters.link);
-            const highlightParam = url.searchParams.get("highlight");
+            const highlightParam = url.searchParams.get("highlight") || url.searchParams.get("yaply_highlight");
 
             if (highlightParam !== null) {
                 const highlightId = parseInt(highlightParam, 10);
