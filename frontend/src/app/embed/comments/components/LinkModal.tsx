@@ -103,7 +103,7 @@ export const LinkModal: React.FC<LinkModalProps> = ({ isOpen, onClose, onSubmit,
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  onClick={handleSubmit}
                   className="px-4 py-2 text-sm font-medium rounded-md transition-all duration-150 ease-in-out text-white bg-primary hover:bg-primary-hover hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-background"
                 >
                   Insert
