@@ -885,11 +885,15 @@ useEffect(() => {
 
         // Once the comment is successfully added, update the comment with the real ID
         console.log("📝 Updating comment with real ID from backend:", data.data.id);
-        setComments((prevComments) =>
-          prevComments.map((c) => {
-            // If this is the newly added comment, set the actual ID from the backend
+        setComments((prevComments) => {
+          const updatedComments = prevComments.map((c, i) => {
+            console.log(`\n🧱 Processing top-level comment [${i}] with ID:`, c.id);
+
+            // --- CASE 1: Direct match with newComment ---
             if (c.id === newComment.id) {
+
               let updatedContent = c.content;
+              console.log("📝 Original content:", updatedContent);
 
               if (updatedContent) {
                 const mentionRegex = /@(\w+)/g;
@@ -901,21 +905,28 @@ useEffect(() => {
 
                   if (user) {
                     const [displayName, userName, , UUID] = user.split(":::");
+                    console.log(`👤 Mention found: @${displayName} (${UUID})`);
+
                     if (c.mentions) {
                       c.mentions.push(UUID);
                     } else {
                       c.mentions = [UUID];
                     }
+
                     return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
                   }
 
+                  console.warn("⚠️ Mentioned user not found:", username);
                   return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
                 });
               }
 
-              return {
+              const sanitized = updatedContent ? sanitizeComment(updatedContent) : null;
+              console.log("✅ Sanitized content:", sanitized);
+
+              const updatedComment = {
                 ...c,
-                content: updatedContent ? sanitizeComment(updatedContent) : null,
+                content: sanitized,
                 id: data.data.id, // backend ID
                 attachment: data.data.attachment,
                 commenter_id: data.data.commenter_id,
@@ -932,25 +943,70 @@ useEffect(() => {
                   glow_animation: userData?.glow_animation || null,
                 },
               };
+
+              console.log("🎯 Updated top-level comment:", updatedComment);
+              return updatedComment;
             }
 
-            // Recursively update replies if any
+            // --- CASE 2: Check for replies (nested comments) ---
             if (c.replies.length > 0) {
-              return {
-                ...c,
-                replies: c.replies.map((r) =>
-                  r.id === newComment.id
-                    ? { ...r, id: data.data.id, attachment: data.data.attachment }
-                    : r
-                ),
-              };
+              console.log(`↳ Comment [${c.id}] has ${c.replies.length} replies. Checking nested level 1...`);
+
+              const updatedReplies = c.replies.map((r, j) => {
+                console.log(`   🔹 Processing reply [${j}] with ID:`, r.id);
+
+                // Direct child (nested level 1)
+                if (r.id === newComment.id) {
+                  console.log("✅ Found match at nested level 1!");
+                  const updatedReply = {
+                    ...r,
+                    id: data.data.id,
+                    attachment: data.data.attachment,
+                  };
+                  console.log("🎯 Updated nested level 1 reply:", updatedReply);
+                  return updatedReply;
+                }
+
+                // --- CASE 3: Check for replies of replies (nested level 2) ---
+                if (r.replies && r.replies.length > 0) {
+                  console.log(`      ↪️ Reply [${r.id}] has ${r.replies.length} nested replies. Checking nested level 2...`);
+
+                  const updatedLevel2Replies = r.replies.map((rr, k) => {
+                    console.log(`         🧩 Processing nested level 2 reply [${k}] with ID:`, rr.id);
+                    if (rr.id === newComment.id) {
+                      console.log("✅ Found match at nested level 2!");
+                      const updatedLevel2 = {
+                        ...rr,
+                        id: data.data.id,
+                        attachment: data.data.attachment,
+                      };
+                      console.log("🎯 Updated nested level 2 reply:", updatedLevel2);
+                      return updatedLevel2;
+                    }
+                    return rr;
+                  });
+
+                  return { ...r, replies: updatedLevel2Replies };
+                }
+
+                return r;
+              });
+
+              return { ...c, replies: updatedReplies };
             }
 
+            console.log("⏭️ No match found for this comment, returning unchanged.");
             return c;
-          })
-        )} catch (error) {
-        console.error("Error submitting comment:", error);
-      }
+          });
+
+          console.log("\n✅ Final updated comments structure:", updatedComments);
+          return updatedComments;
+        });
+
+        
+      } catch (error) {
+          console.error("Error submitting comment:", error);
+        }
     };
 
     submitComment();

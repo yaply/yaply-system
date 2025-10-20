@@ -285,7 +285,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
     } else if (attachment_tenor) {
         uploaded_attachment = await uploadToImgBB__link(attachment_tenor);
-    }
+    }//////
 
     // Create the comment
     const comment = await prisma.comment.create({
@@ -323,7 +323,7 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
                 increment: 1, // Increment the comments_count by 1
             },
         },
-    });
+    });//
 
     let avoid_notifications_because_of_autoflag: boolean = false;
     let found_issue: boolean = false;

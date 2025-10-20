@@ -258,28 +258,46 @@ export const ReplyForm = ({ commentId, onSubmit, onCancel, insertFormat: propIns
     
     const popupRef = useRef<Window | null>(null);
     const [popupClosed, setPopupClosed] = useState(false);
-  
-    const openLoginPopup = () => {
-      const width = 400;
-      const height = 500;
-      const left = window.screenX + (window.innerWidth - width) / 2;
-      const top = window.screenY + (window.innerHeight - height) / 2;
-  
-      const popup = window.open(
-        `${window.location.origin}/auth/login`,
-        "LoginPopup",
-        `width=${width},height=${height},left=${left},top=${top}`
-      );
-  
-      popupRef.current = popup;
-  
-      const interval = setInterval(() => {
-        if (!popup || popup.closed) {
-          clearInterval(interval);
-          setPopupClosed(true);
-        }
-      }, 500);
-    };
+  const [, setShouldOpenBroadcastChannel] = useState(false);
+const intervalRef = useRef<number | null>(null);
+
+  const openLoginPopup = () => {
+    // ${window.location.origin}/auth/login
+
+    if (window.parent !== window) {
+        // We're inside an iframe
+        window.parent.postMessage(
+            {
+            type: "OPEN_LOGIN",
+            url: `${window.location.origin}/auth/login?nopopup=true`,
+            },
+            "*"
+        );
+        return;
+    }
+
+    const width = 400;
+    const height = 500;
+    const left = window.screenX + (window.innerWidth - width) / 2;
+    const top = window.screenY + (window.innerHeight - height) / 2;
+
+    const popup = window.open(
+      `${window.location.origin}/auth/login`,
+      "LoginPopup",
+      `width=${width},height=${height},left=${left},top=${top},noopener=no`
+    );
+
+    setShouldOpenBroadcastChannel(true);
+
+    popupRef.current = popup;
+
+    // Independently track if popup was closed
+    intervalRef.current = window.setInterval(() => {
+      if (!popup || popup.closed) {
+        setPopupClosed(true);
+      }
+    }, 1000);
+  };
   
     useEffect(() => {
       if (popupClosed) {

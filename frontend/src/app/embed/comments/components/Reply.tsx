@@ -398,27 +398,28 @@ const ReplyComponent = ({
     }
   }, [reply, comments])
 
+  useEffect(() => {
+    console.log("Reply.id:", reply.id);
+  }, [reply.id]);
+
   const getDisplayNameStyle = (): React.CSSProperties => {
     console.log("🧩 [getDisplayNameStyle] Function called for reply:", reply.commenter);
 
     const style: React.CSSProperties = {};
 
     // Step 1: Check has_colored_name_effect
-    console.log("➡️ has_colored_name_effect:", reply.commenter?.has_colored_name_effect);
     if (reply.commenter?.has_colored_name_effect === false) {
       console.log("⛔ Skipping style — has_colored_name_effect is false");
       return style;
     }
 
     // Step 2: Check enable_name_effect
-    console.log("➡️ enable_name_effect:", reply.commenter?.enable_name_effect);
     if (reply.commenter?.enable_name_effect === false) {
       console.log("⛔ Skipping style — enable_name_effect is false");
       return style;
     }
 
     // Step 3: Apply name color if defined
-    console.log("➡️ name_color:", reply.commenter?.name_color);
     if (reply.commenter?.name_color) {
       style.color = reply.commenter.name_color;
       console.log("✅ Applied name color:", style.color);
@@ -427,15 +428,10 @@ const ReplyComponent = ({
     }
 
     // Step 4: Apply glow effects if enabled
-    console.log("➡️ glow_enabled:", reply.commenter?.glow_enabled);
-    console.log("➡️ glow_color:", reply.commenter?.glow_color);
-    console.log("➡️ glow_animation:", reply.commenter?.glow_animation);
 
     if (reply.commenter?.glow_enabled && reply.commenter.glow_color) {
       const glowIntensity = "0 0 10px";
       style.textShadow = `${glowIntensity} ${reply.commenter.glow_color}, ${glowIntensity} ${reply.commenter.glow_color}`;
-      console.log("✨ Applied glow textShadow:", style.textShadow);
-
       // Step 5: Apply animation if valid
       if (reply.commenter.glow_animation && reply.commenter.glow_animation !== "none") {
         if (reply.commenter.glow_animation === "pulse") {
