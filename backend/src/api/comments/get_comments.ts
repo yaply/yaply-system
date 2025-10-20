@@ -175,6 +175,8 @@ router.get('/', async (req: Request, res: Response) => {
                     select: {
                         user_id: true,
                         user_display_name: true,
+                        user_pfp: true,
+                        user_name: true,
                     },
                 },
                 upvoters: {
@@ -238,6 +240,9 @@ router.get('/', async (req: Request, res: Response) => {
                     select: {
                         user_id: true,
                         user_display_name: true,
+                        user_pfp: true,
+                        user_name: true,
+                        
                     },
                 },
                 upvoters: {
