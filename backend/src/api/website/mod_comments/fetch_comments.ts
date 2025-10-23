@@ -19,6 +19,35 @@ interface Comment {
     mentions?: string[];
 }
 
+function translateFiltersForDeleted(filters: any) {
+    const newFilters: any = {};
+
+    // Website
+    if (filters.commentSection?.website_id) {
+        newFilters.website_id = filters.commentSection.website_id;
+    }
+
+    // Content / ID / attachment
+    if (filters.content) newFilters.content = filters.content;
+    if (filters.id) newFilters.id = filters.id;
+    if (filters.attachment !== undefined) newFilters.attachment = filters.attachment;
+
+    // Commenter
+    if (filters.commenter) newFilters.commenter = filters.commenter;
+
+    // OR conditions (reports / auto_flags)
+    if (filters.OR) {
+        newFilters.OR = filters.OR.map((cond: any) => {
+            const newCond: any = {};
+            if (cond.reports) newCond.deletedCommentReport = cond.reports;
+            if (cond.auto_flags) newCond.deletedCommentAutoFlag = cond.auto_flags;
+            return newCond;
+        });
+    }
+
+    return newFilters;
+}
+
 export async function formatMentions(comments: Comment[]) {
     const allUsernames = new Set<string>();
 
@@ -159,7 +188,32 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         }
     });
     console.log("📋 All autoFlags:", allAutoFlags);
-////
+
+    // Search filter
+    const searchFilters = parseSearch(search);
+    if (searchFilters.username)
+        filters.commenter = { user_name: searchFilters.username };
+    if (searchFilters.displayname)
+        filters.commenter = { user_display_name: searchFilters.displayname };
+    if (searchFilters.content)
+        filters.content = { contains: searchFilters.content };
+    if (searchFilters.hasattachment !== undefined)
+        filters.attachment = searchFilters.hasattachment === "true" ? { not: null } : null;
+    if (searchFilters.link) {
+        try {
+            const url = new URL(searchFilters.link);
+            const highlightParam = url.searchParams.get("highlight") || url.searchParams.get("yaply_highlight");
+
+            if (highlightParam !== null) {
+                const highlightId = parseInt(highlightParam, 10);
+                if (!isNaN(highlightId)) {
+                    filters.id = highlightId; // ✅ highlightId is a number
+                }
+            }
+        } catch (e) {
+            console.error("Invalid link provided in searchFilters.link:", e);
+        }
+    }
 
     console.log("STATUS:", status);
     // Status filter
@@ -189,10 +243,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         } else if (status === "deleted") {
             console.log("Status is deleted.");
             filters.is_deleted = undefined;
-            orConditions = [];
+            // Finally attach OR if needed
+            if (orConditions.length > 0) {
+                filters.OR = orConditions;
+            }
 
+            const deletedFilters = translateFiltersForDeleted(filters);
             const deletedComments = await prisma.deletedComment.findMany({
-                where: { website_id: websiteId },
+                where: deletedFilters,
                 orderBy,
                 skip: (page - 1) * PAGE_SIZE,
                 take: PAGE_SIZE,
@@ -200,8 +258,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                     commenter: { select: { user_name: true, user_display_name: true, user_id: true } },
                     replying_to: { select: { user_name: true, user_display_name: true, user_id: true } },
                     website: true,
-                    auto_flags: true,
-                    reports: true,
+                    auto_flags: true,  // NOT deletedCommentAutoFlag
+                    reports: true,     // NOT deletedCommentReport
                 }
             });
 
@@ -222,12 +280,13 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 return {
                     ...dc,
                     content: formatted ? formatted.content : dc.content,
-                    auto_flags: dc.auto_flags || [],
-                    reports: dc.reports || [],
+                    auto_flags: dc.auto_flags || [],   // matches include
+                    reports: dc.reports || [],         // matches include
                     commenter: dc.commenter || null,
                     replying_to: dc.replying_to || null,
                 };
             });
+
 
             res.json({
                 results: mergedComments,
@@ -241,31 +300,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
     // Finally attach OR if needed
     if (orConditions.length > 0) {
         filters.OR = orConditions;
-    }
-    // Search filter
-    const searchFilters = parseSearch(search);
-    if (searchFilters.username)
-        filters.commenter = { user_name: searchFilters.username };
-    if (searchFilters.displayname)
-        filters.commenter = { user_display_name: searchFilters.displayname };
-    if (searchFilters.content)
-        filters.content = { contains: searchFilters.content };
-    if (searchFilters.hasattachment !== undefined)
-        filters.attachment = searchFilters.hasattachment === "true" ? { not: null } : null;
-    if (searchFilters.link) {
-        try {
-            const url = new URL(searchFilters.link);
-            const highlightParam = url.searchParams.get("highlight") || url.searchParams.get("yaply_highlight");
-
-            if (highlightParam !== null) {
-                const highlightId = parseInt(highlightParam, 10);
-                if (!isNaN(highlightId)) {
-                    filters.id = highlightId; // ✅ highlightId is a number
-                }
-            }
-        } catch (e) {
-            console.error("Invalid link provided in searchFilters.link:", e);
-        }
     }
 
     // 4. Query comments
