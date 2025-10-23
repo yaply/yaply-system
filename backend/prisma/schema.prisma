@@ -40,6 +40,67 @@ model Website {
   website_rules String? @db.Text
 
   analytics WebsiteAnalytics[]
+
+  deletedComments   DeletedComment[]
+}
+
+model DeletedComment {
+  id                        Int      @id @default(autoincrement())
+  original_comment_id        Int
+  website_id                String   @db.Text
+  comment_section_id        String   @db.Text
+  parent_comment_id         Int?
+  nested_level_2_comment_id String?
+  nested_level              Int
+  upvotes                   Int      @default(0)
+  downvotes                 Int      @default(0)
+  relevance                 Int      @default(0)
+  commented_time            DateTime
+  commenter_id              String?  @db.Text
+  replying_to_id            String?  @db.Text
+  attachment                String?
+  attachment_is_spoiler     Boolean?  @default(false)
+  content                   String?
+  is_edited                 Boolean?  @default(false)
+  is_deleted                Boolean  @default(true)
+  reply_count               Int      @default(0)
+
+  created_at                DateTime @default(now())
+
+  website                   Website  @relation(fields: [website_id], references: [id], onDelete: Cascade)
+
+  // Bidirectional relations
+  commenter                 Users?   @relation("DeletedCommenter", fields: [commenter_id], references: [user_id], onDelete: SetNull)
+  replying_to               Users?   @relation("DeletedCommentReplyingTo", fields: [replying_to_id], references: [user_id], onDelete: SetNull)
+
+  reports                    DeletedCommentReport[]
+  auto_flags                  DeletedCommentAutoFlag[]
+}
+
+model DeletedCommentReport {
+  id                 Int      @id @default(autoincrement())
+  deleted_comment_id Int
+  report_reason      String?
+  details            String?
+  created_at         DateTime @default(now())
+  resolved           Boolean
+  resolved_action_taken String?
+  resolved_at        Int?
+  delete_at          Int?
+
+  deletedComment     DeletedComment @relation(fields: [deleted_comment_id], references: [id], onDelete: Cascade)
+}
+
+model DeletedCommentAutoFlag {
+  id                 Int      @id @default(autoincrement())
+  deleted_comment_id Int
+  bad_words          Json?
+  resolved           Boolean
+  resolved_action_taken String?
+  resolved_at        Int?
+  delete_at          Int?
+
+  deletedComment     DeletedComment @relation(fields: [deleted_comment_id], references: [id], onDelete: Cascade)
 }
 
 model WebsiteAnalytics {
@@ -308,6 +369,9 @@ model Users {
   mod_history    ModerationHistory[]   @relation("UserModHistory")
   issued_moderations    ModerationHistory[]   @relation("IssuedModerations")
   yaply_admin_warnings YaplyAdminWarnings[]  @relation("ReceivedAdminWarnings")
+
+  deletedComments        DeletedComment[] @relation("DeletedCommenter")
+  deletedReplies         DeletedComment[] @relation("DeletedCommentReplyingTo")
 
   has_colored_name_effect  Boolean @default(false)
   name_color  String?

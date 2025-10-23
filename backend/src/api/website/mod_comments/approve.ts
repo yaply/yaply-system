@@ -68,8 +68,14 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             }))
     });
 
-    // 4. Resolve reports and auto-flags for these comments
-    await prisma.reports.updateMany({
+    console.log("🧩 Debug: Starting APPROVE report + autoFlag update...");
+    console.log("Target comment IDs:", commentIds);
+    console.log("Website ID:", websiteId);
+    console.log("Now:", now);
+
+    console.log("Comment IDs:", commentIds);
+
+    const reportApproveResult = await prisma.reports.updateMany({
         where: {
             comment_id: { in: commentIds },
             website_id: websiteId,
@@ -83,12 +89,24 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         }
     });
 
-    await prisma.autoFlag.updateMany({
+    console.log("📝 Reports APPROVE update result:", reportApproveResult);
+
+    const updatedApproveReports = await prisma.reports.findMany({
+        where: { comment_id: { in: commentIds }, website_id: websiteId },
+        select: {
+            report_id: true,
+            resolved: true,
+            resolved_action_taken: true,
+            resolved_at: true,
+            delete_at: true
+        }
+    });
+    console.log("📊 Updated APPROVE report entries:", updatedApproveReports);
+
+    const autoFlagApproveResult = await prisma.autoFlag.updateMany({
         where: {
             comment_id: { in: commentIds },
-            commentSection: {
-                website_id: websiteId
-            },
+            commentSection: { website_id: websiteId },
             resolved: false
         },
         data: {
@@ -98,6 +116,26 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             delete_at: now + 3600 * 24
         }
     });
+
+    console.log("🧾 AutoFlag APPROVE update result:", autoFlagApproveResult);
+
+    const updatedApproveAutoFlags = await prisma.autoFlag.findMany({
+        where: {
+            comment_id: { in: commentIds },
+            commentSection: { website_id: websiteId }
+        },
+        select: {
+            auto_flag_id: true,
+            resolved: true,
+            resolved_action_taken: true,
+            resolved_at: true,
+            delete_at: true
+        }
+    });
+    console.log("📈 Updated APPROVE autoFlag entries:", updatedApproveAutoFlags);
+
+    console.log("✅ Debug complete for APPROVE operation.");
+
 
     res.json({ message: 'Comments approved.', status: 'success' });
 });

@@ -16,7 +16,7 @@ import websiteRouter from './api/website';
 import userRouter from './api/user';
 import reactionsRouter from './api/reactions';
 import authRouter from './api/auth';
-import handleDeleteModLogs from './cron/handleDeleteModLogs';
+//import handleDeleteModLogs from './cron/handleDeleteModLogs';
 import adminRouter from './api/admin';
 import { PrismaClient } from '@prisma/client';
 
@@ -207,7 +207,6 @@ app.get("/verify-session", async (req: Request, res: Response) => {
 
 // Run cron job
 handleUnbans();
-handleDeleteModLogs();
 
 // --- HTTP Server for Express + WebSocket ---
 const server = http.createServer(app);

@@ -106,6 +106,12 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         return;
     }
 
+    // 3. Sorting
+    let orderBy: any = {};
+    if (sort === "recent") orderBy = { commented_time: "desc" };
+    else if (sort === "oldest") orderBy = { commented_time: "asc" };
+    else if (sort === "relevant") orderBy = { relevance: "desc" };
+
     // 2. Build filters
     const filters: any = {
         commentSection: { website_id: websiteId },
@@ -127,6 +133,35 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         filters.reports = { none: {} };
     }
 
+    console.log("🔍 Debug: Fetching all reports and autoFlags for filtering...");
+    const allReports = await prisma.reports.findMany({
+        where: { commentSection: { website_id: websiteId } },
+        select: {
+            report_id: true,
+            comment_id: true,
+            resolved: true,
+            resolved_action_taken: true,
+            resolved_at: true,
+            delete_at: true
+        }
+    });
+    console.log("📋 All reports:", allReports);
+
+    const allAutoFlags = await prisma.autoFlag.findMany({
+        where: { commentSection: { website_id: websiteId } },
+        select: {
+            auto_flag_id: true,
+            comment_id: true,
+            resolved: true,
+            resolved_action_taken: true,
+            resolved_at: true,
+            delete_at: true
+        }
+    });
+    console.log("📋 All autoFlags:", allAutoFlags);
+////
+
+    console.log("STATUS:", status);
     // Status filter
     if (status !== "all") {
         if (status === "pending") {
@@ -152,22 +187,54 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 }
             );
         } else if (status === "deleted") {
-            orConditions.push(
-                {
-                    reports: {
-                        some: {
-                            resolved_action_taken: 'delete',
-                        }
-                    }
-                },
-                {
-                    auto_flags: {
-                        some: {
-                            resolved_action_taken: 'delete',
-                        }
-                    }
+            console.log("Status is deleted.");
+            filters.is_deleted = undefined;
+            orConditions = [];
+
+            const deletedComments = await prisma.deletedComment.findMany({
+                where: { website_id: websiteId },
+                orderBy,
+                skip: (page - 1) * PAGE_SIZE,
+                take: PAGE_SIZE,
+                include: {
+                    commenter: { select: { user_name: true, user_display_name: true, user_id: true } },
+                    replying_to: { select: { user_name: true, user_display_name: true, user_id: true } },
+                    website: true,
+                    auto_flags: true,
+                    reports: true,
                 }
+            });
+
+            const totalDeleted = await prisma.deletedComment.count({ where: { website_id: websiteId } });
+
+            // Format mentions or any special content
+            const formattedComments = await formatMentions(
+                deletedComments.map(dc => ({
+                    id: dc.id,
+                    content: dc.content,
+                    mentions: [],
+                }))
             );
+
+            // Merge formatted content and include all related info
+            const mergedComments = deletedComments.map(dc => {
+                const formatted = formattedComments.find(fc => fc.id === dc.id);
+                return {
+                    ...dc,
+                    content: formatted ? formatted.content : dc.content,
+                    auto_flags: dc.auto_flags || [],
+                    reports: dc.reports || [],
+                    commenter: dc.commenter || null,
+                    replying_to: dc.replying_to || null,
+                };
+            });
+
+            res.json({
+                results: mergedComments,
+                total: totalDeleted,
+                typeCounts: {}, // you can compute this if needed
+            });
+            return;
         }
     }
 
@@ -200,12 +267,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             console.error("Invalid link provided in searchFilters.link:", e);
         }
     }
-
-    // 3. Sorting
-    let orderBy: any = {};
-    if (sort === "recent") orderBy = { commented_time: "desc" };
-    else if (sort === "oldest") orderBy = { commented_time: "asc" };
-    else if (sort === "relevant") orderBy = { relevance: "desc" };
 
     // 4. Query comments
     const [results, total] = await Promise.all([
@@ -270,14 +331,8 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                     ]
                 }
             }),
-            deleted: await prisma.comment.count({
-                where: {
-                    ...filters,
-                    OR: [
-                        { reports: { some: { resolved_action_taken: 'delete' } } },
-                        { auto_flags: { some: { resolved_action_taken: 'delete' } } }
-                    ]
-                }
+            deleted: await prisma.deletedComment.count({
+                where: { website_id: websiteId },
             }),
         };
     }
