@@ -30,6 +30,17 @@ router.post('/', authMiddleware, async (req: Request<{}, {}, VoteRequest>, res: 
         include: {
             upvoters: true,
             downvoters: true,
+            commentSection: {  // ✅ Properly include the relation
+                include: {
+                    website: {
+                        select: {
+                            id: true,
+                            moderators: { select: { user_id: true } },
+                            minimum_member_age_for_upvoting_in_days: true,
+                        },
+                    },
+                },
+            },
         },
     });
 
@@ -38,6 +49,47 @@ router.post('/', authMiddleware, async (req: Request<{}, {}, VoteRequest>, res: 
         return;
     }
 
+    const website = comment.commentSection.website;
+    if (!website) {
+        res.status(500).json({ message: 'Website relation not found for comment' });
+        return;
+    }
+
+    // ✅ Fetch the user's account creation time
+    const user = await prisma.users.findUnique({
+        where: { user_id: userId },
+        select: { member_for: true },
+    });
+
+    if (!user) {
+        res.status(404).json({ message: 'User not found' });
+        return;
+    }
+
+    // ✅ Check membership age
+    const requiredDays = website.minimum_member_age_for_upvoting_in_days ?? 0;
+
+    const memberFor = (user?.member_for as Record<string, number>) || {};
+    const joinedAt = memberFor[website.id];
+
+    if (!joinedAt) {
+        res.status(403).json({
+            message: 'You must be a member of this website to react on comments.',
+            status: 'error',
+        });
+        return;
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const membershipAgeInDays = (now - joinedAt) / (60 * 60 * 24);
+
+    if (membershipAgeInDays < requiredDays) {
+        res.status(403).json({
+            message: `You must be a member for at least ${website.minimum_member_age_for_upvoting_in_days} days to react on comments.`,
+            status: 'error',
+        });
+    }
+       
     const hasDownvoted = comment.downvoters.some((voter) => voter.user_id === userId);
     const hasUpvoted = comment.upvoters.some((voter) => voter.user_id === userId);
 

@@ -21,6 +21,9 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
                 owner_id: true,
                 admins: { select: { user_id: true } },
                 minimum_account_age_in_days: true,
+                minimum_member_age_for_attachments_in_days: true,
+                minimum_member_age_for_upvoting_in_days: true,
+                allow_attachments: true,
                 enable_auto_flag: true,
                 bad_word_filter: true,
                 spam_protection: true,
@@ -45,6 +48,9 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
 
         res.json({
             minimum_account_age_in_days: website.minimum_account_age_in_days,
+            minimum_member_age_for_attachments_in_days: website.minimum_member_age_for_attachments_in_days,
+            allow_attachments: website.allow_attachments,
+            minimum_member_age_for_upvoting_in_days: website.minimum_member_age_for_upvoting_in_days,
             enable_auto_flag: website.enable_auto_flag,
             bad_word_filter: website.bad_word_filter,
             spam_protection: website.spam_protection,

@@ -14,6 +14,7 @@ import LockSection from "./components/LockSection";
 import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 import { ThemeProvider } from "./context/ThemeContext";
 import StorageAccessPrompt from "./components/StorageAccessComponent";
+import { AlertTriangle, X } from "lucide-react";
 
 function CommentsEmbedContent() {
   const [isLoading, setIsLoading] = useState(true);
@@ -27,15 +28,24 @@ function CommentsEmbedContent() {
   const [userData, setUserData] = useState<UserDataType | null>(null);
   const [haveHighlightedComment, setHaveHighlightedComment] = useState(false);
   const [pinnedComment, setPinnedComment] = useState<CommentType | null>(null);
-  const [highlightedCommentObj, setHighlightedCommentObj] = useState<CommentType | null>(null);
-  const [hasAttachmentMainComment, setHasAttachmentMainComment] = useState<boolean>(false);
-  const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(null);
-  const [whichCommentError, setWhichCommentError] = useState<number | null>(null);
+  const [highlightedCommentObj, setHighlightedCommentObj] =
+    useState<CommentType | null>(null);
+  const [hasAttachmentMainComment, setHasAttachmentMainComment] =
+    useState<boolean>(false);
+  const [errorWhenSubmitting, setErrorWhenSubmitting] = useState<string | null>(
+    null
+  );
+  const [whichCommentError, setWhichCommentError] = useState<number | null>(
+    null
+  );
   const [mods, setMods] = useState<string[]>([]); // Store moderators
   const [loadingMoreComments, setLoadingMoreComments] = useState(false);
   const [mentionableUsers, setMentionableUsers] = useState<string[]>([]); // Store mentionable users in format UserDisplayName:::UserName:::UserProfilePic:::UUID
-  const [commentsFromThread, setCommentsFromThread] = useState<CommentType[]>([]);
-  const [isCommentSectionLocked, setIsCommentSectionLocked] = useState<boolean>(false);
+  const [commentsFromThread, setCommentsFromThread] = useState<CommentType[]>(
+    []
+  );
+  const [isCommentSectionLocked, setIsCommentSectionLocked] =
+    useState<boolean>(false);
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [selectedGif, setSelectedGif] = useState<string | null>(null); // Stores GIF URL
@@ -44,7 +54,7 @@ function CommentsEmbedContent() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  const [defaultTheme, setDefaultTheme] = useState<string>('dark');
+  const [defaultTheme, setDefaultTheme] = useState<string>("dark");
 
   const [hasWebsiteRules, setHasWebsiteRules] = useState<boolean>(false);
 
@@ -53,8 +63,9 @@ function CommentsEmbedContent() {
 
   const searchParams = useSearchParams();
   const comment_section_id = searchParams.get("comment_section_id") || "";
-  const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : "";
-
+  const decoded_comment_section_id = comment_section_id
+    ? decodeURIComponent(comment_section_id)
+    : "";
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -81,12 +92,161 @@ function CommentsEmbedContent() {
         });
 
         window.location.reload();
-
       }
     };
 
     window.addEventListener("message", handleMessage);
   }, []);
+
+  // fetch user settings and store them
+  const [allowAttachments, setAllowAttachments] = useState<boolean>(true);
+  const [allowUpvoting, setAllowUpvoting] = useState<boolean>(true);
+  const [timeRemainingUntilAbleToUpvote, setTimeRemainingUntilAbleToUpvote] =
+    useState<string>("");
+  const [attachmentsDisabledGlobally, setAttachmentsDisabledGlobally] =
+    useState<boolean>(false);
+  const [
+    timeRemainingUntilAbleToPostAttachments,
+    setTimeRemainingUntilAbleToPostAttachments,
+  ] = useState<string>("");
+  const [memberSince, setMemberSince] = useState<string | null>(null);
+  const [
+    canPostCommentsBecauseOfAccountAgeRequirement,
+    setCanPostCommentsBecauseOfAccountAgeRequirement,
+  ] = useState<boolean>(true);
+  const [
+    timeRemainingUntilAbleToPostCommentsBecauseOfAccountAgeRequirement,
+    setTimeRemainingUntilAbleToPostCommentsBecauseOfAccountAgeRequirement,
+  ] = useState<string>("");
+
+  const [shouldShowRestrictedWarning, setShouldShowRestrictedWarning] =
+    useState<boolean>(false);
+
+  const [showPopupForRestrictions, setShowPopupForRestrictions] =
+    useState<boolean>(false);
+
+  useEffect(() => {
+    if (!memberSince) return;
+
+    let isMounted = true;
+
+    const fetchSettingsAndSetThem = async () => {
+      try {
+        const accessToken = localStorage.getItem("access_token");
+        if (!accessToken) return;
+
+        let trigger_refresh = false;
+        const websiteId = decoded_comment_section_id.split("$$$<<<>>>...")[0];
+        const response = await fetch(
+          `${backendUrl}/api/website/settings/fetch_public?website_id=${encodeURIComponent(
+            websiteId
+          )}`,
+          {
+            method: "GET",
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        );
+
+        if (!response.ok)
+          return console.error(
+            "Failed to fetch settings:",
+            response.statusText
+          );
+        const data = await response.json();
+
+        const memberSinceDate = new Date(parseInt(memberSince) * 1000);
+        const userSinceDate = new Date(parseInt(data.user_since) * 1000);
+        const now = Date.now();
+
+        const diffMs = now - memberSinceDate.getTime();
+        const diffMsUserCreation = now - userSinceDate.getTime();
+        const diffDays = diffMs / (1000 * 60 * 60 * 24);
+        const diffDaysUserCreation = diffMsUserCreation / (1000 * 60 * 60 * 24);
+
+        const formatRemainingTime = (ms: number) => {
+          const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+          const days = Math.floor(totalSeconds / (3600 * 24));
+          const hours = Math.floor((totalSeconds % (3600 * 24)) / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const parts = [];
+          if (days > 0) parts.push(`${days} day${days > 1 ? "s" : ""}`);
+          if (hours > 0) parts.push(`${hours} hour${hours > 1 ? "s" : ""}`);
+          if (minutes > 0)
+            parts.push(`${minutes} minute${minutes > 1 ? "s" : ""}`);
+          return parts.length > 0 ? parts.join(", ") : "less than a minute";
+        };
+
+        // === Upvote logic ===
+        const minDaysForUpvote =
+          data.minimum_member_age_for_upvoting_in_days || 0;
+        if (diffDays >= minDaysForUpvote) {
+          isMounted && setAllowUpvoting(true);
+          isMounted && setTimeRemainingUntilAbleToUpvote("");
+        } else {
+          isMounted && setAllowUpvoting(false);
+          trigger_refresh = true;
+          const remainingMs = minDaysForUpvote * 24 * 60 * 60 * 1000 - diffMs;
+          isMounted &&
+            setTimeRemainingUntilAbleToUpvote(formatRemainingTime(remainingMs));
+        }
+
+        // === Attachments logic ===
+        const allowAttachmentsGlobal = data.allow_attachments;
+        const minDaysForAttachments =
+          data.minimum_member_age_for_attachments_in_days || 0;
+        if (allowAttachmentsGlobal === false) {
+          trigger_refresh = true;
+          isMounted && setAllowAttachments(false);
+          isMounted && setAttachmentsDisabledGlobally(true);
+          isMounted && setTimeRemainingUntilAbleToPostAttachments("");
+        } else if (diffDays >= minDaysForAttachments) {
+          isMounted && setAllowAttachments(true);
+          isMounted && setAttachmentsDisabledGlobally(false);
+          isMounted && setTimeRemainingUntilAbleToPostAttachments("");
+        } else {
+          trigger_refresh = true;
+          isMounted && setAllowAttachments(false);
+          isMounted && setAttachmentsDisabledGlobally(false);
+          const remainingMs =
+            minDaysForAttachments * 24 * 60 * 60 * 1000 - diffMs;
+          isMounted &&
+            setTimeRemainingUntilAbleToPostAttachments(
+              formatRemainingTime(remainingMs)
+            );
+        }
+
+        // === Account age requirement ===
+        const minDaysForAccountAge = data.minimum_account_age_in_days || 0;
+        if (minDaysForAccountAge > 0) {
+          if (diffDaysUserCreation >= minDaysForAccountAge) {
+            isMounted && setCanPostCommentsBecauseOfAccountAgeRequirement(true);
+          } else {
+            trigger_refresh = true;
+            isMounted &&
+              setCanPostCommentsBecauseOfAccountAgeRequirement(false);
+            const remainingMs =
+              minDaysForAccountAge * 24 * 60 * 60 * 1000 - diffMsUserCreation;
+            const formatted = formatRemainingTime(remainingMs);
+            setTimeRemainingUntilAbleToPostCommentsBecauseOfAccountAgeRequirement(
+              (prev) => (prev !== formatted ? formatted : prev)
+            );
+          }
+        } else {
+          isMounted && setCanPostCommentsBecauseOfAccountAgeRequirement(true);
+        }
+
+        if (trigger_refresh) isMounted && setShouldShowRestrictedWarning(true);
+      } catch (err) {
+        console.error("Error fetching or processing settings:", err);
+      }
+    };
+
+    fetchSettingsAndSetThem();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [memberSince]);
 
   /*requestLoginRedirect(loginUrl: string) {
       // Send a message to parent Yaply object
@@ -110,26 +270,26 @@ function CommentsEmbedContent() {
 
   const handleFetchGifs = useCallback(async (query: string) => {
     const apiKey = process.env.NEXT_PUBLIC_TENOR_API_KEY;
-    
+
     if (!apiKey) {
       console.error("Tenor API key is missing");
       setGifResults([]);
       return;
     }
-    
+
     const endpoint = query
       ? `https://tenor.googleapis.com/v2/search?q=${query}&key=${apiKey}&limit=20`
       : `https://tenor.googleapis.com/v2/featured?key=${apiKey}&limit=20`;
-  
+
     try {
       const res = await fetch(endpoint);
-      
+
       if (!res.ok) {
         console.error("Tenor API response not ok:", res.status, res.statusText);
         setGifResults([]);
         return;
       }
-      
+
       const data = await res.json();
       setGifResults(data.results || []);
     } catch (error) {
@@ -138,10 +298,9 @@ function CommentsEmbedContent() {
     }
   }, []);
 
-
   const refreshAccessToken = useCallback(async () => {
     try {
-      const refreshToken = localStorage.getItem('refresh_token');
+      const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) {
         console.log("No refresh token found");
         return false;
@@ -150,7 +309,7 @@ function CommentsEmbedContent() {
       const response = await fetch(`${backendUrl}/api/auth/refresh`, {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${refreshToken}`
+          Authorization: `Bearer ${refreshToken}`,
         },
       });
 
@@ -161,7 +320,7 @@ function CommentsEmbedContent() {
 
       const data = await response.json();
       if (data.access_token) {
-        localStorage.setItem('access_token', data.access_token);
+        localStorage.setItem("access_token", data.access_token);
         return true;
       }
 
@@ -172,23 +331,30 @@ function CommentsEmbedContent() {
     }
   }, [backendUrl]);
 
-  const [toastTheme, setToastTheme] = useState<'light' | 'dark'>('light');
+  const [toastTheme, setToastTheme] = useState<"light" | "dark">("light");
 
-useEffect(() => {
-  const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-  setToastTheme(currentTheme);
+  useEffect(() => {
+    const currentTheme = document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light";
+    setToastTheme(currentTheme);
 
-  // Optional: Listen for theme changes if your app supports live theme switching
-  const observer = new MutationObserver(() => {
-    setToastTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  return () => observer.disconnect();
-}, []);
+    // Optional: Listen for theme changes if your app supports live theme switching
+    const observer = new MutationObserver(() => {
+      setToastTheme(
+        document.documentElement.classList.contains("dark") ? "dark" : "light"
+      );
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   const loadUserData = useCallback(async () => {
     try {
-      const accessToken = localStorage.getItem('access_token');
+      const accessToken = localStorage.getItem("access_token");
       if (!accessToken) {
         console.log("No access token found");
         setUserData(null);
@@ -200,7 +366,7 @@ useEffect(() => {
         headers: {
           "Content-Type": "application/json",
           "X-Referer": decodeURIComponent(window.location.href),
-          "Authorization": `Bearer ${accessToken}`
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
           comment_section_id: comment_section_id,
@@ -237,114 +403,130 @@ useEffect(() => {
   // We'll check for required fields later, after defining all hooks
 
   // Memoize the buildCommentTree function to avoid recalculation on every render
-  const buildCommentTree = useCallback((comments: CommentType[]): CommentType[] => {
-    const map = new Map<number, CommentType>();
+  const buildCommentTree = useCallback(
+    (comments: CommentType[]): CommentType[] => {
+      const map = new Map<number, CommentType>();
 
-    // Initialize map with comment IDs
-    comments.forEach((comment) => {
+      // Initialize map with comment IDs
+      comments.forEach((comment) => {
+        // Convert commented_time to Unix timestamp (milliseconds)
+        const unixTimestamp = String(
+          Math.floor(Date.parse(comment.commented_time) / 1000)
+        ); // Convert to seconds
 
-      // Convert commented_time to Unix timestamp (milliseconds)
-      const unixTimestamp = String(
-        Math.floor(Date.parse(comment.commented_time) / 1000)
-      ); // Convert to seconds
-
-      let upvoted: boolean = false;
-      let downvoted: boolean = false;
-      console.log("UPVOTE CHECK");
-      console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
-      console.log("UPVOTE CHECK COMMENT.COMMENTER.USER_ID", userData?.userId)
-      console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
-      if ((comment.upvoters ?? []).some(u => u.user_id === userData?.userId)) {
-        upvoted = true;
-      }
-
-      if ((comment.downvoters ?? []).some(u => u.user_id === userData?.userId)) {
-        downvoted = true;
-      }
-
-      // Initialize each comment with the necessary properties
-      map.set(comment.id, {
-        ...comment,
-        content: comment.content ? sanitizeComment(comment.content) : null,
-        commented_time: unixTimestamp, // Convert to Unix timestamp
-        replies: [],
-        upvoted,
-        downvoted,
-      });
-
-      // build mentionable users
-      let shouldAdd: boolean = true;
-      mentionableUsers.forEach(user => {
-        if (comment.commenter && comment.commenter?.user_id && user.endsWith(comment.commenter?.user_id)) {
-          shouldAdd = false;
+        let upvoted: boolean = false;
+        let downvoted: boolean = false;
+        console.log("UPVOTE CHECK");
+        console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
+        console.log("UPVOTE CHECK COMMENT.COMMENTER.USER_ID", userData?.userId);
+        console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
+        if (
+          (comment.upvoters ?? []).some((u) => u.user_id === userData?.userId)
+        ) {
+          upvoted = true;
         }
-      });
 
-      if (shouldAdd && comment.commenter) {
-        mentionableUsers.push(
-          `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
-        );
-      }
-    });
+        if (
+          (comment.downvoters ?? []).some((u) => u.user_id === userData?.userId)
+        ) {
+          downvoted = true;
+        }
 
-    comments.forEach((comment) => {
-      // now format mentions correctly
-      // in comment.content, find every @mention, and take its value (after the @)
-      // that will be the username, now what we need to do is check if username is in mentionableUsers
-      // the format of mentionableUsers is string[] containing `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
-      // so split it by ::: and check if the second element is equal to the username
-      // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
-      if (comment.content) {
-        const mentionRegex = /@(\w+)/g;
-        const updatedContent = comment.content.replace(mentionRegex, (match, username) => {
-          const user = mentionableUsers.find((user) => {
-            const [, userName] = user.split(":::");
-            return userName === username;
-          });
-
-          if (user) {
-            const [displayName, userName, , UUID] = user.split(":::");
-            if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
-            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
-            return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
-          }
-
-          return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+        // Initialize each comment with the necessary properties
+        map.set(comment.id, {
+          ...comment,
+          content: comment.content ? sanitizeComment(comment.content) : null,
+          commented_time: unixTimestamp, // Convert to Unix timestamp
+          replies: [],
+          upvoted,
+          downvoted,
         });
 
-        // Update the map with the new content
-        const commentInMap = map.get(comment.id);
-        if (commentInMap) {
-          commentInMap.content = updatedContent;
-          map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
+        // build mentionable users
+        let shouldAdd: boolean = true;
+        mentionableUsers.forEach((user) => {
+          if (
+            comment.commenter &&
+            comment.commenter?.user_id &&
+            user.endsWith(comment.commenter?.user_id)
+          ) {
+            shouldAdd = false;
+          }
+        });
+
+        if (shouldAdd && comment.commenter) {
+          mentionableUsers.push(
+            `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+          );
         }
-      }
-    })
+      });
 
-    const result: CommentType[] = [];
+      comments.forEach((comment) => {
+        // now format mentions correctly
+        // in comment.content, find every @mention, and take its value (after the @)
+        // that will be the username, now what we need to do is check if username is in mentionableUsers
+        // the format of mentionableUsers is string[] containing `${comment.commenter?.user_display_name}:::${comment.commenter?.user_name}:::${comment.commenter?.user_pfp}:::${comment.commenter?.user_id}`
+        // so split it by ::: and check if the second element is equal to the username
+        // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
+        if (comment.content) {
+          const mentionRegex = /@(\w+)/g;
+          const updatedContent = comment.content.replace(
+            mentionRegex,
+            (match, username) => {
+              const user = mentionableUsers.find((user) => {
+                const [, userName] = user.split(":::");
+                return userName === username;
+              });
 
-    comments.forEach((comment) => {
-      if (
-        comment.parent_comment_id !== null &&
-        comment.parent_comment_id !== undefined
-      ) {
-        // This comment has a parent, so add it to the parent's replies
-        const parent = map.get(comment.parent_comment_id);
-        if (parent) {
-          parent.replies.push(map.get(comment.id) as CommentType);
+              if (user) {
+                const [displayName, userName, , UUID] = user.split(":::");
+                if (comment.mentions) comment.mentions.push(UUID);
+                // Add the UUID to the mentions array
+                else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+                return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+              }
+
+              return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`; // If no match, keep the original mention
+            }
+          );
+
+          // Update the map with the new content
+          const commentInMap = map.get(comment.id);
+          if (commentInMap) {
+            commentInMap.content = updatedContent;
+            map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
+          }
         }
-      } else {
-        // This is a top-level comment (no parent)
-        result.push(map.get(comment.id) as CommentType);
-      }
-    });
+      });
 
-    return result;
-  }, [mentionableUsers, userData]); // Only depends on mentionableUsers for mention processing
+      const result: CommentType[] = [];
+
+      comments.forEach((comment) => {
+        if (
+          comment.parent_comment_id !== null &&
+          comment.parent_comment_id !== undefined
+        ) {
+          // This comment has a parent, so add it to the parent's replies
+          const parent = map.get(comment.parent_comment_id);
+          if (parent) {
+            parent.replies.push(map.get(comment.id) as CommentType);
+          }
+        } else {
+          // This is a top-level comment (no parent)
+          result.push(map.get(comment.id) as CommentType);
+        }
+      });
+
+      return result;
+    },
+    [mentionableUsers, userData]
+  ); // Only depends on mentionableUsers for mention processing
 
   // Separate effect to handle highlighted comments (moved out of buildCommentTree)
   useEffect(() => {
-    const findHighlightedComment = (commentList: CommentType[]): CommentType | null => {
+    const findHighlightedComment = (
+      commentList: CommentType[]
+    ): CommentType | null => {
       for (const comment of commentList) {
         if (comment.isHighlighted) {
           return comment;
@@ -377,7 +559,7 @@ useEffect(() => {
           const params = new URLSearchParams({
             comment_section_id: encodeURIComponent(decoded_comment_section_id),
             sort: sort.toLowerCase(),
-            highlightComment: highlightedComment || "null"
+            highlightComment: highlightedComment || "null",
           }).toString();
 
           console.log(encodeURIComponent(decoded_comment_section_id));
@@ -398,12 +580,12 @@ useEffect(() => {
 
           console.log("User IP Address:", userIp);
 
-          const accessToken = localStorage.getItem('access_token');
+          const accessToken = localStorage.getItem("access_token");
           const headers: Record<string, string> = {
             "Content-Type": "application/json",
             "X-Forwarded-For": userIp,
           };
-          
+
           if (accessToken) {
             headers["Authorization"] = `Bearer ${accessToken}`;
           }
@@ -426,6 +608,7 @@ useEffect(() => {
           setMods(data.data.mods || []); // Store moderators
           setIsCommentSectionLocked(data.data.is_locked);
           setHasWebsiteRules(data.data.has_rules || false);
+          setMemberSince(data.data.user_member_since ?? null);
           if (data.data.pinned_comment) {
             setPinnedComment(data.data.pinned_comment);
           }
@@ -436,11 +619,11 @@ useEffect(() => {
 
           // hide "fetching more comments"
           if (data.data.comments_count < 100) {
-              // Select the div with id loadingMoreComments and hide it
-              const loadingDiv = document.getElementById("loadingMoreComments");
-              if (loadingDiv) {
+            // Select the div with id loadingMoreComments and hide it
+            const loadingDiv = document.getElementById("loadingMoreComments");
+            if (loadingDiv) {
               loadingDiv.style.display = "none";
-              }
+            }
           }
         } catch (error) {
           console.error("Error fetching comments:", error);
@@ -453,7 +636,13 @@ useEffect(() => {
     } else {
       setIsLoading(false);
     }
-  }, [backendUrl, decoded_comment_section_id, highlightedComment, sort, buildCommentTree]); // Added buildCommentTree back
+  }, [
+    backendUrl,
+    decoded_comment_section_id,
+    highlightedComment,
+    sort,
+    buildCommentTree,
+  ]); // Added buildCommentTree back
 
   useEffect(() => {
     const handleClickOutside = () => {
@@ -466,16 +655,21 @@ useEffect(() => {
   }, []);
 
   // Memoize sorting functions to avoid recreating them on every render
-  const sortingFunctions = useMemo(() => ({
-    best: (a: CommentType, b: CommentType) => b.relevance - a.relevance,
-    newest: (a: CommentType, b: CommentType) => Number(b.commented_time) * 1000 - Number(a.commented_time) * 1000,
-    oldest: (a: CommentType, b: CommentType) => Number(a.commented_time) * 1000 - Number(b.commented_time) * 1000
-  }), []);
+  const sortingFunctions = useMemo(
+    () => ({
+      best: (a: CommentType, b: CommentType) => b.relevance - a.relevance,
+      newest: (a: CommentType, b: CommentType) =>
+        Number(b.commented_time) * 1000 - Number(a.commented_time) * 1000,
+      oldest: (a: CommentType, b: CommentType) =>
+        Number(a.commented_time) * 1000 - Number(b.commented_time) * 1000,
+    }),
+    []
+  );
 
   useEffect(() => {
     // Skip sorting if the comments are already sorted or if comments haven't changed
     if (isSorted || comments.length === 0) return;
-    
+
     // Skip sorting if we just added a new comment optimistically
     if (preventSortOnNextUpdate) {
       setPreventSortOnNextUpdate(false);
@@ -485,7 +679,8 @@ useEffect(() => {
     console.log("🔄 Sorting comments with sort method:", sortBy);
     const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
 
-    const sortFunction = sortingFunctions[sortBy as keyof typeof sortingFunctions];
+    const sortFunction =
+      sortingFunctions[sortBy as keyof typeof sortingFunctions];
     if (sortFunction) {
       sortedComments.sort(sortFunction);
     }
@@ -513,11 +708,11 @@ useEffect(() => {
       // Construct the full URL with query parameters
       const url = `${backendUrl}/api/comments/get_comments?${params}`;
 
-      const accessToken = localStorage.getItem('access_token');
+      const accessToken = localStorage.getItem("access_token");
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
-      
+
       if (accessToken) {
         headers["Authorization"] = `Bearer ${accessToken}`;
       }
@@ -533,7 +728,7 @@ useEffect(() => {
 
       const data = await response.json();
 
-      if ((data.data.comments).length === 0) {
+      if (data.data.comments.length === 0) {
         const loadingDiv = document.getElementById("loadingMoreComments");
         // remove the div if no more comments
         if (loadingDiv) {
@@ -548,7 +743,10 @@ useEffect(() => {
 
       // Use callback version to avoid dependency on comments state
       setComments((prevComments) => {
-        const allComments: CommentType[] = [...prevComments, ...data.data.comments as CommentType[]];
+        const allComments: CommentType[] = [
+          ...prevComments,
+          ...(data.data.comments as CommentType[]),
+        ];
         const commentsWithReplies = buildCommentTree(allComments);
         return [...prevComments, ...commentsWithReplies];
       });
@@ -557,52 +755,62 @@ useEffect(() => {
     } finally {
       setIsLoading(false);
     }
-  }, [backendUrl, decoded_comment_section_id, highlightedComment, offset, sort, buildCommentTree]); // Added buildCommentTree back
+  }, [
+    backendUrl,
+    decoded_comment_section_id,
+    highlightedComment,
+    offset,
+    sort,
+    buildCommentTree,
+  ]); // Added buildCommentTree back
 
   // Function to handle sorting action
-  const handleSortChange = useCallback((newSort: string) => {
-    if (newSort === sortBy) return;
+  const handleSortChange = useCallback(
+    (newSort: string) => {
+      if (newSort === sortBy) return;
 
-    // Start transition animation
-    setIsSortTransitioning(true);
+      // Start transition animation
+      setIsSortTransitioning(true);
 
-    // Wait a short delay before changing sort to allow exit animation
-    setTimeout(() => {
-      setSortBy(newSort);
-      setIsSorted(false); // Reset the sorted flag so it can be sorted again
-
-      // End transition animation after sorting completes
+      // Wait a short delay before changing sort to allow exit animation
       setTimeout(() => {
-        setIsSortTransitioning(false);
-      }, 500); // This should be slightly longer than the animation duration
-    }, 300); // Time for exit animation
-  }, [sortBy]);
+        setSortBy(newSort);
+        setIsSorted(false); // Reset the sorted flag so it can be sorted again
+
+        // End transition animation after sorting completes
+        setTimeout(() => {
+          setIsSortTransitioning(false);
+        }, 500); // This should be slightly longer than the animation duration
+      }, 300); // Time for exit animation
+    },
+    [sortBy]
+  );
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout | null = null;
-  
+
     const handleScroll = () => {
       const loadingDiv = document.getElementById("loadingMoreComments");
-  
+
       if (!loadingDiv || loadingMoreComments) return;
-  
+
       const rect = loadingDiv.getBoundingClientRect();
       const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-  
+
       if (isVisible && !loadingMoreComments) {
         if (timeoutId) clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
           setLoadingMoreComments(true);
           fetchMoreComments();
-          setOffset(prevOffset => prevOffset + 10);
+          setOffset((prevOffset) => prevOffset + 10);
           setLoadingMoreComments(false);
         }, 300);
       }
     };
-  
+
     window.addEventListener("scroll", handleScroll);
     handleScroll(); // <-- Trigger the check immediately on mount
-  
+
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
       window.removeEventListener("scroll", handleScroll);
@@ -627,23 +835,25 @@ useEffect(() => {
   }, []);
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
-    console.log("We're handling submit...")
+    console.log("We're handling submit...");
     let selectedImage: File | string | null = null;
     let imageIsSpoiler: boolean = false;
     let hasGifAttached: boolean = false;
     // Check if parentId is null
 
     console.log("parentId:", parentId);
-  
+
     let parentCommentUserIdForThreads: string | null = null;
     let parentCommentUserDisplayNameForThreads: string | null = null;
     let parentCommentUserNameForThreads: string | null = null; // <-- Add this
     console.log("Comments from thread:", commentsFromThread);
-    commentsFromThread.forEach(element => {
-      if (element.id === parentId && element.commenter) { // Ensure commenter object exists
+    commentsFromThread.forEach((element) => {
+      if (element.id === parentId && element.commenter) {
+        // Ensure commenter object exists
         console.log("Found comment from thread...");
         parentCommentUserIdForThreads = element.commenter.user_id;
-        parentCommentUserDisplayNameForThreads = element.commenter.user_display_name;
+        parentCommentUserDisplayNameForThreads =
+          element.commenter.user_display_name;
         parentCommentUserNameForThreads = element.commenter.user_name; // <-- Extract user_name
       }
     });
@@ -651,7 +861,9 @@ useEffect(() => {
     if (parentId === null) {
       // Attempt to extract an optional image from the main comment input
       const attachmentMainDiv = document.getElementById("attachment_main");
-      const fileInput = attachmentMainDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
+      const fileInput = attachmentMainDiv?.querySelector(
+        "input[type='file']"
+      ) as HTMLInputElement | null;
       const gifElement = attachmentMainDiv?.querySelector("img");
       const gif = gifElement ? gifElement.src : null;
 
@@ -685,7 +897,9 @@ useEffect(() => {
     } else {
       // Attempt to extract an optional image from the reply comment input
       const attachmentReplyDiv = document.getElementById("attachment_reply");
-      const fileInput = attachmentReplyDiv?.querySelector("input[type='file']") as HTMLInputElement | null;
+      const fileInput = attachmentReplyDiv?.querySelector(
+        "input[type='file']"
+      ) as HTMLInputElement | null;
       const gifElement = attachmentReplyDiv?.querySelector("img");
       const gif = gifElement ? gifElement.src : null;
 
@@ -749,7 +963,10 @@ useEffect(() => {
       parent_comment_id: parentId,
       reply_count: 0,
       relevance: 0,
-      attachment: selectedImage instanceof File ? URL.createObjectURL(selectedImage) : selectedImage,
+      attachment:
+        selectedImage instanceof File
+          ? URL.createObjectURL(selectedImage)
+          : selectedImage,
       attachment_is_spoiler: imageIsSpoiler,
       is_edited: false,
       comment_section_id: decoded_comment_section_id,
@@ -771,7 +988,7 @@ useEffect(() => {
                   user_id: c.commenter?.user_id || null,
                   user_display_name: c.commenter?.user_display_name || null,
                   user_name: c.commenter?.user_name || null, // <-- Add this
-                }
+                },
               };
 
               parentAuthor = c.commenter?.user_id || undefined;
@@ -812,14 +1029,14 @@ useEffect(() => {
     // Submit the comment to the backend
     const submitComment = async () => {
       try {
-
         console.log("Checking if replying_to is null...");
-        if (!parentAuthor || parentAuthor === "") { // This logic might need review if parentAuthor is only a UUID
+        if (!parentAuthor || parentAuthor === "") {
+          // This logic might need review if parentAuthor is only a UUID
           console.log("It is... Setting new replying to...");
-          newComment.replying_to = { 
+          newComment.replying_to = {
             user_id: parentCommentUserIdForThreads, // Already potentially null from extraction
             user_display_name: parentCommentUserDisplayNameForThreads, // Already potentially null
-            user_name: parentCommentUserNameForThreads // <-- Add this
+            user_name: parentCommentUserNameForThreads, // <-- Add this
           };
           // Ensure parentAuthor is set correctly if it's just the ID
           if (parentCommentUserIdForThreads) {
@@ -827,7 +1044,6 @@ useEffect(() => {
           }
           console.log("New replying to: ", newComment.replying_to);
         }
-
 
         const formData = new FormData();
         formData.append("comment_section_id", decoded_comment_section_id);
@@ -844,9 +1060,9 @@ useEffect(() => {
           formData.append("attachment", selectedImage);
         }
 
-        const accessToken = localStorage.getItem('access_token');
+        const accessToken = localStorage.getItem("access_token");
         const headers: Record<string, string> = {};
-        
+
         if (accessToken) {
           headers["Authorization"] = `Bearer ${accessToken}`;
         }
@@ -857,7 +1073,6 @@ useEffect(() => {
           body: formData,
         });
 
-
         if (!response.ok) {
           let error_message: string = "Your comment was not submitted.";
           try {
@@ -865,14 +1080,18 @@ useEffect(() => {
             error_message += " " + data.message;
             newComment.error = error_message;
             const unixTimestamp = Math.floor(Date.now() / 1000).toString();
-            setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+            setErrorWhenSubmitting(
+              `${error_message} (Timestamp: ${unixTimestamp})`
+            );
             setWhichCommentError(newComment.id);
             console.log(newComment.error);
           } catch {
-            error_message += " Unknown error. Contact support."
+            error_message += " Unknown error. Contact support.";
             newComment.error = error_message;
             const unixTimestamp = Math.floor(Date.now() / 1000).toString();
-            setErrorWhenSubmitting(`${error_message} (Timestamp: ${unixTimestamp})`);
+            setErrorWhenSubmitting(
+              `${error_message} (Timestamp: ${unixTimestamp})`
+            );
             setWhichCommentError(newComment.id);
             console.log(newComment.error);
           }
@@ -884,44 +1103,56 @@ useEffect(() => {
         console.log("Comment submitted:", data);
 
         // Once the comment is successfully added, update the comment with the real ID
-        console.log("📝 Updating comment with real ID from backend:", data.data.id);
+        console.log(
+          "📝 Updating comment with real ID from backend:",
+          data.data.id
+        );
         setComments((prevComments) => {
           const updatedComments = prevComments.map((c, i) => {
-            console.log(`\n🧱 Processing top-level comment [${i}] with ID:`, c.id);
+            console.log(
+              `\n🧱 Processing top-level comment [${i}] with ID:`,
+              c.id
+            );
 
             // --- CASE 1: Direct match with newComment ---
             if (c.id === newComment.id) {
-
               let updatedContent = c.content;
               console.log("📝 Original content:", updatedContent);
 
               if (updatedContent) {
                 const mentionRegex = /@(\w+)/g;
-                updatedContent = updatedContent.replace(mentionRegex, (match, username) => {
-                  const user = mentionableUsers.find((user) => {
-                    const [, userName] = user.split(":::");
-                    return userName === username;
-                  });
+                updatedContent = updatedContent.replace(
+                  mentionRegex,
+                  (match, username) => {
+                    const user = mentionableUsers.find((user) => {
+                      const [, userName] = user.split(":::");
+                      return userName === username;
+                    });
 
-                  if (user) {
-                    const [displayName, userName, , UUID] = user.split(":::");
-                    console.log(`👤 Mention found: @${displayName} (${UUID})`);
+                    if (user) {
+                      const [displayName, userName, , UUID] = user.split(":::");
+                      console.log(
+                        `👤 Mention found: @${displayName} (${UUID})`
+                      );
 
-                    if (c.mentions) {
-                      c.mentions.push(UUID);
-                    } else {
-                      c.mentions = [UUID];
+                      if (c.mentions) {
+                        c.mentions.push(UUID);
+                      } else {
+                        c.mentions = [UUID];
+                      }
+
+                      return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
                     }
 
-                    return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+                    console.warn("⚠️ Mentioned user not found:", username);
+                    return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
                   }
-
-                  console.warn("⚠️ Mentioned user not found:", username);
-                  return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
-                });
+                );
               }
 
-              const sanitized = updatedContent ? sanitizeComment(updatedContent) : null;
+              const sanitized = updatedContent
+                ? sanitizeComment(updatedContent)
+                : null;
               console.log("✅ Sanitized content:", sanitized);
 
               const updatedComment = {
@@ -936,7 +1167,8 @@ useEffect(() => {
                   user_display_name: userData?.userDisplayName || "",
                   user_pfp: userData?.userPfp || "",
                   user_bio: userData?.userBio || "",
-                  has_colored_name_effect: userData?.has_colored_name_effect || false,
+                  has_colored_name_effect:
+                    userData?.has_colored_name_effect || false,
                   name_color: userData?.name_color || null,
                   glow_color: userData?.glow_color || null,
                   glow_enabled: userData?.glow_enabled || false,
@@ -950,7 +1182,9 @@ useEffect(() => {
 
             // --- CASE 2: Check for replies (nested comments) ---
             if (c.replies.length > 0) {
-              console.log(`↳ Comment [${c.id}] has ${c.replies.length} replies. Checking nested level 1...`);
+              console.log(
+                `↳ Comment [${c.id}] has ${c.replies.length} replies. Checking nested level 1...`
+              );
 
               const updatedReplies = c.replies.map((r, j) => {
                 console.log(`   🔹 Processing reply [${j}] with ID:`, r.id);
@@ -969,10 +1203,15 @@ useEffect(() => {
 
                 // --- CASE 3: Check for replies of replies (nested level 2) ---
                 if (r.replies && r.replies.length > 0) {
-                  console.log(`      ↪️ Reply [${r.id}] has ${r.replies.length} nested replies. Checking nested level 2...`);
+                  console.log(
+                    `      ↪️ Reply [${r.id}] has ${r.replies.length} nested replies. Checking nested level 2...`
+                  );
 
                   const updatedLevel2Replies = r.replies.map((rr, k) => {
-                    console.log(`         🧩 Processing nested level 2 reply [${k}] with ID:`, rr.id);
+                    console.log(
+                      `         🧩 Processing nested level 2 reply [${k}] with ID:`,
+                      rr.id
+                    );
                     if (rr.id === newComment.id) {
                       console.log("✅ Found match at nested level 2!");
                       const updatedLevel2 = {
@@ -980,7 +1219,10 @@ useEffect(() => {
                         id: data.data.id,
                         attachment: data.data.attachment,
                       };
-                      console.log("🎯 Updated nested level 2 reply:", updatedLevel2);
+                      console.log(
+                        "🎯 Updated nested level 2 reply:",
+                        updatedLevel2
+                      );
                       return updatedLevel2;
                     }
                     return rr;
@@ -995,18 +1237,21 @@ useEffect(() => {
               return { ...c, replies: updatedReplies };
             }
 
-            console.log("⏭️ No match found for this comment, returning unchanged.");
+            console.log(
+              "⏭️ No match found for this comment, returning unchanged."
+            );
             return c;
           });
 
-          console.log("\n✅ Final updated comments structure:", updatedComments);
+          console.log(
+            "\n✅ Final updated comments structure:",
+            updatedComments
+          );
           return updatedComments;
         });
-
-        
       } catch (error) {
-          console.error("Error submitting comment:", error);
-        }
+        console.error("Error submitting comment:", error);
+      }
     };
 
     submitComment();
@@ -1015,11 +1260,11 @@ useEffect(() => {
   // handle unpinning
   const handleUnpin = async () => {
     setPinnedComment(null);
-    const accessToken = localStorage.getItem('access_token');
+    const accessToken = localStorage.getItem("access_token");
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
-    
+
     if (accessToken) {
       headers["Authorization"] = `Bearer ${accessToken}`;
     }
@@ -1029,11 +1274,10 @@ useEffect(() => {
       headers,
       body: JSON.stringify({
         comment_section_id: decoded_comment_section_id,
-        comment_id: -1
+        comment_id: -1,
       }),
     });
-  }
-
+  };
 
   const insertFormat = (
     formatOrMarkdown: string,
@@ -1047,7 +1291,9 @@ useEffect(() => {
     const currentTextAreaRef = customTextAreaRef;
 
     if (!currentTextAreaRef?.current) {
-      console.warn("Text area ref not found for insertFormat. Ensure it's passed correctly from the calling component.");
+      console.warn(
+        "Text area ref not found for insertFormat. Ensure it's passed correctly from the calling component."
+      );
       return;
     }
     const textArea = currentTextAreaRef.current;
@@ -1058,7 +1304,8 @@ useEffect(() => {
     let suffix = "";
     let replacement = ""; // Renamed from finalTextToInsert for clarity before switch
 
-    if (isCompleteMarkdown) { // If complete markdown is provided
+    if (isCompleteMarkdown) {
+      // If complete markdown is provided
       replacement = formatOrMarkdown;
     } else {
       switch (formatOrMarkdown) {
@@ -1079,10 +1326,12 @@ useEffect(() => {
           suffix = "~~";
           break;
         case "code":
-          if (selectedText.includes("\n")) { // Block code
+          if (selectedText.includes("\n")) {
+            // Block code
             prefix = "```\n";
             suffix = "\n```";
-          } else { // Inline code
+          } else {
+            // Inline code
             prefix = "`";
             suffix = "`";
           }
@@ -1092,7 +1341,10 @@ useEffect(() => {
           suffix = "";
           // If selected text spans multiple lines, prefix each line
           if (selectedText.includes("\n")) {
-            replacement = selectedText.split("\n").map(line => prefix + line).join("\n");
+            replacement = selectedText
+              .split("\n")
+              .map((line) => prefix + line)
+              .join("\n");
           } else {
             // For single line, we'll use prefix and selectedText later
           }
@@ -1101,7 +1353,10 @@ useEffect(() => {
           prefix = "- ";
           suffix = "";
           if (selectedText.includes("\n")) {
-            replacement = selectedText.split("\n").map(line => prefix + line).join("\n");
+            replacement = selectedText
+              .split("\n")
+              .map((line) => prefix + line)
+              .join("\n");
           }
           break;
         case "ol":
@@ -1111,7 +1366,10 @@ useEffect(() => {
           prefix = "1. ";
           suffix = "";
           if (selectedText.includes("\n")) {
-            replacement = selectedText.split("\n").map((line, index) => `${index + 1}. ${line}`).join("\n");
+            replacement = selectedText
+              .split("\n")
+              .map((line, index) => `${index + 1}. ${line}`)
+              .join("\n");
           }
           break;
         case "spoiler":
@@ -1140,11 +1398,18 @@ useEffect(() => {
             // For complete markdown from modal (like "[text](url)")
             replacement = formatOrMarkdown;
           } else {
-            console.warn("Unknown format type for text manipulation:", formatOrMarkdown);
+            console.warn(
+              "Unknown format type for text manipulation:",
+              formatOrMarkdown
+            );
             // If it's an action like 'image', 'gif', 'mention', or 'link_modal_trigger'
             // that doesn't manipulate text here, just return.
             // These are handled by the FormattingToolbar directly
-            if (["image", "gif", "mention", "link_modal_trigger"].includes(formatOrMarkdown)) {
+            if (
+              ["image", "gif", "mention", "link_modal_trigger"].includes(
+                formatOrMarkdown
+              )
+            ) {
               return;
             }
             return; // Or handle as an error
@@ -1153,12 +1418,13 @@ useEffect(() => {
     }
 
     let finalTextToInsert;
-    if (replacement) { // If replacement was determined by a special case (blockquote, lists, raw markdown)
+    if (replacement) {
+      // If replacement was determined by a special case (blockquote, lists, raw markdown)
       finalTextToInsert = replacement;
-    } else { // Standard prefix/suffix application
+    } else {
+      // Standard prefix/suffix application
       finalTextToInsert = prefix + selectedText + suffix;
     }
-
 
     const newText =
       textArea.value.substring(0, start) +
@@ -1176,7 +1442,7 @@ useEffect(() => {
       // This direct manipulation is okay if the ReplyForm's textarea is uncontrolled
       // or if you manually trigger an update to its controlled state.
       textArea.value = newText;
-      const event = new Event('input', { bubbles: true });
+      const event = new Event("input", { bubbles: true });
       textArea.dispatchEvent(event); // Helps if it's a controlled component listening to 'onInput' or 'onChange'
     } else {
       // For the main comment input:
@@ -1184,256 +1450,424 @@ useEffect(() => {
       // By setting textArea.value and dispatching an 'input' event,
       // CommentInput's onChange handler will be triggered, updating its internal state.
       textArea.value = newText;
-      const event = new Event('input', { bubbles: true });
+      const event = new Event("input", { bubbles: true });
       textArea.dispatchEvent(event);
     }
 
     textArea.focus();
     // Adjust cursor position
-    if (isCompleteMarkdown || replacement) { // For complete markdown or when replacement string was used
-        textArea.setSelectionRange(start + finalTextToInsert.length, start + finalTextToInsert.length);
-    } else if (selectedText) { // Text was selected and wrapped
-        textArea.setSelectionRange(start + prefix.length, start + prefix.length + selectedText.length);
-    } else { // No text selected, just inserted prefix/suffix, cursor in middle
-        textArea.setSelectionRange(start + prefix.length, start + prefix.length);
+    if (isCompleteMarkdown || replacement) {
+      // For complete markdown or when replacement string was used
+      textArea.setSelectionRange(
+        start + finalTextToInsert.length,
+        start + finalTextToInsert.length
+      );
+    } else if (selectedText) {
+      // Text was selected and wrapped
+      textArea.setSelectionRange(
+        start + prefix.length,
+        start + prefix.length + selectedText.length
+      );
+    } else {
+      // No text selected, just inserted prefix/suffix, cursor in middle
+      textArea.setSelectionRange(start + prefix.length, start + prefix.length);
     }
   };
 
   return (
     <ThemeProvider defaultTheme={defaultTheme}>
-    
       <StorageAccessPrompt />
 
       <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
-      {hasWebsiteRules && (
-        <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">
-          <span className="text-sm text-text-secondary">
-            By commenting, you agree to abide by this website&apos;s rules.
-          </span>
-          <button
-            className="ml-4 bg-primary text-primary-foreground py-1 px-3 rounded hover:opacity-90 transition-colors text-xs font-medium"
-            onClick={() => {
-                const websiteId = decoded_comment_section_id.split("$$$<<<>>>...")[0];
-              const rulesUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/rules/${websiteId}`;
-              window.open(rulesUrl, '_blank', 'noopener,noreferrer');
-            }}
-            type="button"
-          >
-            View Rules
-          </button>
-        </div>
-      )}
-
-      <CommentHeader
-        commentCount={commentsCounter}
-        sortBy={sortBy}
-        setSortBy={handleSortChange}
-      />
-
-      {userData?.isBanned ? (
-        <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow-md mb-6">
-          <h2 className="text-xl font-bold mb-2">🚫 Sorry, you don&apos;t have access to this comment section right now.</h2>
-          <p className="text-sm">
-            Banned by:{" "}
-            <a
-              href={`/u/${userData?.banInfo?.issued_by?.user_name}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              @{userData?.banInfo?.issued_by?.user_display_name}
-            </a>
-          </p>
-          <p className="text-sm">
-            Ban expires:{" "}
-            {userData?.banInfo?.unban_at === null
-              ? "Never"
-              : new Date(userData?.banInfo?.unban_at || "").toLocaleString(undefined, {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit",
-                  timeZoneName: "short",
-                })}
-          </p>
-          <p className="text-sm">Reason: {userData?.banInfo?.reason}</p>
-        </div>
-      ) : isCommentSectionLocked && !userData?.isModerator ? (
-        <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
-          <div className="bg-danger-soft-bg px-4 py-2.5 border-b border-danger-border flex items-center gap-2">
-            <RiLockLine className="h-5 w-5 text-danger-icon shrink-0" aria-hidden="true" />
-            <span className="text-sm font-semibold text-danger-soft-text">
-              Comments Locked
+        {hasWebsiteRules && (
+          <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">
+            <span className="text-sm text-text-secondary">
+              By commenting, you agree to abide by this website&apos;s rules.
             </span>
+            <button
+              className="ml-4 bg-primary text-primary-foreground py-1 px-3 rounded hover:opacity-90 transition-colors text-xs font-medium"
+              onClick={() => {
+                const websiteId =
+                  decoded_comment_section_id.split("$$$<<<>>>...")[0];
+                const rulesUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/rules/${websiteId}`;
+                window.open(rulesUrl, "_blank", "noopener,noreferrer");
+              }}
+              type="button"
+            >
+              View Rules
+            </button>
           </div>
-          <div className="p-4">
-            <p className="text-sm text-text-secondary">
-              This comment section has been temporarily disabled by a Moderator. New comments cannot be added at this time.
+        )}
+        {shouldShowRestrictedWarning && (
+          <div className="relative overflow-hidden rounded-xl mb-6 shadow-sm border border-amber-300/60 bg-gradient-to-r from-amber-100 via-amber-50 to-amber-100 text-amber-900 p-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="bg-amber-200/70 rounded-full p-2">
+                <AlertTriangle className="w-5 h-5 text-amber-700" />
+              </div>
+              <span className="text-sm font-medium">
+                This website has applied restrictions to prevent abuse that
+                currently apply to you.
+              </span>
+            </div>
+            <button
+              className="ml-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold py-1.5 px-3.5 rounded-md text-xs transition-all shadow-sm"
+              onClick={() => setShowPopupForRestrictions(true)} // popup to be added
+              type="button"
+            >
+              See Restrictions
+            </button>
+          </div>
+        )}
+        {showPopupForRestrictions && (
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowPopupForRestrictions(false)}
+          >
+            <div
+              className="relative bg-background border border-border rounded-2xl shadow-lg max-w-md w-[90%] p-6"
+              onClick={(e) => e.stopPropagation()} // prevent close when clicking inside
+            >
+              {/* Close button */}
+              <button
+                onClick={() => setShowPopupForRestrictions(false)}
+                className="absolute top-3 right-3 text-muted-foreground hover:text-foreground transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              {/* Title */}
+              <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+                <span>Restriction Details</span>
+              </h2>
+
+              <div className="space-y-3 text-sm text-foreground/90">
+                {/* Account age restriction */}
+                {canPostCommentsBecauseOfAccountAgeRequirement !== true && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <strong className="text-amber-800">
+                      Commenting restricted:
+                    </strong>{" "}
+                    Your account is too new to post comments. You’ll be able to
+                    post in{" "}
+                    <span className="font-medium text-amber-700">
+                      {
+                        timeRemainingUntilAbleToPostCommentsBecauseOfAccountAgeRequirement
+                      }
+                    </span>
+                    .
+                  </div>
+                )}
+
+                {/* Global attachment restriction */}
+                {attachmentsDisabledGlobally && (
+                  <div className="bg-rose-50 border border-rose-200 rounded-lg p-3">
+                    <strong className="text-rose-800">
+                      Attachments disabled:
+                    </strong>{" "}
+                    This website currently has attachments disabled for
+                    everyone.
+                  </div>
+                )}
+
+                {/* Member-age-based attachment restriction */}
+                {!attachmentsDisabledGlobally && !allowAttachments && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <strong className="text-amber-800">
+                      Attachment restricted:
+                    </strong>{" "}
+                    You’ll be able to upload attachments in{" "}
+                    <span className="font-medium text-amber-700">
+                      {timeRemainingUntilAbleToPostAttachments}
+                    </span>
+                    .
+                  </div>
+                )}
+
+                {/* Upvoting restriction */}
+                {!allowUpvoting && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <strong className="text-amber-800">
+                      Upvoting restricted:
+                    </strong>{" "}
+                    You’ll be able to upvote comments in{" "}
+                    <span className="font-medium text-amber-700">
+                      {timeRemainingUntilAbleToUpvote}
+                    </span>
+                    .
+                  </div>
+                )}
+
+                {/* If no restrictions */}
+                {canPostCommentsBecauseOfAccountAgeRequirement === true &&
+                  allowAttachments &&
+                  allowUpvoting &&
+                  !attachmentsDisabledGlobally && (
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-800">
+                      ✅ You currently have no active restrictions.
+                    </div>
+                  )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <CommentHeader
+          commentCount={commentsCounter}
+          sortBy={sortBy}
+          setSortBy={handleSortChange}
+        />
+
+        {userData?.isBanned ? (
+          <div className="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow-md mb-6">
+            <h2 className="text-xl font-bold mb-2">
+              🚫 Sorry, you don&apos;t have access to this comment section right
+              now.
+            </h2>
+            <p className="text-sm">
+              Banned by:{" "}
+              <a
+                href={`/u/${userData?.banInfo?.issued_by?.user_name}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+              >
+                @{userData?.banInfo?.issued_by?.user_display_name}
+              </a>
+            </p>
+            <p className="text-sm">
+              Ban expires:{" "}
+              {userData?.banInfo?.unban_at === null
+                ? "Never"
+                : new Date(userData?.banInfo?.unban_at || "").toLocaleString(
+                    undefined,
+                    {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                      timeZoneName: "short",
+                    }
+                  )}
+            </p>
+            <p className="text-sm">Reason: {userData?.banInfo?.reason}</p>
+          </div>
+        ) : isCommentSectionLocked && !userData?.isModerator ? (
+          <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
+            <div className="bg-danger-soft-bg px-4 py-2.5 border-b border-danger-border flex items-center gap-2">
+              <RiLockLine
+                className="h-5 w-5 text-danger-icon shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-sm font-semibold text-danger-soft-text">
+                Comments Locked
+              </span>
+            </div>
+            <div className="p-4">
+              <p className="text-sm text-text-secondary">
+                This comment section has been temporarily disabled by a
+                Moderator. New comments cannot be added at this time.
+              </p>
+            </div>
+          </div>
+        ) : canPostCommentsBecauseOfAccountAgeRequirement !== true ? (
+          <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-800 p-4 rounded-lg shadow-md mb-6">
+            <h2 className="text-lg font-semibold mb-1">
+              ⚠️ You can’t comment yet.
+            </h2>
+            <p className="text-sm">
+              You are currently unable to comment because of website
+              restrictions that apply to you.
             </p>
           </div>
-        </div>
-      ) : (
-        <CommentInput
-          onSubmit={handleSubmit}
-          insertFormat={insertFormat}
-          userData={userData}
-          setHasAttachmentMainComment={setHasAttachmentMainComment}
-          hasAttachmentMainComment={hasAttachmentMainComment}
-          selectedGif={selectedGif}
-          setSelectedGif={setSelectedGif}
-          isGifPickerOpen={isGifPickerOpen}
-          setIsGifPickerOpen={setIsGifPickerOpen}
-          gifResults={gifResults}
-          selectedImage={selectedImage}
-          setSelectedImage={setSelectedImage}
-          mentionableUsers={mentionableUsers}
-          setMentionableUsers={setMentionableUsers}
-          handleFetchGifs={handleFetchGifs}
-        />
-      )}
+        ) : (
+          <CommentInput
+            onSubmit={handleSubmit}
+            insertFormat={insertFormat}
+            userData={userData}
+            setHasAttachmentMainComment={setHasAttachmentMainComment}
+            hasAttachmentMainComment={hasAttachmentMainComment}
+            selectedGif={selectedGif}
+            setSelectedGif={setSelectedGif}
+            isGifPickerOpen={isGifPickerOpen}
+            setIsGifPickerOpen={setIsGifPickerOpen}
+            gifResults={gifResults}
+            selectedImage={selectedImage}
+            setSelectedImage={setSelectedImage}
+            mentionableUsers={mentionableUsers}
+            setMentionableUsers={setMentionableUsers}
+            handleFetchGifs={handleFetchGifs}
+            allowAttachments={allowAttachments}
+            attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+          />
+        )}
 
-      {/* Conditional Rendering */}
-      {isLoading ? (
-        <div className="flex flex-col justify-center items-center h-full space-y-4">
-          <div className="flex items-center space-x-3">
-            <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent"></div>
-            <span className="text-text-primary font-medium">Yaply is loading...</span>
+        {/* Conditional Rendering */}
+        {isLoading ? (
+          <div className="flex flex-col justify-center items-center h-full space-y-4">
+            <div className="flex items-center space-x-3">
+              <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent"></div>
+              <span className="text-text-primary font-medium">
+                Yaply is loading...
+              </span>
+            </div>
+            <button
+              onClick={() => window.location.reload()}
+              className="flex items-center space-x-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md transition-colors text-sm font-medium"
+            >
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                ></path>
+              </svg>
+              <span>Refresh</span>
+            </button>
           </div>
-          <button
-            onClick={() => window.location.reload()}
-            className="flex items-center space-x-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-md transition-colors text-sm font-medium"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            <span>Refresh</span>
-          </button>
-        </div>
-      ) : (
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={sortBy}
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{
-              type: "spring",
-              stiffness: 260,
-              damping: 20,
-              mass: 0.5,
-            }}
-          >
+        ) : (
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={sortBy}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 20 }}
+              transition={{
+                type: "spring",
+                stiffness: 260,
+                damping: 20,
+                mass: 0.5,
+              }}
+            >
+              {/* If user is a Mod, display a button to lock the comment section. */}
+              {userData && userData.isModerator && (
+                <LockSection
+                  sectionId={decoded_comment_section_id}
+                  userData={userData}
+                  isCommentSectionLocked={isCommentSectionLocked}
+                />
+              )}
 
-            {/* If user is a Mod, display a button to lock the comment section. */}
-            {userData && userData.isModerator && (
-              <LockSection sectionId={decoded_comment_section_id} userData={userData} isCommentSectionLocked={isCommentSectionLocked} />
-            )}
-
-
-            {haveHighlightedComment && highlightedCommentObj !== null && (
-              <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
-                <div className="bg-[var(--color-share-bg-soft)] px-4 py-2.5 border-b border-[var(--color-share-border)] flex items-center gap-2">
-                  <RiShareLine className="h-5 w-5 text-[var(--color-share-icon)]" aria-hidden="true" />
-                  <span className="text-sm font-semibold text-[var(--color-share-text-primary)]">
-                    Shared with You
-                  </span>
-                </div>
-                <div className="p-4">
-                  <CommentPreview 
-                    comment={highlightedCommentObj} 
-                    mods={mods} 
-                    mentionableUsers={mentionableUsers}
-                    userData={userData}
-                    setComments={setComments}
-                    comments={comments}
-                    setPinnedComment={setPinnedComment}
-                    isCommentSectionLocked={isCommentSectionLocked}
-                  />
-                </div>
-              </div>
-            )}
-            {pinnedComment && pinnedComment !== null && (
-              <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
-                <div className="bg-[var(--color-info-bg-soft)] px-4 py-2.5 border-b border-[var(--color-info-border)] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <RiPushpinLine className="h-5 w-5 text-[var(--color-info-icon)]" aria-hidden="true" />
-                    <span className="text-sm font-semibold text-[var(--color-info-text-primary)]">
-                      Pinned by Moderator
+              {haveHighlightedComment && highlightedCommentObj !== null && (
+                <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
+                  <div className="bg-[var(--color-share-bg-soft)] px-4 py-2.5 border-b border-[var(--color-share-border)] flex items-center gap-2">
+                    <RiShareLine
+                      className="h-5 w-5 text-[var(--color-share-icon)]"
+                      aria-hidden="true"
+                    />
+                    <span className="text-sm font-semibold text-[var(--color-share-text-primary)]">
+                      Shared with You
                     </span>
                   </div>
-                  {userData?.isModerator && (
-                    <button
-                      onClick={handleUnpin}
-                      className="text-xs font-medium text-text-secondary hover:text-primary px-2 py-1 rounded hover:bg-foreground-hover transition-colors"
-                      title="Remove Pin"
-                    >
-                      Remove Pin
-                    </button>
-                  )}
+                  <div className="p-4">
+                    <CommentPreview
+                      comment={highlightedCommentObj}
+                      mods={mods}
+                      mentionableUsers={mentionableUsers}
+                      userData={userData}
+                      setComments={setComments}
+                      comments={comments}
+                      setPinnedComment={setPinnedComment}
+                      isCommentSectionLocked={isCommentSectionLocked}
+                    />
+                  </div>
                 </div>
-                <div className="p-4">
-                  <CommentPreview 
-                    comment={pinnedComment} 
-                    mods={mods} 
-                    mentionableUsers={mentionableUsers}
-                    userData={userData}
-                    setComments={setComments}
-                    comments={comments}
-                    setPinnedComment={setPinnedComment}
-                    isCommentSectionLocked={isCommentSectionLocked}
-                  />
+              )}
+              {pinnedComment && pinnedComment !== null && (
+                <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 overflow-hidden">
+                  <div className="bg-[var(--color-info-bg-soft)] px-4 py-2.5 border-b border-[var(--color-info-border)] flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <RiPushpinLine
+                        className="h-5 w-5 text-[var(--color-info-icon)]"
+                        aria-hidden="true"
+                      />
+                      <span className="text-sm font-semibold text-[var(--color-info-text-primary)]">
+                        Pinned by Moderator
+                      </span>
+                    </div>
+                    {userData?.isModerator && (
+                      <button
+                        onClick={handleUnpin}
+                        className="text-xs font-medium text-text-secondary hover:text-primary px-2 py-1 rounded hover:bg-foreground-hover transition-colors"
+                        title="Remove Pin"
+                      >
+                        Remove Pin
+                      </button>
+                    )}
+                  </div>
+                  <div className="p-4">
+                    <CommentPreview
+                      comment={pinnedComment}
+                      mods={mods}
+                      mentionableUsers={mentionableUsers}
+                      userData={userData}
+                      setComments={setComments}
+                      comments={comments}
+                      setPinnedComment={setPinnedComment}
+                      isCommentSectionLocked={isCommentSectionLocked}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
-            <CommentList
-              comments={comments}
-              replyingTo={replyingTo}
-              setReplyingTo={setReplyingTo}
-              handleSubmit={handleSubmit}
-              insertFormat={insertFormat}
-              isSortTransitioning={isSortTransitioning}
-              sortKey={sortBy}
-              commentSectionId={decoded_comment_section_id}
-              userData={userData}
-              setHasAttachmentMainComment={setHasAttachmentMainComment}
-              hasAttachmentMainComment={hasAttachmentMainComment}
-              errorWhenSubmitting={errorWhenSubmitting}
-              editingId={editingId}
-              setEditingId={setEditingId}
-              setComments={setComments}
-              setErrorWhenSubmitting={setErrorWhenSubmitting}
-              whichErrorComment={whichCommentError}
-              setWhichErrorComment={setWhichCommentError}
-              setPinnedComment={setPinnedComment}
-              mods={mods}
-              mentionableUsers={mentionableUsers}
-              setMentionableUsers={setMentionableUsers}
-              setCommentsFromThread={setCommentsFromThread}
-              isCommentSectionLocked={isCommentSectionLocked}
-              gifResults={gifResults}
-              handleFetchGifs={handleFetchGifs}
-            />
-          </motion.div>
-        </AnimatePresence>
-      )}
+              )}
+              <CommentList
+                comments={comments}
+                replyingTo={replyingTo}
+                setReplyingTo={setReplyingTo}
+                handleSubmit={handleSubmit}
+                insertFormat={insertFormat}
+                isSortTransitioning={isSortTransitioning}
+                sortKey={sortBy}
+                commentSectionId={decoded_comment_section_id}
+                userData={userData}
+                setHasAttachmentMainComment={setHasAttachmentMainComment}
+                hasAttachmentMainComment={hasAttachmentMainComment}
+                errorWhenSubmitting={errorWhenSubmitting}
+                editingId={editingId}
+                setEditingId={setEditingId}
+                setComments={setComments}
+                setErrorWhenSubmitting={setErrorWhenSubmitting}
+                whichErrorComment={whichCommentError}
+                setWhichErrorComment={setWhichCommentError}
+                setPinnedComment={setPinnedComment}
+                mods={mods}
+                mentionableUsers={mentionableUsers}
+                setMentionableUsers={setMentionableUsers}
+                setCommentsFromThread={setCommentsFromThread}
+                isCommentSectionLocked={isCommentSectionLocked}
+                gifResults={gifResults}
+                handleFetchGifs={handleFetchGifs}
+                canPostCommentsBecauseOfAccountAgeRequirement={
+                  canPostCommentsBecauseOfAccountAgeRequirement
+                }
+                allowAttachments={allowAttachments}
+                allowUpvoting={allowUpvoting}
+                attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+              />
+            </motion.div>
+          </AnimatePresence>
+        )}
 
-
-      <ToastContainer
-        position="bottom-right"
-        autoClose={5000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick={false}
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-        theme={toastTheme}
-        transition={Bounce}
-      />
-
+        <ToastContainer
+          position="bottom-right"
+          autoClose={5000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick={false}
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme={toastTheme}
+          transition={Bounce}
+        />
       </div>
     </ThemeProvider>
   );

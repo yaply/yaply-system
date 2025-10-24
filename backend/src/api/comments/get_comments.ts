@@ -4,12 +4,14 @@ import jwt from 'jsonwebtoken';
 import geoip from 'geoip-lite';
 
 async function getUserFromToken(req: Request) {
-    const token = req.cookies['access_token']; // Get the token from cookies
+    const authHeader = req.headers['authorization']; // Get the Authorization header
 
-    if (!token) {
-        console.log("No token?");
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        console.log("No Authorization header or malformed header");
         return null; // Return null for unauthenticated users
     }
+
+    const token = authHeader.split(' ')[1]; // Extract the token after "Bearer"
 
     const secret = process.env.ACCESS_TOKEN_SECRET;
     if (!secret) {
@@ -18,7 +20,7 @@ async function getUserFromToken(req: Request) {
 
     try {
         console.log("Got here!");
-        const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string) as {
+        const decoded = jwt.verify(token, secret) as {
             userId: string;
             userName?: string | null;
             userDisplayName?: string | null;
@@ -27,6 +29,7 @@ async function getUserFromToken(req: Request) {
         console.log("Got here! Decoded: ", decoded);
         return decoded.userId; // Return the userId from the token
     } catch (err) {
+        console.log("JWT verification failed:", err);
         return null; // In case of an error (e.g., token expired or invalid)
     }
 }
@@ -177,6 +180,7 @@ router.get('/', async (req: Request, res: Response) => {
                         user_display_name: true,
                         user_pfp: true,
                         user_name: true,
+                        
                     },
                 },
                 upvoters: {
@@ -367,6 +371,35 @@ router.get('/', async (req: Request, res: Response) => {
         return;
     }
 
+    // Check if user is already a member of the specific website, and if they aren't, add them as a member starting now
+    let user_member_since;
+    if (userId) {
+        const user = await prisma.users.findUnique({ where: { user_id: userId } })
+        if (!user) {
+            res.status(404).json({ message: "User not found", status: "error" })
+            return;
+        }
+
+        const memberFor = (user.member_for as Record<string, number>) || {}
+
+        const now = String(Math.floor(Date.now() / 1000))
+        if (!memberFor[websiteId]) {
+            const updatedMemberFor = {
+                ...memberFor,
+                [websiteId]: now, // Unix timestamp
+            }
+
+            await prisma.users.update({
+                where: { user_id: userId },
+                data: { member_for: updatedMemberFor },
+            })
+
+            user_member_since = now;
+        } else {
+            user_member_since = memberFor[websiteId];
+        }
+    }
+
     // Fetch moderators for the website
     const moderators = offset ? null : await prisma.website.findUnique({
         where: {
@@ -426,6 +459,7 @@ router.get('/', async (req: Request, res: Response) => {
             is_locked: commentSection?.is_locked,
             theme,
             has_rules,
+            user_member_since
         },
     }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
 });

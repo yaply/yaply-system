@@ -53,7 +53,7 @@ router.post('/', async (req: Request, res: Response) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
-      maxAge: 60 * 60 * 1000 // 1 hour
+      maxAge: 6 * 60 * 60 * 1000 // 6 hours
     });
 
     res.status(200).json({ message: "Successfully fetched new access token." });

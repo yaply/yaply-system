@@ -55,6 +55,10 @@ interface CommentProps {
   // GIF-related props
   gifResults: GifResult[];
   handleFetchGifs: (query: string) => Promise<void>;
+  canPostCommentsBecauseOfAccountAgeRequirement: boolean;
+  allowAttachments: boolean;
+  allowUpvoting: boolean;
+  attachmentsDisabledGlobally: boolean;
 }
 
 const CommentComponent = ({
@@ -92,6 +96,10 @@ const CommentComponent = ({
   isCommentSectionLocked,
   gifResults,
   handleFetchGifs,
+  canPostCommentsBecauseOfAccountAgeRequirement,
+  allowAttachments,
+  allowUpvoting,
+  attachmentsDisabledGlobally,
 }: CommentProps) => {
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
   const [activeReply, setActiveReply] = useState<CommentType | null>(null);
@@ -900,7 +908,6 @@ const CommentComponent = ({
                 reply={reply}
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
-                localReplies={replies || undefined}
                 rawThreadReplies={tempThreadComments || undefined}
                 onReplySubmit={(text) => {
                   // Change from boolean to reply ID
@@ -951,6 +958,12 @@ const CommentComponent = ({
                 isCommentSectionLocked={isCommentSectionLocked}
                 gifResults={gifResults}
                 handleFetchGifs={handleFetchGifs}
+                canPostCommentsBecauseOfAccountAgeRequirement={
+                  canPostCommentsBecauseOfAccountAgeRequirement
+                }
+                allowAttachments={allowAttachments}
+                allowUpvoting={allowUpvoting}
+                attachmentsDisabledGlobally={attachmentsDisabledGlobally}
               />
               {shouldShowContinueThread && (
                 <div className="border-l-2 border-border pl-2 sm:pl-3">
@@ -1086,12 +1099,17 @@ const CommentComponent = ({
                   setMentionableUsers={setMentionableUsers}
                   gifResults={gifResults}
                   handleFetchGifs={handleFetchGifs}
+                  attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+                  allowAttachments={allowAttachments}
                 />
               ) : (
                 <div className="mt-4 pt-2 border-t border-border">
                   <button
                     onClick={() => setReplyingTo(focusedThread.parentId)}
                     className="text-primary hover:text-primary/80 transition-colors font-medium text-sm flex items-center gap-1"
+                    disabled={
+                      canPostCommentsBecauseOfAccountAgeRequirement !== true
+                    }
                   >
                     <svg
                       className="w-4 h-4"
@@ -1444,6 +1462,7 @@ const CommentComponent = ({
                                 : "text-text-secondary/70 hover:text-text-secondary"
                             }`}
                             aria-label="Upvote"
+                            disabled={allowUpvoting === false}
                           >
                             <svg
                               className="w-4.5 h-4.5"
@@ -1475,6 +1494,7 @@ const CommentComponent = ({
                                 : "text-text-secondary/70 hover:text-text-secondary"
                             }`}
                             aria-label="Downvote"
+                            disabled={allowUpvoting === false}
                           >
                             <svg
                               className="w-4.5 h-4.5"
@@ -1493,6 +1513,10 @@ const CommentComponent = ({
                             className="flex items-center gap-1 text-text-secondary hover:text-primary transition-colors font-medium group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background p-1 rounded-md hover:bg-foreground-hover"
                             onClick={() => setReplyingTo(comment.id)}
                             aria-label="Reply to this comment"
+                            disabled={
+                              canPostCommentsBecauseOfAccountAgeRequirement !==
+                              true
+                            }
                           >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
@@ -1548,6 +1572,10 @@ const CommentComponent = ({
                         setMentionableUsers={setMentionableUsers}
                         gifResults={gifResults}
                         handleFetchGifs={handleFetchGifs}
+                        attachmentsDisabledGlobally={
+                          attachmentsDisabledGlobally
+                        }
+                        allowAttachments={allowAttachments}
                       />
                     )}
                   </motion.div>

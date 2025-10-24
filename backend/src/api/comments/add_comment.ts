@@ -66,31 +66,96 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
                     spam_protection: true,
                     auto_action_rules: true,
                 },
+                include: {
+                    moderators: { select: { user_id: true } },
+                }
             },
         },
     });
 
-    // start checking settings
-    if (commentSection && commentSection.website?.minimum_account_age_in_days) {
+    // Decode comment section ID to extract website_id
+    const decodedCommentSectionId = decodeURIComponent(comment_section_id);
+    const website_id = decodedCommentSectionId.split('$$$<<<>>>')[0];
+    if (!website_id) {
+        res.status(400).json({ message: 'Invalid comment section ID format', status: 'error' });
+        return;
+    }
+
+    if (!commentSection || !commentSection.website) {
+        res.status(404).json({ message: 'Comment section not found', status: 'error' });
+        return;
+    }
+
+    const website = commentSection.website;
+
+    // 🧠 Step 1: Moderator check — admins count as moderators
+    const isModerator = website.moderators.some(m => m.user_id === req.user?.userId);
+
+    if (!isModerator) {
+        // 🧠 Step 2: Minimum account age restriction
+        if (website.minimum_account_age_in_days > 0) {
         const user = await prisma.users.findUnique({
             where: { user_id: req.user.userId },
-            select: { registered_at: true }
+            select: { registered_at: true },
         });
 
-        if (user && user.registered_at) {
-            const now = Math.floor(Date.now() / 1000); // seconds since epoch
+        if (user?.registered_at) {
+            const now = Math.floor(Date.now() / 1000);
             const registeredAt = typeof user.registered_at === "bigint"
-                ? Number(user.registered_at)
-                : parseInt(user.registered_at as any, 10);
+            ? Number(user.registered_at)
+            : parseInt(user.registered_at as any, 10);
 
             const accountAgeInDays = (now - registeredAt) / (60 * 60 * 24);
 
-            if (accountAgeInDays < commentSection.website.minimum_account_age_in_days) {
+            if (accountAgeInDays < website.minimum_account_age_in_days) {
                 res.status(403).json({
-                    message: `Your account must be at least ${commentSection.website.minimum_account_age_in_days} days old to comment on this website.`,
-                    status: 'error'
+                    message: `Your account must be at least ${website.minimum_account_age_in_days} days old to comment on this website.`,
+                    status: 'error',
                 });
                 return;
+            }
+        }
+        }
+
+        // 🧠 Step 3: Attachment restrictions
+        if (attachment || attachment_tenor) {
+            // (a) Check if attachments are allowed
+            if (!website.allow_attachments) {
+                res.status(403).json({
+                    message: 'Attachments are not allowed on this website.',
+                    status: 'error',
+                });
+                return;
+            }
+
+            // (b) Check minimum member age for attachments
+            if (website.minimum_member_age_for_attachments_in_days > 0) {
+                const user = await prisma.users.findUnique({
+                    where: { user_id: req.user.userId },
+                    select: { member_for: true },
+                });
+
+                const memberFor = (user?.member_for as Record<string, number>) || {};
+                const joinedAt = memberFor[website_id];
+
+                if (!joinedAt) {
+                    res.status(403).json({
+                        message: 'You must be a member of this website to post attachments.',
+                        status: 'error',
+                    });
+                    return;
+                }
+
+                const now = Math.floor(Date.now() / 1000);
+                const membershipAgeInDays = (now - joinedAt) / (60 * 60 * 24);
+
+                if (membershipAgeInDays < website.minimum_member_age_for_attachments_in_days) {
+                    res.status(403).json({
+                        message: `You must be a member for at least ${website.minimum_member_age_for_attachments_in_days} days to post attachments.`,
+                        status: 'error',
+                    });
+                    return;
+                }
             }
         }
     }
@@ -137,10 +202,6 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         res.status(400).json({ message: 'You are not authorized to comment on behalf of another user.', status: 'error' })
         return;
     }
-
-    // Extract website_id from comment_section_id
-    const decodedCommentSectionId = decodeURIComponent(comment_section_id);
-    const website_id = decodedCommentSectionId.split('$$$<<<>>>')[0];
 
     // Check if the user is banned from the website
     const userBan = await prisma.websiteBan.findFirst({

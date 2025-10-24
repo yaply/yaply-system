@@ -6,8 +6,11 @@ const router = express.Router();
 const prisma = new PrismaClient();
 
 router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { minimum_account_age_in_days, website_id } = req.body as {
+    const { minimum_account_age_in_days, minimum_member_age_for_attachments_in_days, minimum_member_age_for_upvoting_in_days, allow_attachments, website_id } = req.body as {
         minimum_account_age_in_days: number;
+        minimum_member_age_for_attachments_in_days: number,
+        minimum_member_age_for_upvoting_in_days: number,
+        allow_attachments: boolean,
         website_id: string;
     };
 
@@ -57,11 +60,11 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         // Update setting
         await prisma.website.update({
             where: { id: website_id },
-            data: { minimum_account_age_in_days },
+            data: { minimum_account_age_in_days, minimum_member_age_for_attachments_in_days, minimum_member_age_for_upvoting_in_days, allow_attachments },
         });
 
         res.json({
-            message: 'Minimum account age updated successfully.',
+            message: 'Settings saved successfully.',
             status: 'success',
         });
     } catch (error) {

@@ -32,6 +32,9 @@ model Website {
   moderationHistories ModerationHistory[]
 
   minimum_account_age_in_days  Int     @default(0)
+  minimum_member_age_for_attachments_in_days Int @default(0)
+  minimum_member_age_for_upvoting_in_days Int @default(0)
+  allow_attachments Boolean @default(true)
   enable_auto_flag             Boolean @default(false)
   bad_word_filter              Boolean @default(false)
   spam_protection              Boolean @default(false)
@@ -379,6 +382,8 @@ model Users {
   glow_enabled Boolean?
   glow_animation String?
   enable_name_effect Boolean?
+
+  member_for Json?
 }
 
 enum NotificationTypes {

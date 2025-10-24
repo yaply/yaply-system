@@ -90,6 +90,10 @@ interface ReplyProps {
   isCommentSectionLocked: boolean;
   gifResults: GifResult[];
   handleFetchGifs: (query: string) => Promise<void>;
+  canPostCommentsBecauseOfAccountAgeRequirement?: boolean | null;
+  allowAttachments: boolean;
+  allowUpvoting: boolean;
+  attachmentsDisabledGlobally: boolean;
 }
 
 const ReplyComponent = ({
@@ -127,6 +131,10 @@ const ReplyComponent = ({
   isCommentSectionLocked,
   gifResults,
   handleFetchGifs,
+  canPostCommentsBecauseOfAccountAgeRequirement,
+  allowAttachments,
+  allowUpvoting,
+  attachmentsDisabledGlobally,
 }: ReplyProps) => {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [isSpoilerRevealed, setIsSpoilerRevealed] = useState(false);
@@ -873,6 +881,7 @@ const ReplyComponent = ({
                             : "text-text-secondary/80 hover:text-gray-600"
                         }`}
                         aria-label="Upvote"
+                        disabled={allowUpvoting === false}
                       >
                         <svg
                           className="w-4.5 h-4.5"
@@ -901,6 +910,7 @@ const ReplyComponent = ({
                             : "text-text-secondary/80 hover:text-gray-600"
                         }`}
                         aria-label="Downvote"
+                        disabled={allowUpvoting === false}
                       >
                         <svg
                           className="w-4.5 h-4.5"
@@ -919,6 +929,9 @@ const ReplyComponent = ({
                         className="flex items-center gap-1 text-text-secondary hover:text-primary transition-colors font-medium group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background p-1 rounded-md hover:bg-foreground-hover" // Applied new styles
                         onClick={() => setReplyingTo(reply.id)}
                         aria-label="Reply to this comment" // Added aria-label
+                        disabled={
+                          canPostCommentsBecauseOfAccountAgeRequirement !== true
+                        }
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -962,6 +975,8 @@ const ReplyComponent = ({
                       setMentionableUsers={setMentionableUsers}
                       gifResults={gifResults}
                       handleFetchGifs={handleFetchGifs}
+                      attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+                      allowAttachments={allowAttachments}
                     />
                   </div>
                 )}
