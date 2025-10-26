@@ -995,7 +995,7 @@ function CommentsEmbedContent() {
 
               return {
                 ...c,
-                replies: [...c.replies, newReply],
+                replies: [newReply, ...c.replies],
               };
             }
 

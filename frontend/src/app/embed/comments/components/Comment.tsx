@@ -1755,13 +1755,6 @@ const CommentComponent = ({
                       </div>
                     </div>
 
-                    {/* Replies section */}
-                    {comment.replies.length > 0 && (
-                      <div className="mt-4 space-y-4 pl-1 sm:pl-2 pb-4">
-                        {renderReplies(comment.replies, 0)}
-                      </div>
-                    )}
-
                     {/* Reply form */}
                     {replyingTo === comment.id && (
                       <ReplyForm
@@ -1782,6 +1775,13 @@ const CommentComponent = ({
                         }
                         allowAttachments={allowAttachments}
                       />
+                    )}
+
+                    {/* Replies section */}
+                    {comment.replies.length > 0 && (
+                      <div className="mt-4 space-y-4 pl-1 sm:pl-2 pb-4">
+                        {renderReplies(comment.replies, 0)}
+                      </div>
                     )}
                   </motion.div>
                 </div>
