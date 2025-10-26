@@ -184,16 +184,22 @@ router.get('/', async (req: Request, res: Response) => {
                     },
                 },
                 upvoters: {
-                    where: userId ? { user_id: userId } : undefined,
                     select: {
                         user_id: true,
+                        user_name: true,
+                        user_pfp: true,
+                        user_display_name: true,
                     },
+                    take: 3,
                 },
                 downvoters: {
-                    where: userId ? { user_id: userId } : undefined,
                     select: {
                         user_id: true,
+                        user_name: true,
+                        user_pfp: true,
+                        user_display_name: true,
                     },
+                    take: 3,
                 },
                 auto_flags: {
                     select: {
@@ -250,22 +256,22 @@ router.get('/', async (req: Request, res: Response) => {
                     },
                 },
                 upvoters: {
-                    where: {
-                        // Only include this filter if userId is not null
-                        ...(userId && { user_id: userId }),
-                    },
                     select: {
-                        user_id: true, // Include other fields as needed
+                        user_id: true,
+                        user_name: true,
+                        user_pfp: true,
+                        user_display_name: true,
                     },
+                    take: 3,
                 },
                 downvoters: {
-                    where: {
-                        // Only include this filter if userId is not null
-                        ...(userId && { user_id: userId }),
-                    },
                     select: {
-                        user_id: true, // Include other fields as needed
+                        user_id: true,
+                        user_name: true,
+                        user_pfp: true,
+                        user_display_name: true,
                     },
+                take: 3,
                 },
                 auto_flags: {
                     select: {
@@ -284,6 +290,64 @@ router.get('/', async (req: Request, res: Response) => {
                 }
             },
         });
+    }
+
+    if (userId) {
+        // Get all comment IDs we fetched
+        const commentIds = comments.map(c => c.id);
+
+        // Fetch votes by this user for those comments
+        const userVotes = await prisma.comment.findMany({
+            where: {
+            id: { in: commentIds },
+            OR: [
+                { upvoters: { some: { user_id: userId } } },
+                { downvoters: { some: { user_id: userId } } },
+            ],
+            },
+            select: {
+            id: true,
+            upvoters: {
+                where: { user_id: userId },
+                select: {
+                user_id: true,
+                user_name: true,
+                user_pfp: true,
+                user_display_name: true,
+                },
+            },
+            downvoters: {
+                where: { user_id: userId },
+                select: {
+                user_id: true,
+                user_name: true,
+                user_pfp: true,
+                user_display_name: true,
+                },
+            },
+            },
+        });
+
+        // Merge userVotes into the main comment list
+        const userVoteMap = new Map(userVotes.map(v => [v.id, v]));
+
+        for (const comment of comments) {
+            const extra = userVoteMap.get(comment.id);
+            if (extra) {
+            // Merge without duplicates
+            const mergeUnique = (arr1: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[], arr2: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[]) => {
+                const seen = new Set();
+                return [...arr1, ...arr2].filter(u => {
+                if (seen.has(u.user_id)) return false;
+                seen.add(u.user_id);
+                return true;
+                });
+            };
+
+            comment.upvoters = mergeUnique(comment.upvoters, extra.upvoters);
+            comment.downvoters = mergeUnique(comment.downvoters, extra.downvoters);
+            }
+        }
     }
 
     comments = comments.filter(comment => {

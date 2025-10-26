@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Comment, UserData, GifResult } from "../types"; // Ensure path is correct
 import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
 import {
@@ -12,6 +12,8 @@ import {
 } from "react-icons/ri";
 import Edit from "./Edit";
 import { ProfilePopout } from "./ProfilePopout";
+import { PopoverPortal } from "./PopoverPortal";
+import VotersPopup from "./VotersPopup";
 
 function formatRepliedContent(raw?: string) {
   if (!raw) return null;
@@ -489,7 +491,180 @@ const ReplyComponent = ({
     isActive ? "comment-active-highlight" : ""
   }`;
 
-  // No more conditional padding logic needed
+  // FOR DOWNVOTE/UPVOTE POPUP
+  // POPUP STATE
+  const [currentType, setCurrentType] = useState<"up" | "down" | null>(null);
+  const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
+  const [isMobile, setIsMobile] = useState(false);
+
+  // HOVER/INTENT STATE
+  const isOverTriggerRef = useRef(false);
+  const isOverPopoverRef = useRef(false);
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  // LONG PRESS (mobile)
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressFiredRef = useRef(false);
+
+  // FOR POPUP
+  const [showVotersPopup, setShowVotersPopup] = useState(false);
+  const [popupType, setPopupType] = useState<"upvote" | "downvote" | null>(
+    null
+  );
+
+  useEffect(() => {
+    setIsMobile(window.matchMedia("(hover: none)").matches);
+    return () => {
+      // cleanup timers
+      if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+      if (longPressTimerRef.current)
+        window.clearTimeout(longPressTimerRef.current);
+    };
+  }, []);
+
+  const OPEN_DELAY = 80;
+  const CLOSE_DELAY = 120;
+  const LONG_PRESS_MS = 450;
+
+  const updatePositionFromEvent = (e: any) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPopoverPosition({ x: rect.left + rect.width / 2, y: rect.top });
+  };
+
+  // ----- Desktop hover handlers -----
+  const onTriggerEnter = (type: "up" | "down", e: any) => {
+    if (isMobile) return;
+    isOverTriggerRef.current = true;
+    updatePositionFromEvent(e);
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    openTimerRef.current = window.setTimeout(
+      () => setCurrentType(type),
+      OPEN_DELAY
+    );
+  };
+
+  const onTriggerLeave = () => {
+    if (isMobile) return;
+    isOverTriggerRef.current = false;
+    if (openTimerRef.current) window.clearTimeout(openTimerRef.current);
+    // close only if not over popover either
+    closeTimerRef.current = window.setTimeout(() => {
+      if (!isOverTriggerRef.current && !isOverPopoverRef.current)
+        setCurrentType(null);
+    }, CLOSE_DELAY);
+  };
+
+  const onPopoverEnter = () => {
+    isOverPopoverRef.current = true;
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+  };
+
+  const onPopoverLeave = () => {
+    isOverPopoverRef.current = false;
+    closeTimerRef.current = window.setTimeout(() => {
+      if (!isOverTriggerRef.current && !isOverPopoverRef.current)
+        setCurrentType(null);
+    }, CLOSE_DELAY);
+  };
+
+  // ----- Mobile long-press vs tap (vote) -----
+  const onTriggerPointerDown = (type: "up" | "down", e: any) => {
+    if (!isMobile) return;
+    longPressFiredRef.current = false;
+    updatePositionFromEvent(e);
+    if (longPressTimerRef.current)
+      window.clearTimeout(longPressTimerRef.current);
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressFiredRef.current = true;
+      setCurrentType(type); // open popover
+    }, LONG_PRESS_MS);
+  };
+
+  const onTriggerPointerUp = (voteDirection: "up" | "down") => {
+    if (!isMobile) return;
+    if (longPressTimerRef.current)
+      window.clearTimeout(longPressTimerRef.current);
+    // If long-press did NOT fire -> it's a tap: do the vote
+    if (!longPressFiredRef.current) {
+      handleVote(voteDirection);
+    }
+    // If long-press fired, popover is open; don't vote.
+  };
+
+  const renderVoterPopover = (
+    voters: any[] | undefined,
+    type: "up" | "down"
+  ) => (
+    <AnimatePresence>
+      {currentType === type && (
+        <PopoverPortal>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 6 }}
+            transition={{ duration: 0.15 }}
+            className="fixed z-[10000] bg-[var(--color-popover)]
+                     text-[var(--color-popover-foreground)]
+                     border border-[var(--color-popover-border)]
+                     rounded-xl shadow-lg w-52 p-2
+                     backdrop-blur-sm"
+            style={{
+              top: `${popoverPosition.y}px`,
+              left: `${popoverPosition.x}px`,
+              transform: "translate(-50%, calc(-100% - 8px))",
+            }}
+            // keep open while hovering the popover (desktop)
+            onPointerEnter={onPopoverEnter}
+            onPointerLeave={onPopoverLeave}
+          >
+            <div className="flex flex-col gap-1">
+              {voters?.length ? (
+                voters.map((voter: any) => (
+                  <a
+                    key={voter.user_id}
+                    href={`${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${voter.user_name}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-1 py-1.5 rounded-md hover:bg-[var(--color-popover-hover)] transition-colors"
+                  >
+                    <img
+                      src={voter.user_pfp}
+                      alt={voter.user_display_name}
+                      className="w-6 h-6 rounded-full object-cover flex-shrink-0"
+                    />
+                    <span className="truncate text-sm font-medium">
+                      {voter.user_display_name}
+                    </span>
+                  </a>
+                ))
+              ) : (
+                <span className="text-xs text-[var(--color-text-secondary)] px-2 py-1.5">
+                  No {type === "up" ? "upvoters" : "downvoters"} yet
+                </span>
+              )}
+            </div>
+            {(voters?.length || 0) > 2 && (voters?.length || 0) < 4 && (
+              <div className="border-t border-[var(--color-popover-border)] mt-1 pt-1 text-center">
+                <span
+                  className="text-[var(--color-primary)] text-xs font-semibold cursor-pointer hover:underline"
+                  onClick={() => {
+                    setShowVotersPopup(true);
+                    setPopupType(type === "up" ? "upvote" : "downvote");
+                    setCurrentType(null); // HIDE the small 3-user popover
+                  }}
+                >
+                  Click to view all
+                </span>
+              </div>
+            )}
+          </motion.div>
+        </PopoverPortal>
+      )}
+    </AnimatePresence>
+  );
 
   return (
     // Outermost div: No padding/margin. Has border.
@@ -873,53 +1048,77 @@ const ReplyComponent = ({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-2 text-xs sm:text-sm">
                     {/* Voting */}
                     <div className="flex items-center gap-0 pl-6.5 sm:pl-0">
-                      <button
-                        onClick={() => handleVote("up")}
-                        className={`p-1 hover:bg-foreground-hover rounded ${
-                          reply.upvoted
-                            ? "text-orange-500"
-                            : "text-text-secondary/80 hover:text-gray-600"
-                        }`}
-                        aria-label="Upvote"
-                        disabled={allowUpvoting === false}
+                      {/* Upvote */}
+                      <div
+                        className="relative"
+                        onPointerEnter={(e) => onTriggerEnter("up", e)}
+                        onPointerLeave={onTriggerLeave}
+                        onPointerDown={(e) => onTriggerPointerDown("up", e)}
+                        onPointerUp={() => onTriggerPointerUp("up")}
                       >
-                        <svg
-                          className="w-4.5 h-4.5"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
+                        <button
+                          // Desktop click still votes normally
+                          onClick={() => !isMobile && handleVote("up")}
+                          className={`p-1 hover:bg-[var(--color-foreground-hover)] rounded ${
+                            reply.upvoted
+                              ? "text-orange-500"
+                              : "text-[var(--color-text-secondary)]/70 hover:text-[var(--color-text-secondary)]"
+                          }`}
+                          aria-label="Upvote"
+                          disabled={allowUpvoting === false}
                         >
-                          <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
-                        </svg>
-                      </button>
+                          <svg
+                            className="w-4.5 h-4.5"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path d="M12 4l8 8h-6v8h-4v-8H4l8-8z" />
+                          </svg>
+                        </button>
+                        {renderVoterPopover(reply.upvoters, "up")}
+                      </div>
+
+                      {/* Score */}
                       <span
                         className={`font-medium text-xs w-5 text-center ${
                           reply.upvoted
                             ? "text-orange-500"
                             : reply.downvoted
-                            ? "text-blue-500"
-                            : "text-secondary"
+                            ? "text-[var(--color-primary)]"
+                            : "text-[var(--color-text-secondary)]"
                         }`}
                       >
                         {reply.relevance}
                       </span>
-                      <button
-                        onClick={() => handleVote("down")}
-                        className={`p-1 hover:bg-foreground-hover rounded ${
-                          reply.downvoted
-                            ? "text-blue-500"
-                            : "text-text-secondary/80 hover:text-gray-600"
-                        }`}
-                        aria-label="Downvote"
-                        disabled={allowUpvoting === false}
+
+                      {/* Downvote */}
+                      <div
+                        className="relative"
+                        onPointerEnter={(e) => onTriggerEnter("down", e)}
+                        onPointerLeave={onTriggerLeave}
+                        onPointerDown={(e) => onTriggerPointerDown("down", e)}
+                        onPointerUp={() => onTriggerPointerUp("down")}
                       >
-                        <svg
-                          className="w-4.5 h-4.5"
-                          viewBox="0 0 24 24"
-                          fill="currentColor"
+                        <button
+                          onClick={() => !isMobile && handleVote("down")}
+                          className={`p-1 hover:bg-[var(--color-foreground-hover)] rounded ${
+                            reply.downvoted
+                              ? "text-[var(--color-primary)]"
+                              : "text-[var(--color-text-secondary)]/70 hover:text-[var(--color-text-secondary)]"
+                          }`}
+                          aria-label="Downvote"
+                          disabled={allowUpvoting === false}
                         >
-                          <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
-                        </svg>
-                      </button>
+                          <svg
+                            className="w-4.5 h-4.5"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path d="M12 20l-8-8h6V4h4v8h6l-8 8z" />
+                          </svg>
+                        </button>
+                        {renderVoterPopover(reply.downvoters, "down")}
+                      </div>
                     </div>
                     {/* Reply/Share */}
                     {userData?.isBanned ||
@@ -996,10 +1195,16 @@ const ReplyComponent = ({
           </div>
         </>
       )}
-      {/* Reply Form */}
-      {/* --- PERMANENTLY REMOVED 'pl-4' --- */}
-
-      {/* --- END CHANGE --- */}
+      {showVotersPopup && popupType && (
+        <VotersPopup
+          commentId={reply.id}
+          type={popupType}
+          onClose={() => {
+            setShowVotersPopup(false);
+            setPopupType(null);
+          }}
+        />
+      )}
     </div>
   );
 };

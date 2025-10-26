@@ -41,9 +41,15 @@ export interface Comment {
     relevance: number;
     upvoters?: {
         user_id: string;
+        user_pfp?: string;
+        user_name?: string;
+        user_display_name?: string;
     }[];
     downvoters?: {
         user_id: string;
+        user_pfp?: string;
+        user_name?: string;
+        user_display_name?: string;
     }[];
     upvoted?: boolean;
     downvoted?: boolean;

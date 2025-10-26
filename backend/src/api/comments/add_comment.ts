@@ -54,21 +54,25 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         return;
     }
 
-    // Check if the comment section exists and include website's minimum_account_age_in_days
     const commentSection = await prisma.commentSection.findUnique({
         where: { id: comment_section_id },
         include: {
             website: {
                 select: {
                     minimum_account_age_in_days: true,
+                    minimum_member_age_for_attachments_in_days: true,
+                    minimum_member_age_for_upvoting_in_days: true,
+                    allow_attachments: true,
                     enable_auto_flag: true,
                     bad_word_filter: true,
                     spam_protection: true,
                     auto_action_rules: true,
+                    moderators: {
+                        select: {
+                            user_id: true,
+                        },
+                    },
                 },
-                include: {
-                    moderators: { select: { user_id: true } },
-                }
             },
         },
     });
@@ -94,27 +98,27 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     if (!isModerator) {
         // 🧠 Step 2: Minimum account age restriction
         if (website.minimum_account_age_in_days > 0) {
-        const user = await prisma.users.findUnique({
-            where: { user_id: req.user.userId },
-            select: { registered_at: true },
-        });
+            const user = await prisma.users.findUnique({
+                where: { user_id: req.user.userId },
+                select: { registered_at: true },
+            });
 
-        if (user?.registered_at) {
-            const now = Math.floor(Date.now() / 1000);
-            const registeredAt = typeof user.registered_at === "bigint"
-            ? Number(user.registered_at)
-            : parseInt(user.registered_at as any, 10);
+            if (user?.registered_at) {
+                const now = Math.floor(Date.now() / 1000);
+                const registeredAt = typeof user.registered_at === "bigint"
+                ? Number(user.registered_at)
+                : parseInt(user.registered_at as any, 10);
 
-            const accountAgeInDays = (now - registeredAt) / (60 * 60 * 24);
+                const accountAgeInDays = (now - registeredAt) / (60 * 60 * 24);
 
-            if (accountAgeInDays < website.minimum_account_age_in_days) {
-                res.status(403).json({
-                    message: `Your account must be at least ${website.minimum_account_age_in_days} days old to comment on this website.`,
-                    status: 'error',
-                });
-                return;
+                if (accountAgeInDays < website.minimum_account_age_in_days) {
+                    res.status(403).json({
+                        message: `Your account must be at least ${website.minimum_account_age_in_days} days old to comment on this website.`,
+                        status: 'error',
+                    });
+                    return;
+                }
             }
-        }
         }
 
         // 🧠 Step 3: Attachment restrictions

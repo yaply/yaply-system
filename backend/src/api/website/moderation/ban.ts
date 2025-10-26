@@ -95,17 +95,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             data: banData,
         });
 
-        await prisma.moderationHistory.create({
-            data: {
-                website_id: banData.website_id,
-                user_id: banned_user_id,
-                issued_by_id: req.user?.userId || null,
-                reason: reason,
-                created_at: new Date(),
-                type: ban_permanent ? 'ban' : 'mute',
-            },
-        });
-
         if (delete_comments !== undefined && delete_comments !== "Don't delete comments") {
             // Parse the delete_comments duration
             const durationMapping: { [key: string]: number } = {
@@ -119,30 +108,151 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
                 const deleteBeforeDate = new Date();
                 deleteBeforeDate.setDate(deleteBeforeDate.getDate() - daysToDelete);
 
-                // Delete comments from the banned user within the specified time range
-                const commentsToUpdate = await prisma.comment.findMany({
+                // Fetch comments by banned user within time range
+                const comments = await prisma.comment.findMany({
                     where: {
                         commenter_id: banned_user_id,
-                        commented_time: {
-                            gte: deleteBeforeDate,
-                        },
+                        commented_time: { gte: deleteBeforeDate },
+                        commentSection: { website_id: website_id },
                     },
                 });
 
-                for (const comment of commentsToUpdate) {
-                    await prisma.comment.update({
-                        where: { id: comment.id },
+                if (comments.length > 0) {
+                    const now = new Date();
+                    const unixNow = Math.floor(Date.now() / 1000);
+
+                    // 1️⃣ Create moderation history logs
+                    const validComments = comments.filter(c => c.commenter_id);
+                    if (validComments.length > 0) {
+                        await prisma.moderationHistory.createMany({
+                            data: validComments.map(c => ({
+                                type: 'delete',
+                                issued_by_id: req.user?.userId || null, // use whoever issued the ban
+                                website_id: website_id,
+                                user_id: c.commenter_id!,
+                                is_automatic: false,
+                                reason: `Comment Content: ${c.content} | Attachment: ${c.attachment}`,
+                                created_at: now,
+                            })),
+                        });
+                    }
+
+                    // 2️⃣ Resolve reports & auto-flags
+                    await prisma.reports.updateMany({
+                        where: { comment_id: { in: comments.map(c => c.id) }, website_id: website_id },
                         data: {
-                            is_deleted: true,
-                            content: null,
-                            attachment: null,
-                            is_edited: false,
-                            commenter_id: null,
+                            resolved: true,
+                            resolved_at: unixNow,
+                            resolved_action_taken: 'delete',
+                            delete_at: unixNow + 3600 * 24,
                         },
+                    });
+
+                    await prisma.autoFlag.updateMany({
+                        where: { comment_id: { in: comments.map(c => c.id) }, commentSection: { website_id: website_id } },
+                        data: {
+                            resolved: true,
+                            resolved_at: unixNow,
+                            resolved_action_taken: 'delete',
+                            delete_at: unixNow + 3600 * 24,
+                        },
+                    });
+
+                    // 3️⃣ Copy to DeletedComment table
+                    const deletedComments = await Promise.all(
+                        comments.map(c =>
+                            prisma.deletedComment.create({
+                                data: {
+                                    original_comment_id: c.id,
+                                    website_id: website_id,
+                                    comment_section_id: c.comment_section_id,
+                                    parent_comment_id: c.parent_comment_id,
+                                    nested_level_2_comment_id: c.nested_level_2_comment_id || "",
+                                    nested_level: c.nested_level,
+                                    upvotes: c.upvotes,
+                                    downvotes: c.downvotes,
+                                    relevance: c.relevance,
+                                    commented_time: c.commented_time,
+                                    commenter_id: c.commenter_id,
+                                    replying_to_id: c.replying_to_id,
+                                    attachment: c.attachment,
+                                    attachment_is_spoiler: c.attachment_is_spoiler || false,
+                                    content: c.content,
+                                    is_edited: c.is_edited || false,
+                                    is_deleted: true,
+                                    reply_count: c.reply_count,
+                                },
+                            })
+                        )
+                    );
+
+                    // 4️⃣ Copy reports and auto-flags to deleted equivalents
+                    const reports = await prisma.reports.findMany({
+                        where: { comment_id: { in: comments.map(c => c.id) } },
+                    });
+                    const autoFlags = await prisma.autoFlag.findMany({
+                        where: { comment_id: { in: comments.map(c => c.id) } },
+                    });
+
+                    if (reports.length > 0) {
+                        await Promise.all(
+                            reports.map(r => {
+                                const deletedComment = deletedComments.find(d => d.original_comment_id === r.comment_id);
+                                if (!deletedComment) return null;
+                                return prisma.deletedCommentReport.create({
+                                    data: {
+                                        deleted_comment_id: deletedComment.id,
+                                        report_reason: r.report_reason,
+                                        details: r.details,
+                                        created_at: new Date(Number(r.created_at) * 1000),
+                                        resolved: r.resolved,
+                                        resolved_action_taken: r.resolved_action_taken,
+                                        resolved_at: r.resolved_at ? Number(r.resolved_at) : null,
+                                        delete_at: r.delete_at ? Number(r.delete_at) : null,
+                                    },
+                                });
+                            })
+                        );
+                    }
+
+                    if (autoFlags.length > 0) {
+                        await Promise.all(
+                            autoFlags.map(f => {
+                                const deletedComment = deletedComments.find(d => d.original_comment_id === f.comment_id);
+                                if (!deletedComment) return null;
+                                return prisma.deletedCommentAutoFlag.create({
+                                    data: {
+                                        deleted_comment_id: deletedComment.id,
+                                        bad_words: f.bad_words ?? [],
+                                        resolved: f.resolved,
+                                        resolved_action_taken: f.resolved_action_taken,
+                                        resolved_at: f.resolved_at ? Number(f.resolved_at) : null,
+                                        delete_at: f.delete_at ? Number(f.delete_at) : null,
+                                    },
+                                });
+                            })
+                        );
+                    }
+
+                    // 5️⃣ Soft delete original comments
+                    await prisma.comment.updateMany({
+                        where: { id: { in: comments.map(c => c.id) }, commentSection: { website_id: website_id } },
+                        data: { is_deleted: true, content: null, attachment: null, is_edited: false, commenter_id: null },
                     });
                 }
             }
         }
+
+        await prisma.moderationHistory.create({
+            data: {
+                website_id: banData.website_id,
+                user_id: banned_user_id,
+                issued_by_id: req.user?.userId || null,
+                reason: reason,
+                created_at: new Date(),
+                type: ban_permanent ? 'ban' : 'mute',
+            },
+        });
 
         res.status(200).json({ message: 'User has been banned successfully.', status: 'success' });
     } catch (error) {
