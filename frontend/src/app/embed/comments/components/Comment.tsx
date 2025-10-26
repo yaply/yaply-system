@@ -1251,6 +1251,8 @@ const CommentComponent = ({
               setMentionableUsers={setMentionableUsers}
               gifResults={gifResults}
               handleFetchGifs={handleFetchGifs}
+              attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+              allowAttachments={allowAttachments}
             />
           ) : (
             <motion.div
@@ -1354,6 +1356,8 @@ const CommentComponent = ({
               setMentionableUsers={setMentionableUsers}
               gifResults={gifResults}
               handleFetchGifs={handleFetchGifs}
+              attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+              allowAttachments={allowAttachments}
             />
           ) : (
             <motion.div

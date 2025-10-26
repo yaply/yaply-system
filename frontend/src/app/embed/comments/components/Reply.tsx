@@ -685,6 +685,8 @@ const ReplyComponent = ({
           setMentionableUsers={setMentionableUsers}
           gifResults={gifResults}
           handleFetchGifs={handleFetchGifs}
+          attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+          allowAttachments={allowAttachments}
         />
       ) : (
         <>
