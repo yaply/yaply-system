@@ -164,37 +164,40 @@ export default function VotersPopup({
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[11000]"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[11000]"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
+        onClick={resetStateAndClose}
         aria-modal
         role="dialog"
       >
         <motion.div
           ref={popupRef}
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
-          transition={{ duration: 0.15 }}
+          initial={{ scale: 0.92, opacity: 0, y: 20 }}
+          animate={{ scale: 1, opacity: 1, y: 0 }}
+          exit={{ scale: 0.92, opacity: 0, y: 20 }}
+          transition={{ duration: 0.2, ease: [0.4, 0.0, 0.2, 1] }}
+          onClick={(e) => e.stopPropagation()}
           className="relative w-[520px] max-w-[92vw] max-h-[72vh] overflow-y-auto
                      bg-[var(--color-popover)]
                      text-[var(--color-popover-foreground)]
-                     border border-[var(--color-popover-border)]
-                     rounded-2xl shadow-xl p-4 pb-8"
+                     border-2 border-[var(--color-popover-border)]
+                     rounded-2xl shadow-2xl p-5 pb-8"
         >
           {/* Close Button */}
           <button
             onClick={resetStateAndClose}
-            className="absolute top-2 right-3 text-lg font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]"
+            className="absolute top-3 right-3 text-2xl font-bold text-[var(--color-text-secondary)] hover:text-[var(--color-primary)] hover:rotate-90 transition-all duration-200"
             aria-label="Close"
           >
             ×
           </button>
 
           {/* Title */}
-          <h2 className="text-lg font-semibold mb-3 text-center">
-            {type === "upvote" ? "Upvoters" : "Downvoters"}
+          <h2 className="text-xl font-bold mb-4 text-center pr-8">
+            {type === "upvote" ? "👍 Upvoters" : "👎 Downvoters"}
           </h2>
 
           {/* User List */}
@@ -206,20 +209,20 @@ export default function VotersPopup({
                     href={`${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${v.user_name}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[var(--color-popover-hover)] transition-colors"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[var(--color-popover-hover)] transition-all duration-150 hover:scale-[1.01] group"
                   >
                     <img
                       src={v.user_pfp}
                       alt={v.user_display_name}
-                      className="w-10 h-10 rounded-full object-cover"
+                      className="w-11 h-11 rounded-full object-cover ring-2 ring-[var(--color-border)] group-hover:ring-[var(--color-primary)] transition-all"
                     />
-                    <span className="truncate text-base font-medium">
+                    <span className="truncate text-base font-medium group-hover:text-[var(--color-primary)] transition-colors">
                       {v.user_display_name}
                     </span>
                   </a>
                 ))
               : !isLoading && (
-                  <p className="text-sm text-center text-[var(--color-text-secondary)]">
+                  <p className="text-sm text-center text-[var(--color-text-secondary)] py-8">
                     No {type === "upvote" ? "upvoters" : "downvoters"} yet.
                   </p>
                 )}
@@ -233,7 +236,9 @@ export default function VotersPopup({
                 ? "Loading more..."
                 : hasMore
                 ? "Scroll to load more"
-                : "You've reached the void... There is nothing else to see here."}
+                : voters.length > 0
+                ? "You've reached the end"
+                : ""}
             </div>
           </div>
         </motion.div>

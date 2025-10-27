@@ -848,13 +848,14 @@ const CommentComponent = ({
     };
   }, []);
 
-  const OPEN_DELAY = 80;
-  const CLOSE_DELAY = 120;
-  const LONG_PRESS_MS = 450;
+  const OPEN_DELAY = 50; // Faster response (was 80ms)
+  const CLOSE_DELAY = 150; // Slightly longer to prevent accidental closes
+  const LONG_PRESS_MS = 400; // Slightly faster for mobile (was 450ms)
 
   const updatePositionFromEvent = (e: any) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    setPopoverPosition({ x: rect.left + rect.width / 2, y: rect.top });
+    // Use bottom of button so popover appears directly above it
+    setPopoverPosition({ x: rect.left + rect.width / 2, y: rect.bottom });
   };
 
   // ----- Desktop hover handlers -----
@@ -929,22 +930,27 @@ const CommentComponent = ({
             initial={{ opacity: 0, scale: 0.95, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 6 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: 0.12 }}
             className="fixed z-[10000] bg-[var(--color-popover)]
                      text-[var(--color-popover-foreground)]
-                     border border-[var(--color-popover-border)]
-                     rounded-xl shadow-lg w-52 p-2
-                     backdrop-blur-sm"
+                     border-2 border-[var(--color-popover-border)]
+                     rounded-xl shadow-2xl w-56 p-3
+                     backdrop-blur-md"
             style={{
               top: `${popoverPosition.y}px`,
               left: `${popoverPosition.x}px`,
-              transform: "translate(-50%, calc(-100% - 8px))",
+              transform: "translate(-50%, calc(-100% - 10px))",
             }}
             // keep open while hovering the popover (desktop)
             onPointerEnter={onPopoverEnter}
             onPointerLeave={onPopoverLeave}
           >
-            <div className="flex flex-col gap-1">
+            {/* Title header */}
+            <div className="text-xs font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-2 px-1">
+              {type === "up" ? "Upvoters" : "Downvoters"}
+            </div>
+            
+            <div className="flex flex-col gap-1.5">
               {voters?.length ? (
                 voters.map((voter: any) => (
                   <a
@@ -952,12 +958,12 @@ const CommentComponent = ({
                     href={`${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/user/${voter.user_name}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-1 py-1.5 rounded-md hover:bg-[var(--color-popover-hover)] transition-colors"
+                    className="flex items-center gap-2.5 px-2 py-2 rounded-lg hover:bg-[var(--color-popover-hover)] transition-all duration-150 hover:scale-[1.02]"
                   >
                     <img
                       src={voter.user_pfp}
                       alt={voter.user_display_name}
-                      className="w-6 h-6 rounded-full object-cover flex-shrink-0"
+                      className="w-7 h-7 rounded-full object-cover flex-shrink-0 ring-1 ring-[var(--color-border)]"
                     />
                     <span className="truncate text-sm font-medium">
                       {voter.user_display_name}
@@ -965,23 +971,23 @@ const CommentComponent = ({
                   </a>
                 ))
               ) : (
-                <span className="text-xs text-[var(--color-text-secondary)] px-2 py-1.5">
+                <span className="text-xs text-center text-[var(--color-text-secondary)] px-2 py-3">
                   No {type === "up" ? "upvoters" : "downvoters"} yet
                 </span>
               )}
             </div>
-            {(voters?.length || 0) > 2 && (voters?.length || 0) < 4 && (
-              <div className="border-t border-[var(--color-popover-border)] mt-1 pt-1 text-center">
-                <span
-                  className="text-[var(--color-primary)] text-xs font-semibold cursor-pointer hover:underline"
+            {(voters?.length || 0) >= 3 && (
+              <div className="border-t border-[var(--color-popover-border)] mt-2 pt-2 text-center">
+                <button
+                  className="text-[var(--color-primary)] text-xs font-semibold cursor-pointer hover:underline w-full py-1.5 rounded-md hover:bg-[var(--color-popover-hover)] transition-colors"
                   onClick={() => {
                     setShowVotersPopup(true);
                     setPopupType(type === "up" ? "upvote" : "downvote");
                     setCurrentType(null); // HIDE the small 3-user popover
                   }}
                 >
-                  Click to view all
-                </span>
+                  View all {voters?.length} {type === "up" ? "upvoters" : "downvoters"} →
+                </button>
               </div>
             )}
           </motion.div>
@@ -1639,7 +1645,7 @@ const CommentComponent = ({
                     </div>
                     <div className="pl-7.5 sm:pl-11 -mt-1.5">
                       <div className="flex items-center gap-2 sm:gap-2 text-xs sm:text-sm">
-                        <div className="flex items-center gap-0 relative">
+                        <div className="flex items-center gap-0 relative group">
                           {/* Upvote */}
                           <div
                             className="relative"
@@ -1647,11 +1653,12 @@ const CommentComponent = ({
                             onPointerLeave={onTriggerLeave}
                             onPointerDown={(e) => onTriggerPointerDown("up", e)}
                             onPointerUp={() => onTriggerPointerUp("up")}
+                            title={isMobile ? "Tap to vote, long press to see voters" : "Hover to see voters"}
                           >
                             <button
                               // Desktop click still votes normally
                               onClick={() => !isMobile && handleVote("up")}
-                              className={`p-1 hover:bg-[var(--color-foreground-hover)] rounded ${
+                              className={`p-1.5 hover:bg-[var(--color-foreground-hover)] rounded-md transition-all duration-150 hover:scale-110 active:scale-95 ${
                                 comment.upvoted
                                   ? "text-orange-500"
                                   : "text-[var(--color-text-secondary)]/70 hover:text-[var(--color-text-secondary)]"
@@ -1672,7 +1679,7 @@ const CommentComponent = ({
 
                           {/* Score */}
                           <span
-                            className={`font-medium text-xs w-5 text-center ${
+                            className={`font-medium text-xs w-6 text-center transition-colors ${
                               comment.upvoted
                                 ? "text-orange-500"
                                 : comment.downvoted
@@ -1692,10 +1699,11 @@ const CommentComponent = ({
                               onTriggerPointerDown("down", e)
                             }
                             onPointerUp={() => onTriggerPointerUp("down")}
+                            title={isMobile ? "Tap to vote, long press to see voters" : "Hover to see voters"}
                           >
                             <button
                               onClick={() => !isMobile && handleVote("down")}
-                              className={`p-1 hover:bg-[var(--color-foreground-hover)] rounded ${
+                              className={`p-1.5 hover:bg-[var(--color-foreground-hover)] rounded-md transition-all duration-150 hover:scale-110 active:scale-95 ${
                                 comment.downvoted
                                   ? "text-[var(--color-primary)]"
                                   : "text-[var(--color-text-secondary)]/70 hover:text-[var(--color-text-secondary)]"
