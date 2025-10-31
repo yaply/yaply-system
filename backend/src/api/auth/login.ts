@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
 import { generateAccessToken, generateRefreshToken } from './token';
+import axios from 'axios';
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -14,12 +15,40 @@ const ACCESS_TOKEN_EXPIRES_IN = '30m';
 const REFRESH_TOKEN_EXPIRES_IN = '7d';
 
 router.post('/', async (req: Request, res: Response) => {
-  const { email, password } = req.body;
+  const { email, password, turnstileToken } = req.body;
 
   if (!email || !password) {
     res.status(400).json({ message: 'Email and password are required.' });
     return;
   }
+
+  if (!turnstileToken) {
+    res.status(400).json({ message: "Missing anti-bot verification token. Try refreshing your browser." });
+    return;
+  }
+
+  // verify with Cloudflare
+  const secret = process.env.TURNSTILE_SECRET_KEY!;
+  const url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+  try {
+    const { data } = await axios.post(
+      url,
+      new URLSearchParams({
+        secret,
+        response: turnstileToken,
+      })
+    );
+
+    if (!data.success) {
+      res.status(400).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+      return;
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+    return;
+  }  
 
   try {
     const user = await prisma.users.findUnique({ where: { user_email: email } });

@@ -4,6 +4,7 @@ import authMiddleware from '../../middleware/authMiddleware';
 import multer from 'multer';
 import { uploadToImgBB, uploadToImgBB__link } from '../helper';
 import { check_for_bad_words, check_for_possible_spam, check_content_against_rules, handle_auto_action } from './add_comment_helper_functions';
+import axios from 'axios';
 
 // Set up multer storage (storing files in memory here)
 const storage = multer.memoryStorage();
@@ -43,6 +44,25 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         attachment_is_spoiler?: string;
         attachment_tenor?: string;
     };
+
+    const token = req.body.turnstile_token;
+    if (!token) {
+        res.status(400).json({ message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again." });   
+        return;
+    }
+    const { data } = await axios.post(
+        "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+        new URLSearchParams({
+        secret: process.env.TURNSTILE_SECRET_KEY!,
+        response: token,
+        })
+    );
+
+    if (!data.success) {
+        console.log("Turnstile failed:", data["error-codes"]);
+        res.status(400).json({ message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again." });
+        return;
+    }
 
     console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
 

@@ -1,5 +1,12 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  Suspense,
+  useRef,
+} from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Comment as CommentType, GifResult } from "./types";
@@ -15,6 +22,7 @@ import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 import { ThemeProvider } from "./context/ThemeContext";
 import StorageAccessPrompt from "./components/StorageAccessComponent";
 import { AlertTriangle, X } from "lucide-react";
+import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
 
 function CommentsEmbedContent() {
   const [isLoading, setIsLoading] = useState(true);
@@ -66,6 +74,11 @@ function CommentsEmbedContent() {
   const decoded_comment_section_id = comment_section_id
     ? decodeURIComponent(comment_section_id)
     : "";
+
+  // TURNSTILE STUFF
+  const turnstileRef = useRef<TurnstileInstance>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [tokenTimestamp, setTokenTimestamp] = useState<number | null>(null);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -1029,6 +1042,33 @@ function CommentsEmbedContent() {
     // Submit the comment to the backend
     const submitComment = async () => {
       try {
+        // --- 🔐 ensure Turnstile token is fresh ---
+        let token = turnstileToken;
+        const expired =
+          !tokenTimestamp || Date.now() - tokenTimestamp > 100 * 1000; // ~100s threshold
+
+        if (!token || expired) {
+          // reset and execute challenge
+          turnstileRef.current?.reset();
+          turnstileRef.current?.execute();
+
+          // wait until onSuccess fires and updates state
+          const newToken = await new Promise<string>((resolve) => {
+            const check = () => {
+              if (turnstileToken) resolve(turnstileToken);
+              else setTimeout(check, 50);
+            };
+            check();
+          });
+
+          token = newToken;
+        }
+
+        if (!token) {
+          console.error("❌ Failed to get Turnstile token");
+          return;
+        }
+
         console.log("Checking if replying_to is null...");
         if (!parentAuthor || parentAuthor === "") {
           // This logic might need review if parentAuthor is only a UUID
@@ -1059,6 +1099,8 @@ function CommentsEmbedContent() {
         } else if (selectedImage) {
           formData.append("attachment", selectedImage);
         }
+
+        formData.append("turnstile_token", token);
 
         const accessToken = localStorage.getItem("access_token");
         const headers: Record<string, string> = {};
@@ -1477,6 +1519,16 @@ function CommentsEmbedContent() {
   return (
     <ThemeProvider defaultTheme={defaultTheme}>
       <StorageAccessPrompt />
+
+      <Turnstile
+        ref={turnstileRef}
+        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+        onSuccess={(token) => {
+          setTurnstileToken(token);
+          setTokenTimestamp(Date.now());
+        }}
+        options={{ size: "invisible" }}
+      />
 
       <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
         {hasWebsiteRules && (

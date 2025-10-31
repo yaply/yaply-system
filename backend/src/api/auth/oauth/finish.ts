@@ -6,6 +6,7 @@ import { generateAccessToken, generateRefreshToken } from '../token';
 import { uploadToImgBB__link } from '../../helper';
 
 import dotenv from 'dotenv';
+import axios from 'axios';
 dotenv.config();
 
 const router = express.Router();
@@ -17,8 +18,36 @@ const {
 
 
 router.post('/', async (req, res) => {
-  const { token } = req.body;
+  const { token, turnstileToken } = req.body;
   let { display_name, password } = req.body;
+
+  if (!turnstileToken) {
+    res.status(400).json({ message: "Missing anti-bot verification token. Try refreshing your browser." });
+    return;
+  }
+
+  // verify with Cloudflare
+  const secret = process.env.TURNSTILE_SECRET_KEY!;
+  const url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+  try {
+    const { data } = await axios.post(
+      url,
+      new URLSearchParams({
+        secret,
+        response: turnstileToken,
+      })
+    );
+
+    if (!data.success) {
+      res.status(400).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+      return;
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+    return;
+  }  
 
   try {
     const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET as string) as any;

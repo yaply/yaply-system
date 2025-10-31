@@ -1,17 +1,23 @@
 "use client";
 import { useEffect, useState } from "react";
-import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri"; 
+import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
 import CryptoJS from "crypto-js";
+import { Turnstile } from "@marsidev/react-turnstile";
 
 export default function OAuthRegisterPopup() {
   const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+
   useEffect(() => {
-    const openerTheme = window.opener?.document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-    const savedTheme = localStorage.getItem('theme') || openerTheme;
-    document.documentElement.className = savedTheme; 
+    const openerTheme =
+      window.opener?.document.documentElement.classList.contains("dark")
+        ? "dark"
+        : "light";
+    const savedTheme = localStorage.getItem("theme") || openerTheme;
+    document.documentElement.className = savedTheme;
 
     window.document.title = "Complete Registration | Yaply";
   }, []);
@@ -20,10 +26,10 @@ export default function OAuthRegisterPopup() {
     if (window.parent !== window) {
       // We're inside an iframe
       window.parent.postMessage(
-          {
+        {
           type: "CANCEL_LOGIN",
-          },
-          "*"
+        },
+        "*"
       );
       return;
     }
@@ -33,9 +39,15 @@ export default function OAuthRegisterPopup() {
 
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    const passwordInput = document.querySelector("#password") as HTMLInputElement;
-    const confirmPasswordInput = document.querySelector("#confirm-password") as HTMLInputElement;
-    const errorElement = document.querySelector("#error") as HTMLParagraphElement;
+    const passwordInput = document.querySelector(
+      "#password"
+    ) as HTMLInputElement;
+    const confirmPasswordInput = document.querySelector(
+      "#confirm-password"
+    ) as HTMLInputElement;
+    const errorElement = document.querySelector(
+      "#error"
+    ) as HTMLParagraphElement;
 
     const password = passwordInput?.value;
     const confirm_password = confirmPasswordInput?.value;
@@ -47,6 +59,13 @@ export default function OAuthRegisterPopup() {
       return;
     }
 
+    if (!turnstileToken) {
+      if (errorElement)
+        errorElement.innerText =
+          "Please wait for our anti-bot verification to complete.";
+      return;
+    }
+
     if (password !== confirm_password) {
       if (errorElement) errorElement.innerText = "Passwords do not match.";
       return;
@@ -54,8 +73,9 @@ export default function OAuthRegisterPopup() {
 
     const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
     if (!passwordRegex.test(password)) {
-      if (errorElement) errorElement.innerText =
-        "Password must be at least 8 characters long and contain at least one letter and one number.";
+      if (errorElement)
+        errorElement.innerText =
+          "Password must be at least 8 characters long and contain at least one letter and one number.";
       return;
     }
 
@@ -65,7 +85,9 @@ export default function OAuthRegisterPopup() {
     const key = urlParams.get("key");
 
     if (!token) {
-      if (errorElement) errorElement.innerText = "Invalid registration link. Please try logging in again.";
+      if (errorElement)
+        errorElement.innerText =
+          "Invalid registration link. Please try logging in again.";
       return;
     }
 
@@ -73,18 +95,18 @@ export default function OAuthRegisterPopup() {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Auth-Source": "embed"
+        "X-Auth-Source": "embed",
       },
-      body: JSON.stringify({ token, password }),
+      body: JSON.stringify({ token, password, turnstileToken: turnstileToken }),
     })
       .then(async (response) => {
         if (response.ok) {
           const data = await response.json();
           if (data.access_token && data.refresh_token) {
-            localStorage.setItem('access_token', data.access_token);
-            localStorage.setItem('refresh_token', data.refresh_token);
+            localStorage.setItem("access_token", data.access_token);
+            localStorage.setItem("refresh_token", data.refresh_token);
           }
-          
+
           if (window.parent) {
             if (data.access_token && data.refresh_token) {
               const access_token = data.access_token;
@@ -102,7 +124,9 @@ export default function OAuthRegisterPopup() {
                   try {
                     const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!; // e.g. "https://example.com"
                     const protocol =
-                      process.env.NEXT_PUBLIC_NODE_ENV === "production" ? "wss" : "ws";
+                      process.env.NEXT_PUBLIC_NODE_ENV === "production"
+                        ? "wss"
+                        : "ws";
                     const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
                     const ws = new WebSocket(`${protocol}://${ws_url}`);
 
@@ -117,10 +141,15 @@ export default function OAuthRegisterPopup() {
                     ws.onopen = () => {
                       try {
                         // Join the room (use property name your server expects: roomId)
-                        ws.send(JSON.stringify({ type: "join", roomid: roomid }));
+                        ws.send(
+                          JSON.stringify({ type: "join", roomid: roomid })
+                        );
 
                         const ciphertext = CryptoJS.AES.encrypt(
-                          JSON.stringify({ access_token: access_token, refresh_token: refresh_token }),
+                          JSON.stringify({
+                            access_token: access_token,
+                            refresh_token: refresh_token,
+                          }),
                           key || ""
                         ).toString();
 
@@ -174,7 +203,13 @@ export default function OAuthRegisterPopup() {
 
               try {
                 window.parent?.postMessage(
-                  { type: "LOGIN_SUCCESS", tokens: { accessToken: access_token, refreshToken: refresh_token } },
+                  {
+                    type: "LOGIN_SUCCESS",
+                    tokens: {
+                      accessToken: access_token,
+                      refreshToken: refresh_token,
+                    },
+                  },
                   "*" // parent site (e.g. anikuro.ru)
                 );
                 window.close();
@@ -183,14 +218,15 @@ export default function OAuthRegisterPopup() {
                 console.error("Failed to postMessage to opener:", error);
               }
             } else {
-              console.error("No access or refresh token found in URL parameters.");
+              console.error(
+                "No access or refresh token found in URL parameters."
+              );
               window.close();
               return;
             }
           } else {
             window.close();
           }
-
         } else {
           const error = await response.json();
           if (errorElement) {
@@ -201,7 +237,8 @@ export default function OAuthRegisterPopup() {
       })
       .catch(() => {
         if (errorElement) {
-          errorElement.innerText = "An network error occurred. Please try again later.";
+          errorElement.innerText =
+            "An network error occurred. Please try again later.";
         }
       });
   };
@@ -217,12 +254,21 @@ export default function OAuthRegisterPopup() {
           <RiCloseLine size={20} />
         </button>
 
-        <h2 className="text-xl font-semibold mb-2 text-center text-text-primary">Complete Registration</h2>
-        <p className="text-sm text-text-secondary text-center mb-6">Choose a secure password for your new Yaply account.</p>
+        <h2 className="text-xl font-semibold mb-2 text-center text-text-primary">
+          Complete Registration
+        </h2>
+        <p className="text-sm text-text-secondary text-center mb-6">
+          Choose a secure password for your new Yaply account.
+        </p>
 
         <form className="space-y-5" onSubmit={handleRegistration}>
           <div className="relative">
-            <label htmlFor="password" className="block text-sm font-medium text-text-secondary mb-1">Password</label>
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-text-secondary mb-1"
+            >
+              Password
+            </label>
             <input
               id="password"
               type={showPassword ? "text" : "password"}
@@ -236,12 +282,21 @@ export default function OAuthRegisterPopup() {
               className="absolute inset-y-0 right-0 top-6 flex items-center px-3 text-text-secondary hover:text-text-primary hover:bg-foreground-hover focus:outline-none focus:ring-1 focus:ring-primary rounded-r-md transition-colors duration-150"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
-              {showPassword ? <RiEyeOffLine size={20} /> : <RiEyeLine size={20} />}
+              {showPassword ? (
+                <RiEyeOffLine size={20} />
+              ) : (
+                <RiEyeLine size={20} />
+              )}
             </button>
           </div>
 
           <div className="relative">
-            <label htmlFor="confirm-password" className="block text-sm font-medium text-text-secondary mb-1">Confirm Password</label>
+            <label
+              htmlFor="confirm-password"
+              className="block text-sm font-medium text-text-secondary mb-1"
+            >
+              Confirm Password
+            </label>
             <input
               id="confirm-password"
               type={showConfirmPassword ? "text" : "password"}
@@ -253,13 +308,31 @@ export default function OAuthRegisterPopup() {
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               className="absolute inset-y-0 right-0 top-6 flex items-center px-3 text-text-secondary hover:text-text-primary hover:bg-foreground-hover focus:outline-none focus:ring-1 focus:ring-primary rounded-r-md transition-colors duration-150"
-              aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"}
+              aria-label={
+                showConfirmPassword
+                  ? "Hide confirmation password"
+                  : "Show confirmation password"
+              }
             >
-              {showConfirmPassword ? <RiEyeOffLine size={20} /> : <RiEyeLine size={20} />}
+              {showConfirmPassword ? (
+                <RiEyeOffLine size={20} />
+              ) : (
+                <RiEyeLine size={20} />
+              )}
             </button>
           </div>
 
-          <p className="text-red-500 dark:text-red-400 text-sm min-h-[1.25rem]" id="error"></p>
+          <p
+            className="text-red-500 dark:text-red-400 text-sm min-h-[1.25rem]"
+            id="error"
+          ></p>
+
+          <div className="flex justify-center mb-2">
+            <Turnstile
+              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+              onSuccess={(token) => setTurnstileToken(token)}
+            />
+          </div>
 
           <button
             type="submit"

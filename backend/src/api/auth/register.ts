@@ -2,18 +2,47 @@ import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
 import { generateAccessToken, generateRefreshToken } from './token';
+import axios from 'axios';
 
 const prisma = new PrismaClient();
 const router = Router();
 
 router.post('/', async (req: Request, res: Response) => {
-  const { email, password, username, displayName } = req.body;
+  const { email, password, username, displayName, turnstileToken } = req.body;
 
   // Basic validation
   if (!email || !password || !username) {
     res.status(400).json({ message: 'Missing required fields.' });
     return;
   }
+
+  if (!turnstileToken) {
+    res.status(400).json({ message: "Missing anti-bot verification token. Try refreshing your browser." });
+    return;
+  }
+
+  // verify with Cloudflare
+  const secret = process.env.TURNSTILE_SECRET_KEY!;
+  const url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+  try {
+    const { data } = await axios.post(
+      url,
+      new URLSearchParams({
+        secret,
+        response: turnstileToken,
+      })
+    );
+
+    if (!data.success) {
+      res.status(400).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+      return;
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+    return;
+  }  
 
   // Verify username
   const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/; // Alphanumeric and underscores, 3-20 characters
