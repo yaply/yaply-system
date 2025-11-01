@@ -10,8 +10,16 @@ interface VoteRequest {
     commentId: number;
 }
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
 // POST /api/reactions/downvote
-router.post('/', authMiddleware, async (req: Request<{}, {}, VoteRequest>, res: Response) => {
+router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRequest>, res: Response) => {
     const { commentId } = req.body;
     const userId = req.user?.userId;
 

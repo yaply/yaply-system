@@ -4,8 +4,15 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 const router = Router();
 
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: "Too many requests, please try again later.",
+});
+
 // Unified GET/POST endpoint to fetch or create a comment section
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', rateLimiter, async (req: Request, res: Response) => {
     const { comment_section_id, website_id, url, title } = req.body as {
         comment_section_id: string;
         website_id: string;

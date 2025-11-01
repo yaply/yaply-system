@@ -72,8 +72,15 @@ export async function formatMentions(comments: Comment[]) {
     return formattedComments;
 }
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
 
-router.post('/', authMiddleware, async (req, res) => {
+router.post('/', authMiddleware, authLimiter, async (req, res) => {
     const adminKey = req.cookies?.admin_key;
     if (adminKey !== process.env.ADMIN_KEY) {
         res.status(403).json({ error: 'Unauthorized' });

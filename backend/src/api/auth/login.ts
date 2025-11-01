@@ -14,7 +14,14 @@ const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET!;
 const ACCESS_TOKEN_EXPIRES_IN = '30m';
 const REFRESH_TOKEN_EXPIRES_IN = '7d';
 
-router.post('/', async (req: Request, res: Response) => {
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: "Too many requests, please try again later.",
+});
+
+router.post('/', rateLimiter, async (req: Request, res: Response) => {
   const { email, password, turnstileToken } = req.body;
 
   if (!email || !password) {

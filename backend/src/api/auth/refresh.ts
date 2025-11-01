@@ -6,7 +6,14 @@ import { PrismaClient } from '@prisma/client';
 const router = Router();
 const prisma = new PrismaClient();
 
-router.post('/', async (req: Request, res: Response) => {
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later.",
+});
+
+router.post('/', rateLimiter, async (req: Request, res: Response) => {
   let token = null;
   let authSource = 'cookie';
 

@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
 import { generateAccessToken, generateRefreshToken } from '../token';
-import { uploadToImgBB__link } from '../../helper';
+import { uploadToR2__link } from '../../helper';
 
 import dotenv from 'dotenv';
 import axios from 'axios';
@@ -17,7 +17,14 @@ const {
 } = process.env;
 
 
-router.post('/', async (req, res) => {
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: "Too many requests, please try again later.",
+});
+
+router.post('/',rateLimiter, async (req, res) => {
   const { token, turnstileToken } = req.body;
   let { display_name, password } = req.body;
 
@@ -91,7 +98,7 @@ router.post('/', async (req, res) => {
     // it returns a URL. Replace picture with the returned URL
     if (picture) {
       try {
-        const uploadedPictureUrl = await uploadToImgBB__link(picture);
+        const uploadedPictureUrl = await uploadToR2__link(picture);
         picture = uploadedPictureUrl;
       } catch (uploadError) {
         console.error('[IMAGE UPLOAD ERROR]', uploadError);

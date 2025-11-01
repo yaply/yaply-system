@@ -9,7 +9,15 @@ dotenv.config();
 const router = express.Router();
 const prisma = new PrismaClient();
 
-router.post('/', authMiddleware, async (req, res) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req, res) => {
     if (req.method !== 'POST') {
         res.status(405).json({ message: 'Method not allowed' });
         return;

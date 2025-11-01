@@ -1,53 +1,41 @@
-import axios from 'axios';
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import dotenv from "dotenv";
+import crypto from "crypto";
+import axios from "axios";
 
-const API_KEY = '1d6db6170d242f54ef36b4720b190198';
+dotenv.config();
 
-export async function uploadToImgBB(file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append('key', API_KEY);
-    formData.append('image', file);
+const r2 = new S3Client({
+  region: "auto",
+  endpoint: process.env.R2_ENDPOINT, // e.g. https://<accountid>.r2.cloudflarestorage.com
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY!,
+    secretAccessKey: process.env.R2_SECRET_KEY!,
+  },
+});
 
-    try {
-        const response = await axios.post('https://api.imgbb.com/1/upload', formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data',
-            },
-        });
+export async function uploadToR2(fileBuffer: Buffer, mimeType: string): Promise<string> {
+  const fileName = crypto.randomUUID(); // generate random name
+  const bucket = process.env.R2_BUCKET!;
 
-        if (response.data && response.data.success) {
-            return response.data.data.url; // Return the direct link to the uploaded image
-        } else {
-            console.log(response);
-            throw new Error('Failed to upload image');
-        }
-    } catch (error) {
-        console.error('Error uploading image:', error);
-        throw error;
-    }
+  const cmd = new PutObjectCommand({
+    Bucket: bucket,
+    Key: fileName,
+    Body: fileBuffer,
+    ContentType: mimeType,
+  });
+
+  await r2.send(cmd);
+
+  return `${process.env.R2_PUBLIC_BASE}/${fileName}`;
 }
 
-export async function uploadToImgBB__link(imageUrl: string): Promise<string> {
-    const imageResponse = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-    const base64Image = Buffer.from(imageResponse.data, 'binary').toString('base64');
 
-    const formData = new FormData();
-    formData.append('key', API_KEY);
-    formData.append('image', base64Image);
+export async function uploadToR2__link(imageUrl: string): Promise<string> {
+  const response = await axios.get(imageUrl, { responseType: "arraybuffer" });
 
-    try {
-        const response = await axios.post('https://api.imgbb.com/1/upload', formData, {
-            headers: {
-                'Content-Type': 'multipart/form-data',
-            },
-        });
+  const buffer = Buffer.from(response.data);
+  const mimeType = response.headers["content-type"] ?? "application/octet-stream";
 
-        if (response.data && response.data.success) {
-            return response.data.data.url;
-        } else {
-            throw new Error('Failed to upload image');
-        }
-    } catch (error) {
-        console.error('Error uploading image:', error);
-        throw error;
-    }
+  return uploadToR2(buffer, mimeType);
 }

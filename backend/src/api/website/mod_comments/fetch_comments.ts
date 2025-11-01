@@ -117,7 +117,15 @@ function parseSearch(search: string) {
     return filters;
 }
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { websiteId, type, sort, search, status, page = 1 } = req.body;
     const userId = req.user?.userId;
 

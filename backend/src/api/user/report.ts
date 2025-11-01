@@ -14,8 +14,16 @@ const REASONS = [
     "I do not agree with this user.",
 ]
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 15,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
 // Protect this route with the authMiddleware
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     try {
         const { userId } = req.user as {
             userId: string; // should we allow banned people to report...? 🤔

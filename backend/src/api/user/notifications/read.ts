@@ -5,8 +5,16 @@ import authMiddleware from '../../../middleware/authMiddleware';
 const prisma = new PrismaClient();
 const router = express.Router();
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
 // endpoint to mark all notifications as read
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     try {
         await prisma.notification.updateMany({
             where: {

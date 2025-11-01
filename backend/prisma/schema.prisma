@@ -384,6 +384,25 @@ model Users {
   enable_name_effect Boolean?
 
   member_for Json?
+
+  has_verified     Boolean  @default(true)
+  left_comments_before_verification Int @default(3)
+
+  emailVerification EmailVerification?
+}
+
+model EmailVerification {
+  id              String   @id @default(uuid())
+  user_id         String   @unique
+  user            Users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  email           String
+  verification_limit_expires_on BigInt // unix timestamp
+  has_verified    Boolean @default(false)
+
+  created_at      DateTime @default(now())
+
+  token String @unique
 }
 
 enum NotificationTypes {
@@ -483,4 +502,14 @@ model YaplyAdminWarnings {
   comment_attachment String? @db.Text
 
   issued_on DateTime @default(now())
+}
+
+model AttachmentsToBeDeleted {
+  id            Int      @id @default(autoincrement())
+  file_url      String  
+  user_id       String? 
+  comment_id    Int?    
+  type          String   
+  marked_at     DateTime @default(now())
+  delete_after  DateTime 
 }

@@ -6,7 +6,15 @@ import computeAnalytics from './compute_analytics';
 const prisma = new PrismaClient();
 const router = express.Router();
 
-router.post('/', authMiddleware, async (req, res) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 15,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req, res) => {
     const { website_id, period } = req.body as { website_id: string; period: 'SEVEN_DAYS' | 'THIRTY_DAYS' | 'NINETY_DAYS' | 'ONE_YEAR' };
     const userId = req.user?.userId;
 

@@ -5,7 +5,15 @@ import authMiddleware from '../../../middleware/authMiddleware';
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { commentId, userId, websiteId } = req.body;
 
     // 1. Check website exists

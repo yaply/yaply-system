@@ -2,7 +2,7 @@ import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
 import multer from 'multer';
-import { uploadToImgBB, uploadToImgBB__link } from '../helper';
+import { uploadToR2, uploadToR2__link } from '../helper';
 import { check_for_bad_words, check_for_possible_spam, check_content_against_rules, handle_auto_action } from './add_comment_helper_functions';
 import axios from 'axios';
 
@@ -27,7 +27,15 @@ const isValidRule = (obj: any): obj is Rule => {
     );
 };
 
-router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
     console.log("This is user", req.user);
 
     if (!req.user) {
@@ -62,6 +70,43 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         console.log("Turnstile failed:", data["error-codes"]);
         res.status(400).json({ message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again." });
         return;
+    }
+
+    // check if user has reached their maximum amount of comments before verifying their email address
+    // ✅ check if user has reached maximum comments before email verification
+    const userEmailVerification = await prisma.users.findUnique({
+        where: { user_id: req.user.userId },
+        select: {
+            has_verified: true,
+            left_comments_before_verification: true,
+        },
+    });
+
+    if (!userEmailVerification) {
+        res.status(400).json({ message: "User not found.", status: "error" });
+        return;
+    }
+
+    // user not verified & limit reached
+    if (!userEmailVerification.has_verified && userEmailVerification.left_comments_before_verification <= 0) {
+        res.status(403).json({
+            message:
+            "You must verify your email before you can post more comments. Check your inbox or request a new verification email in Settings.",
+            status: "email_not_verified",
+        });
+        return;
+    }
+
+    // ✅ if unverified + still has comments left → decrement by 1
+    if (!userEmailVerification.has_verified) {
+        await prisma.users.update({
+            where: { user_id: req.user.userId },
+            data: {
+                left_comments_before_verification: {
+                    decrement: 1,
+                },
+            },
+        });
     }
 
     console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
@@ -361,16 +406,10 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
 
     let uploaded_attachment: string | null = null;
     if (attachment) {
-        // Convert Express.Multer.File to a File object
-        const file = new File([attachment.buffer], attachment.originalname, {
-            type: attachment.mimetype,
-        });
-
-        console.log("Got here");
-        uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+        uploaded_attachment = await uploadToR2(attachment.buffer, attachment.mimetype);
     } else if (attachment_tenor) {
-        uploaded_attachment = await uploadToImgBB__link(attachment_tenor);
-    }//////
+        uploaded_attachment = await uploadToR2__link(attachment_tenor);
+    }
 
     // Create the comment
     const comment = await prisma.comment.create({

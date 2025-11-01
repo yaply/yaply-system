@@ -1291,6 +1291,14 @@ function CommentsEmbedContent() {
           );
           return updatedComments;
         });
+
+        // ✅ comment posted successfully → burn the token
+        setTurnstileToken(null);
+        setTokenTimestamp(null);
+
+        // immediately request a new one so the user can comment again without clicking
+        turnstileRef.current?.reset();
+        turnstileRef.current?.execute();
       } catch (error) {
         console.error("Error submitting comment:", error);
       }
@@ -1531,6 +1539,24 @@ function CommentsEmbedContent() {
       />
 
       <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
+        {userData && !userData.has_verified && (
+          <div className="bg-red-50 border border-red-300 text-red-800 rounded-lg shadow-sm mb-4 p-4 flex items-center justify-between">
+            <div className="text-sm font-medium">
+              You must verify your email to avoid account deletion.
+            </div>
+
+            <button
+              className="ml-4 bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded text-xs font-semibold transition-colors"
+              onClick={() => {
+                const verifyUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/settings?tab=account`;
+                window.open(verifyUrl, "_blank", "noopener,noreferrer");
+              }}
+              type="button"
+            >
+              Verify Email
+            </button>
+          </div>
+        )}
         {hasWebsiteRules && (
           <div className="bg-popover border border-popover-border rounded-lg shadow-md mb-6 flex items-center justify-between p-4">
             <span className="text-sm text-text-secondary">

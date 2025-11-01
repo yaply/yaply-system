@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
 import multer from 'multer';
 import authMiddleware from '../../middleware/authMiddleware';
-import { uploadToImgBB } from '../helper';
+import { uploadToR2 } from '../helper';
 
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
@@ -11,7 +11,15 @@ const upload = multer({ storage });
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 15,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
     console.log(req.body);
     const { password, currentPassword, displayName, bio, enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation } = req.body;
     const attachment = req.file;
@@ -148,17 +156,26 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
         }
 
         try {
-            // Convert Express.Multer.File to a File object
-            const file = new File([attachment.buffer], attachment.originalname, {
-                type: attachment.mimetype,
-            });
-
-            uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+            uploaded_attachment = await uploadToR2(attachment.buffer, attachment.mimetype);
         } catch (err) {
             console.error('[UPLOAD_ERROR]', err);
             res.status(500).json({ message: 'Failed to upload attachment.', status: 'error' });
             return;
         }
+    }
+
+    // before updating user profile
+    const oldAvatar = req.user?.userPfp;
+
+    if (oldAvatar && uploaded_attachment) {
+        await prisma.attachmentsToBeDeleted.create({
+            data: {
+            file_url: oldAvatar,
+            user_id: req.user?.userId,
+            type: "profile_picture",
+            delete_after: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            }
+        });
     }
 
     // CHECK IF USER IS PREMIUM, before allowing cosmetic changes

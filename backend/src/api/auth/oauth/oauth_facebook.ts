@@ -19,8 +19,15 @@ const {
   FRONTEND_URL
 } = process.env;
 
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: "Too many requests, please try again later.",
+});
+
 // OAuth Provider -> Facebook
-router.get('/', (req, res) => {
+router.get('/', rateLimiter, (req, res) => {
   let state = 'facebook'; // fallback/default
 
   if (req.query.state) {

@@ -76,6 +76,9 @@ export interface UserData {
     enable_name_effect?: boolean | null;
     isModerator?: boolean;
     isBanned?: boolean;
+    has_verified: boolean;
+    left_comments_before_verification: number;
+    verification_limit_expires_on: string;
     banInfo?: {
         reason: string,
         banned_at: string,

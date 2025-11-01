@@ -111,8 +111,15 @@ export async function formatMentions(comments: Comment[]) {
     return formattedComments;
 }
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     try {
         const { page, type } = req.body as {
             page: number;

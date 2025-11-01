@@ -68,8 +68,14 @@ export async function formatMentions(comments: Comment[]) {
     return formattedComments;
 }
 
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+});
 
-router.post('/', async (req: Request, res: Response) => {
+router.post('/', rateLimiter, async (req: Request, res: Response) => {
     try {
         console.log("BODY:", req.body);
 

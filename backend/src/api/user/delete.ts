@@ -6,7 +6,15 @@ import bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 const router = express.Router();
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 5,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     try {
         const { password } = req.body as {
             password: string;

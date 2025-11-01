@@ -2,7 +2,7 @@ import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
 import multer from 'multer';
-import { uploadToImgBB, uploadToImgBB__link } from '../helper';
+import { uploadToR2, uploadToR2__link } from '../helper';
 
 // Set up multer storage (storing files in memory here)
 const storage = multer.memoryStorage();
@@ -11,7 +11,15 @@ const upload = multer({ storage });
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', authMiddleware, upload.single('attachment'), async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
     if (!req.user) {
         res.status(400).json({ message: 'You must be logged in to edit comments.', status: 'error' });
         return
@@ -158,14 +166,9 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
 
     let uploaded_attachment: string | null = null;
     if (attachment) {
-        // Convert Express.Multer.File to a File object
-        const file = new File([attachment.buffer], attachment.originalname, {
-            type: attachment.mimetype,
-        });
-
-        uploaded_attachment = await uploadToImgBB(file); // Pass the File object to your upload function
+        uploaded_attachment = await uploadToR2(attachment.buffer, attachment.mimetype);
     } else if (attachment_tenor) {
-        uploaded_attachment = await uploadToImgBB__link(attachment_tenor);
+        uploaded_attachment = await uploadToR2__link(attachment_tenor);
     }
 
     // Ensure comment_id is provided
@@ -191,6 +194,24 @@ router.post('/', authMiddleware, upload.single('attachment'), async (req: Reques
     if (existingComment.is_deleted) {
         res.status(400).json({ message: 'Comment is deleted and cannot be edited', status: 'error' });
         return;
+    }
+
+    // ✅ determine if old attachment must be scheduled for deletion
+    const oldAttachment = existingComment.attachment;
+    const newAttachment = uploaded_attachment; // may be null if removed
+    const attachmentRemoved = !newAttachment && oldAttachment !== null;
+    const attachmentReplaced = newAttachment && oldAttachment && newAttachment !== oldAttachment;
+
+    if (attachmentRemoved || attachmentReplaced) {
+        await prisma.attachmentsToBeDeleted.create({
+            data: {
+                file_url: oldAttachment!,
+                user_id: req.user?.userId ?? null,
+                comment_id: number_comment_id,
+                type: "comment_attachment",
+                delete_after: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+            }
+        });
     }
 
     // Update the comment

@@ -1,11 +1,17 @@
 import express, { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
-import authMiddleware from '../../../../middleware/authMiddleware';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+});
+
+router.post('/', authLimiter, async (req: Request, res: Response) => {
     const { website_id } = req.body as { website_id: string };
 
     try {
@@ -23,16 +29,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
             res.status(404).json({ message: 'Website not found', status: 'error' });
             return;
         }
-
-        const requesterId = req.user?.userId;
-        const isOwner = website.owner_id === requesterId;
-        const isAdmin = website.admins.some(admin => admin.user_id === requesterId);
-
-        if (!isOwner && !isAdmin) {
-            res.status(403).json({ message: 'Forbidden: You do not have permission to view rules', status: 'error' });
-            return;
-        }
-
+        
         res.status(200).json({
             status: 'success',
             website_rules: website.website_rules || null,

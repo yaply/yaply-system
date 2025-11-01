@@ -5,7 +5,15 @@ import authMiddleware from '../../middleware/authMiddleware';
 const router = Router();
 const prisma = new PrismaClient();
 
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { comment_id, comment_section_id, commenter_id } = req.body as {
         comment_id: number;
         comment_section_id: string;

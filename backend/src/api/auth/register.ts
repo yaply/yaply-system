@@ -3,11 +3,20 @@ import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
 import { generateAccessToken, generateRefreshToken } from './token';
 import axios from 'axios';
+import * as crypto_token from "crypto";
+import { sendEmail } from '../admin/reports/send_email';
 
 const prisma = new PrismaClient();
 const router = Router();
 
-router.post('/', async (req: Request, res: Response) => {
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: "Too many requests, please try again later.",
+});
+
+router.post('/', rateLimiter, async (req: Request, res: Response) => {
   const { email, password, username, displayName, turnstileToken } = req.body;
 
   // Basic validation
@@ -95,19 +104,38 @@ router.post('/', async (req: Request, res: Response) => {
 
     // Create the user
     const userId = crypto.randomUUID(); // Generate a UUID for user_id
+    const expiresAt = Math.floor(Date.now() / 1000) + (48 * (60 * 60)); // 2 days from now
+    const token = crypto_token.randomBytes(32).toString('hex'); // 64-char token
 
-    const newUser = await prisma.users.create({
-      data: {
-        user_id: userId,
-        user_email: email,
-        user_name: username,
-        user_display_name: displayName || username,
-        user_password: hashedPassword,
-        user_bio: "I am a very cool person.",
-        user_comments: 0,
-        user_pfp: null,
-      }
+    const newUser = await prisma.$transaction(async (tx) => {
+      const user = await tx.users.create({
+        data: {
+          user_id: userId,
+          user_email: email,
+          user_name: username,
+          user_display_name: displayName || username,
+          user_password: hashedPassword,
+          user_bio: "I am a very cool person.",
+          user_comments: 0,
+          user_pfp: null,
+          has_verified: false, // ✅ override schema default
+          left_comments_before_verification: 3,
+        }
+      });
+
+      await tx.emailVerification.create({
+        data: {
+          user_id: userId,
+          email,
+          verification_limit_expires_on: expiresAt,
+          token: token,
+        }
+      });
+
+      return user;
     });
+
+    sendEmail(email, "Please verify your Yaply account.", "email_verification.html", "https://yaply.chat/verify-email?uuid=" + userId + "&token=" + token);
 
     const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
     const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);

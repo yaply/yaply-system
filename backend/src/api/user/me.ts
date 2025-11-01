@@ -5,8 +5,16 @@ import authMiddleware from '../../middleware/authMiddleware';
 const prisma = new PrismaClient();
 const router = express.Router();
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
 // Protect this route with the authMiddleware
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
   try {
     const { userId, userName, userDisplayName, userPfp, isModerator = false, isAdmin = false, isBanned, banInfo } = req.user as {
       userId: string;
@@ -39,6 +47,28 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       where: { user_id: userId },
       select: { user_bio: true },
     });
+
+    // fetch verification-related fields from Users and related EmailVerification
+    const verificationData = await prisma.users.findUnique({
+      where: { user_id: userId },
+      select: {
+        has_verified: true,
+        left_comments_before_verification: true,
+        emailVerification: {
+          select: {
+          verification_limit_expires_on: true,
+          },
+        },
+      },
+    });
+
+    const has_verified: boolean = verificationData?.has_verified ?? true;
+    const left_comments_before_verification: number = verificationData?.left_comments_before_verification ?? 3;
+    // verification_limit_expires_on is stored as BigInt in the DB; normalize to string or null
+    const verification_limit_expires_on: string | null =
+      verificationData?.emailVerification?.verification_limit_expires_on != null
+      ? verificationData.emailVerification.verification_limit_expires_on.toString()
+      : null;
 
     const referer = req.get("X-Referer");
     let warnings: {
@@ -126,6 +156,9 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
       glow_enabled,
       glow_animation,
       enable_name_effect,
+      has_verified,
+      left_comments_before_verification,
+      verification_limit_expires_on,
     });
   } catch (err) {
     console.error('[ERROR]', err);

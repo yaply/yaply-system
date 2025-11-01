@@ -3,7 +3,15 @@ import authMiddleware from '../../../middleware/authMiddleware';
 
 const router = express.Router();
 
-router.post('/', authMiddleware, async (req, res) => {
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
+router.post('/', authMiddleware, authLimiter, async (req, res) => {
     const { adminkey } = req.body;
     const ADMIN_KEY = process.env.ADMIN_KEY;
 

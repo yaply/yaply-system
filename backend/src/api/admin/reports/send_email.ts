@@ -28,13 +28,15 @@ console.log({
 export async function sendEmail(
     toEmail: string,
     subject: string,
-    templateName: "warning.html" | "account_deletion.html",
+    templateName: "warning.html" | "account_deletion.html" | "email_verification.html",
     reason: string
 ): Promise<void> {
     // Load HTML template
     const templatePath = path.resolve(__dirname, "../../../templates", templateName);
     let htmlBody = await fs.readFile(templatePath, "utf-8");
     htmlBody = htmlBody.replace("<!-- CUSTOM REASON HERE -->", reason);
+
+    htmlBody = htmlBody.replace(/<!-- VERIFICATION_LINK -->/g, reason); // for email_verification.html
 
     // Create transporter
     const transporter = nodemailer.createTransport({

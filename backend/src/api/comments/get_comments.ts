@@ -50,7 +50,14 @@ function isValidSortType(value: string): value is SORT_TYPE {
         value === SORT_TYPE.OLD;
 }
 
-router.get('/', async (req: Request, res: Response) => {
+import rateLimit from "express-rate-limit";
+const rateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 25,
+  message: "Too many requests, please try again later.",
+});
+
+router.get('/', rateLimiter, async (req: Request, res: Response) => {
     const { comment_section_id, parent_comment_id = undefined, offset = 0, sort = "best", highlightComment = "null", must_include = undefined } = req.query as unknown as {
         comment_section_id: string;
         parent_comment_id?: number | undefined;

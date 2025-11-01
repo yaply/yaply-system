@@ -5,8 +5,16 @@ import authMiddleware from '../../../middleware/authMiddleware';
 const prisma = new PrismaClient();
 const router = Router();
 
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
+const authLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: "Too many requests, please try again later.",
+  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+});
+
 // Endpoint to warn a user for a website
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { website_id, warned_user_id, warn_reason, delete_comment, comment_id } = req.body as {
         website_id: string;
         warned_user_id: string;
@@ -73,11 +81,6 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
         });
 
         if (delete_comment === true) {
-            // Check if comment exists first via comment_id
-            const comment = await prisma.comment.findUnique({
-                where: { id: Number(comment_id) },
-            });
-
             if (!comment) {
                 res.status(404).json({ message: 'Comment not found.', status: 'error' });
                 return;
