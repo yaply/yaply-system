@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import axios from 'axios';
 import { Request, Response, Router } from 'express';
 import rateLimit from "express-rate-limit";
 
@@ -12,12 +13,35 @@ const rateLimiter = rateLimit({
 });
 
 router.post('/', rateLimiter, async (req: Request, res: Response) => {
-  const { uuid, token } = req.body;
+  const { uuid, token, turnstile_token } = req.body;
 
-  if (!uuid || !token) {
+  if (!uuid || !token || !turnstile_token) {
     res.status(400).json({ message: "Missing required fields (uid or token)." });
     return;
   }
+
+  // verify with Cloudflare
+  const secret = process.env.TURNSTILE_SECRET_KEY!;
+  const url = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+  try {
+    const { data } = await axios.post(
+      url,
+      new URLSearchParams({
+        secret,
+        response: turnstile_token,
+      })
+    );
+
+    if (!data.success) {
+      res.status(400).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+      return;
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
+    return;
+  }  
 
   try {
     // look up verification entry
