@@ -1454,6 +1454,9 @@ const CommentComponent = ({
                               name_color: comment.commenter.name_color,
                               glow_enabled: comment.commenter.glow_enabled,
                               glow_color: comment.commenter.glow_color,
+                              has_verified: true,
+                              left_comments_before_verification: 3,
+                              verification_limit_expires_on: "",
                             };
 
                             return (

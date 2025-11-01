@@ -869,6 +869,9 @@ const ReplyComponent = ({
                         name_color: reply.commenter.name_color,
                         glow_enabled: reply.commenter.glow_enabled,
                         glow_color: reply.commenter.glow_color,
+                        has_verified: true,
+                        left_comments_before_verification: 3,
+                        verification_limit_expires_on: "",
                       };
 
                       return (
