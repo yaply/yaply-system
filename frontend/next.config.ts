@@ -53,6 +53,11 @@ const nextConfig: NextConfig = {
         hostname: 'cdn.discordapp.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.yaply.chat',
+        pathname: '/**',
       }
     ],
   },
