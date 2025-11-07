@@ -1540,21 +1540,44 @@ function CommentsEmbedContent() {
 
       <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
         {userData && !userData.has_verified && (
-          <div className="bg-red-50 border border-red-300 text-red-800 rounded-lg shadow-sm mb-4 p-4 flex items-center justify-between">
-            <div className="text-sm font-medium">
-              You must verify your email to avoid account deletion.
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg shadow-md mb-6 overflow-hidden">
+            <div className="px-3 sm:px-4 py-3 sm:py-3.5">
+              <div className="flex items-start gap-2 sm:gap-3">
+                <div className="w-6 h-6 sm:w-8 sm:h-8 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
+                  <svg
+                    className="w-3 h-3 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm sm:text-base font-semibold text-text-primary mb-1">
+                    Email Verification Required
+                  </h3>
+                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                    You must verify your email to avoid account deletion. Check your inbox for the verification link.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row gap-2 sm:ml-11">
+                <button
+                  className="flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:ring-offset-1 focus:ring-offset-background"
+                  onClick={() => {
+                    const verifyUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/settings?tab=account`;
+                    window.open(verifyUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  type="button"
+                >
+                  Verify Email
+                </button>
+              </div>
             </div>
-
-            <button
-              className="ml-4 bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded text-xs font-semibold transition-colors"
-              onClick={() => {
-                const verifyUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/settings?tab=account`;
-                window.open(verifyUrl, "_blank", "noopener,noreferrer");
-              }}
-              type="button"
-            >
-              Verify Email
-            </button>
           </div>
         )}
         {hasWebsiteRules && (
@@ -1614,48 +1637,50 @@ function CommentsEmbedContent() {
               </button>
 
               {/* Title */}
-              <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
-                <AlertTriangle className="w-5 h-5 text-amber-600" />
+              <h2 className="text-lg font-semibold text-text-primary mb-4 flex items-center space-x-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-500" />
                 <span>Restriction Details</span>
               </h2>
 
-              <div className="space-y-3 text-sm text-foreground/90">
+              <div className="space-y-3 text-sm">
                 {/* Account age restriction */}
                 {canPostCommentsBecauseOfAccountAgeRequirement !== true && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong className="text-amber-800">
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
+                    <strong className="text-amber-800 dark:text-amber-400">
                       Commenting restricted:
                     </strong>{" "}
                     Your account is too new to post comments. You’ll be able to
                     post in{" "}
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-500">
                       {
                         timeRemainingUntilAbleToPostCommentsBecauseOfAccountAgeRequirement
                       }
                     </span>
-                    .
+                    <span className="text-text-secondary">.</span>
                   </div>
                 )}
 
                 {/* Global attachment restriction */}
                 {attachmentsDisabledGlobally && (
-                  <div className="bg-rose-50 border border-rose-200 rounded-lg p-3">
-                    <strong className="text-rose-800">
+                  <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-lg p-3">
+                    <strong className="text-rose-800 dark:text-rose-400">
                       Attachments disabled:
                     </strong>{" "}
-                    This website currently has attachments disabled for
-                    everyone.
+                    <span className="text-text-secondary">
+                      This website currently has attachments disabled for
+                      everyone.
+                    </span>
                   </div>
                 )}
 
                 {/* Member-age-based attachment restriction */}
                 {!attachmentsDisabledGlobally && !allowAttachments && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong className="text-amber-800">
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
+                    <strong className="text-amber-800 dark:text-amber-400">
                       Attachment restricted:
                     </strong>{" "}
                     You’ll be able to upload attachments in{" "}
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-500">
                       {timeRemainingUntilAbleToPostAttachments}
                     </span>
                     .
@@ -1664,12 +1689,12 @@ function CommentsEmbedContent() {
 
                 {/* Upvoting restriction */}
                 {!allowUpvoting && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong className="text-amber-800">
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
+                    <strong className="text-amber-800 dark:text-amber-400">
                       Upvoting restricted:
                     </strong>{" "}
                     You’ll be able to upvote comments in{" "}
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-500">
                       {timeRemainingUntilAbleToUpvote}
                     </span>
                     .
@@ -1681,7 +1706,7 @@ function CommentsEmbedContent() {
                   allowAttachments &&
                   allowUpvoting &&
                   !attachmentsDisabledGlobally && (
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-800">
+                    <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/50 rounded-lg p-3 text-green-800 dark:text-green-400">
                       ✅ You currently have no active restrictions.
                     </div>
                   )}
