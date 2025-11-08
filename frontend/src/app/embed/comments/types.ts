@@ -60,6 +60,7 @@ export interface Comment {
     is_edited?: boolean;
     comment_section_id?: string;
     error?: string;
+    is_pinned?: boolean;
 }
 
 export interface UserData {

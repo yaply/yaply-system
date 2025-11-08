@@ -82,14 +82,8 @@ const Edit: React.FC<EditProps> = ({
         setEditText(updatedText);
       }
 
-      console.log("Edit text:", editText);
       const textBeforeCursor = editText.slice(0, cursorPosition + 1);
-      console.log("Text Before Cursor: ", textBeforeCursor);
       const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
-      console.log("Mention match:", mentionMatch);
-      console.log("Text before cursor:", textBeforeCursor);
-      console.log("Cursor position:", cursorPosition);
-
       if (mentionMatch || forceMentionList) {
         const searchTerm = mentionMatch?.[1].toLowerCase();
         const filteredUsers = mentionableUsers
@@ -121,7 +115,6 @@ const Edit: React.FC<EditProps> = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Backspace" && textareaRef.current) {
-        console.log("Backspace pressed in textarea");
         const cursorPosition = textareaRef.current.selectionStart;
         const textBeforeCursor = editText.slice(0, cursorPosition);
         const mentionMatch = textBeforeCursor.match(/@[^ ]*$/);
@@ -149,28 +142,21 @@ const Edit: React.FC<EditProps> = ({
   }, [editText, textareaRef, forceMentionList, mentionableUsers]);
 
   const handleMentionClick = (user: string) => {
-    console.log("handleMentionClick triggered with user:", user);
     if (!textareaRef.current) {
       console.error("textareaRef.current is null");
       return;
     }
 
     const [, userName, userPfp] = user.split(":::"); // Ignore displayName
-    console.log("Extracted userName:", userName);
-    console.log("Extracted userPfp:", userPfp);
 
     const cursorPosition = textareaRef.current.selectionStart;
-    console.log("Cursor position:", cursorPosition);
 
     const textBeforeCursor = editText.slice(0, cursorPosition);
     const textAfterCursor = editText.slice(cursorPosition);
-    console.log("Text before cursor:", textBeforeCursor);
-    console.log("Text after cursor:", textAfterCursor);
 
     const updatedText =
       textBeforeCursor.replace(/@([a-zA-Z0-9]*)$/, `@${userName} `) +
       textAfterCursor;
-    console.log("Updated text:", updatedText);
 
     setEditText(updatedText);
     setCurrentMentionList([]);
@@ -181,7 +167,6 @@ const Edit: React.FC<EditProps> = ({
         textareaRef.current.selectionStart = textareaRef.current.selectionEnd =
           cursorPosition + userName.length + 2;
         textareaRef.current.focus();
-        console.log("Cursor moved to:", textareaRef.current.selectionStart);
       } else {
         console.error(
           "textareaRef.current is null during cursor repositioning"
@@ -190,24 +175,14 @@ const Edit: React.FC<EditProps> = ({
     }, 0);
   };
 
-  console.log("Section ID: " + sectionId);
-
   useEffect(() => {
     // append comment content to editText
     if (commentObj?.content) {
-      console.log("Reversing mentions in comment content");
       const mentionAnchorRegex =
         /<a[^>]*href="\/(?:u\/([^"]+)|404)"[^>]*>@([^<]+)<\/a>/g;
       commentObj.content = commentObj.content.replace(
         mentionAnchorRegex,
         (match, userName, displayName) => {
-          console.log("Found mention anchor:", match); // Debugging line
-          console.log(
-            "Extracted userName:",
-            userName,
-            "displayName:",
-            displayName
-          ); // Debugging line
           return userName ? `@${userName}` : "@unknown-user";
         }
       );
@@ -305,7 +280,6 @@ const Edit: React.FC<EditProps> = ({
     const text = editText;
 
     if (format === "mention" && textareaRef) {
-      console.log("Mention format triggered");
       // Add @ to the end of the text area (or wherever the current cursor is)
       const start = textareaRef.current.selectionStart || 0;
       const end = textarea.selectionEnd || 0;
@@ -321,8 +295,6 @@ const Edit: React.FC<EditProps> = ({
 
         // Update the replyText state and set cursor position after React updates the DOM
         const newPosition = start + 1;
-        console.log("New position:", newPosition);
-        console.log(newText);
         setEditText(newText);
         textareaRef.current.focus();
         setTimeout(() => {
@@ -396,7 +368,6 @@ const Edit: React.FC<EditProps> = ({
   }, []);
 
   const handleSubmitEdit = (text: string) => {
-    console.log("We're handling submit edit...");
     let selectedImage: File | string | null = null;
     let imageIsSpoiler: boolean = false;
     let hasGifAttached: boolean = false;
@@ -424,9 +395,6 @@ const Edit: React.FC<EditProps> = ({
 
       // Clear the attachment from the input field after selecting the image
       fileInput.value = "";
-
-      // Optionally, you can handle the image preview or reset the input field here
-      console.log("Image attached to the comment:", selectedImage);
     } else if (gif) {
       selectedImage = gif;
 
@@ -436,10 +404,6 @@ const Edit: React.FC<EditProps> = ({
       setSelectedGif(null);
 
       hasGifAttached = true;
-
-      console.log("Image attached to the comment:", selectedImage);
-    } else {
-      console.log("No image found in the main comment input.");
     }
 
     if (!text.trim() && !selectedImage) return;
@@ -508,7 +472,6 @@ const Edit: React.FC<EditProps> = ({
         }
 
         const data = await response.json();
-        console.log("Comment submitted:", data);
 
         // Once the comment is successfully added, update the comment with the real ID
         const updateCommentId = (comments: CommentType[]): CommentType[] => {
@@ -516,19 +479,16 @@ const Edit: React.FC<EditProps> = ({
             // If this is the newly added comment, set the actual ID from the backend
             if (c.id === commentObj?.id) {
               if (c.content) {
-                console.log("Comment has content");
                 const mentionRegex = /@([\w-]+)/g;
                 c.content = c.content.replace(
                   mentionRegex,
                   (match, username) => {
-                    console.log("Looping through each mention match:", match); // Debugging line
                     const user = mentionableUsers.find((user) => {
                       const [, userName] = user.split(":::");
                       return userName === username;
                     });
 
                     if (user) {
-                      console.log("Found user:", user); // Debugging line
                       const [displayName, userName, , UUID] = user.split(":::");
                       if (c.mentions) c.mentions.push(UUID);
                       // Add the UUID to the mentions array

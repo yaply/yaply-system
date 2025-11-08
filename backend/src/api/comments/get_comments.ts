@@ -52,9 +52,9 @@ function isValidSortType(value: string): value is SORT_TYPE {
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 25,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 25,
+    message: "Too many requests, please try again later.",
 });
 
 router.get('/', rateLimiter, async (req: Request, res: Response) => {
@@ -187,7 +187,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
                         user_display_name: true,
                         user_pfp: true,
                         user_name: true,
-                        
+
                     },
                 },
                 upvoters: {
@@ -259,7 +259,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
                         user_display_name: true,
                         user_pfp: true,
                         user_name: true,
-                        
+
                     },
                 },
                 upvoters: {
@@ -278,7 +278,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
                         user_pfp: true,
                         user_display_name: true,
                     },
-                take: 3,
+                    take: 3,
                 },
                 auto_flags: {
                     select: {
@@ -306,32 +306,32 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         // Fetch votes by this user for those comments
         const userVotes = await prisma.comment.findMany({
             where: {
-            id: { in: commentIds },
-            OR: [
-                { upvoters: { some: { user_id: userId } } },
-                { downvoters: { some: { user_id: userId } } },
-            ],
+                id: { in: commentIds },
+                OR: [
+                    { upvoters: { some: { user_id: userId } } },
+                    { downvoters: { some: { user_id: userId } } },
+                ],
             },
             select: {
-            id: true,
-            upvoters: {
-                where: { user_id: userId },
-                select: {
-                user_id: true,
-                user_name: true,
-                user_pfp: true,
-                user_display_name: true,
+                id: true,
+                upvoters: {
+                    where: { user_id: userId },
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_pfp: true,
+                        user_display_name: true,
+                    },
                 },
-            },
-            downvoters: {
-                where: { user_id: userId },
-                select: {
-                user_id: true,
-                user_name: true,
-                user_pfp: true,
-                user_display_name: true,
+                downvoters: {
+                    where: { user_id: userId },
+                    select: {
+                        user_id: true,
+                        user_name: true,
+                        user_pfp: true,
+                        user_display_name: true,
+                    },
                 },
-            },
             },
         });
 
@@ -341,18 +341,18 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         for (const comment of comments) {
             const extra = userVoteMap.get(comment.id);
             if (extra) {
-            // Merge without duplicates
-            const mergeUnique = (arr1: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[], arr2: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[]) => {
-                const seen = new Set();
-                return [...arr1, ...arr2].filter(u => {
-                if (seen.has(u.user_id)) return false;
-                seen.add(u.user_id);
-                return true;
-                });
-            };
+                // Merge without duplicates
+                const mergeUnique = (arr1: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[], arr2: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[]) => {
+                    const seen = new Set();
+                    return [...arr1, ...arr2].filter(u => {
+                        if (seen.has(u.user_id)) return false;
+                        seen.add(u.user_id);
+                        return true;
+                    });
+                };
 
-            comment.upvoters = mergeUnique(comment.upvoters, extra.upvoters);
-            comment.downvoters = mergeUnique(comment.downvoters, extra.downvoters);
+                comment.upvoters = mergeUnique(comment.upvoters, extra.upvoters);
+                comment.downvoters = mergeUnique(comment.downvoters, extra.downvoters);
             }
         }
     }
@@ -431,6 +431,15 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
                 },
             },
         });
+    }
+
+    // If pinned comment exists, mark it inside the main comments array if present
+    if (pinnedComment) {
+        console.log("Pinned comment exists.");
+        comments = comments.map(comment => ({
+            ...comment,
+            is_pinned: comment.id === pinnedComment.id
+        }));
     }
 
     // Fetch all moderators for the website via the moderators relation

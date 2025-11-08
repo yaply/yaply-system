@@ -29,10 +29,10 @@ const isValidRule = (obj: any): obj is Rule => {
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 20,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
@@ -55,14 +55,14 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
 
     const token = req.body.turnstile_token;
     if (!token) {
-        res.status(400).json({ message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again." });   
+        res.status(400).json({ message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again." });
         return;
     }
     const { data } = await axios.post(
         "https://challenges.cloudflare.com/turnstile/v0/siteverify",
         new URLSearchParams({
-        secret: process.env.TURNSTILE_SECRET_KEY!,
-        response: token,
+            secret: process.env.TURNSTILE_SECRET_KEY!,
+            response: token,
         })
     );
 
@@ -91,7 +91,7 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     if (!userEmailVerification.has_verified && userEmailVerification.left_comments_before_verification <= 0) {
         res.status(403).json({
             message:
-            "You must verify your email before you can post more comments. Check your inbox or request a new verification email in Settings.",
+                "You must verify your email before you can post more comments. Check your inbox or request a new verification email in Settings.",
             status: "email_not_verified",
         });
         return;
@@ -171,8 +171,8 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
             if (user?.registered_at) {
                 const now = Math.floor(Date.now() / 1000);
                 const registeredAt = typeof user.registered_at === "bigint"
-                ? Number(user.registered_at)
-                : parseInt(user.registered_at as any, 10);
+                    ? Number(user.registered_at)
+                    : parseInt(user.registered_at as any, 10);
 
                 const accountAgeInDays = (now - registeredAt) / (60 * 60 * 24);
 
@@ -327,9 +327,10 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     }
     if (attachment_tenor) {
         // verify its a tenor gif
-        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.gif$/;
-        if (!tenorRegex.test(attachment_tenor)) {
-            res.status(400).json({ message: 'Invalid Tenor GIF URL', status: 'error' });
+        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.(gif|webp)([?&].*)?$/i;
+        const yaplyRegex = /^https:\/\/cdn\.yaply\.chat\/.+$/;
+        if (!tenorRegex.test(attachment_tenor) && !yaplyRegex.test(attachment_tenor)) {
+            res.status(400).json({ message: 'Invalid GIF URL', status: 'error' });
             return;
         }
     }

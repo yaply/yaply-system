@@ -1085,8 +1085,6 @@ const CommentComponent = ({
           const shouldShowContinueThread =
             !focusedThread && isLastReplyAtMaxDepth;
 
-          console.log("Temp thread log:", tempThreadComments);
-
           return (
             <div
               key={reply.id}
@@ -1766,6 +1764,7 @@ const CommentComponent = ({
                           setPinnedComment={setPinnedComment}
                           isCommentSectionLocked={isCommentSectionLocked}
                           mods={mods}
+                          isPin={false}
                         />
                       </div>
                     </div>

@@ -22,13 +22,9 @@ export default function StorageAccessPrompt() {
     const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
     const isFirefox = /firefox/i.test(navigator.userAgent);
 
-    // Check Firefox ETP
-    console.log("Checking Firefox");
-    console.log("is firefox", isFirefox);
+
     const canUseLocalStorageFirefox = canUseLocalStorage();
-    console.log("can use local storage firefox", canUseLocalStorageFirefox);
     if (isFirefox && !canUseLocalStorage()) {
-        console.log("Firefox: Showing popup")
       setIsFirefoxPopupOpen(true);
     }
 
@@ -105,7 +101,6 @@ export default function StorageAccessPrompt() {
                   if (canUseLocalStorage()) {
                     clearInterval(interval);
                     setIsFirefoxPopupOpen(false);
-                    console.log("✅ Firefox: ETP disabled and storage available");
                   }
                 }, 2000);
               }}

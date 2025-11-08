@@ -27,9 +27,6 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
   const bio = userData.userBio || 'No bio available.';
   const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
-  console.log("userData for ProfilePopout:", JSON.parse(JSON.stringify(userData)));
-
-
   // Add click handler for profile redirect
   const handleProfileClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -62,7 +59,6 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
 
   const getDisplayNameStyle = (): React.CSSProperties => {
     const style: React.CSSProperties = {};
-    console.log("This is userData for ProfilePopout", userData);
     if (userData.has_colored_name_effect === false) return style
     if (userData.enable_name_effect === false) return style
 
@@ -81,7 +77,6 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
         if (userData.glow_animation === 'pulse') style.animation = `${userData.glow_animation}-glow 2s ease-in-out infinite`;
       }
     }
-    console.log("This is style for ProfilePopout", style);
     return style;
   };
 

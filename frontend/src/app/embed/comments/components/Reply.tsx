@@ -143,8 +143,6 @@ const ReplyComponent = ({
 
   const landing_page_url = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
 
-  console.log("This is section ID from Reply: " + sectionId);
-
   const react = (
     voteType: "up" | "down",
     commentId: string | number,
@@ -310,17 +308,14 @@ const ReplyComponent = ({
   const onCancelEdit = () => {
     setEditingId(null);
     if (reply.content) {
-      console.log("Comment has content");
       const mentionRegex = /@([\w-]+)/g;
       reply.content = reply.content.replace(mentionRegex, (match, username) => {
-        console.log("Looping through each mention match:", match); // Debugging line
         const user = mentionableUsers.find((user) => {
           const [, userName] = user.split(":::");
           return userName === username;
         });
 
         if (user) {
-          console.log("Found user:", user); // Debugging line
           const [displayName, userName, , UUID] = user.split(":::");
           if (reply.mentions)
             reply.mentions.push(UUID); // Add the UUID to the mentions array
@@ -426,31 +421,23 @@ const ReplyComponent = ({
   }, [reply, comments]);
 
   const getDisplayNameStyle = (): React.CSSProperties => {
-    console.log(
-      "🧩 [getDisplayNameStyle] Function called for reply:",
-      reply.commenter
-    );
 
     const style: React.CSSProperties = {};
 
     // Step 1: Check has_colored_name_effect
     if (reply.commenter?.has_colored_name_effect === false) {
-      console.log("⛔ Skipping style — has_colored_name_effect is false");
       return style;
     }
 
     // Step 2: Check enable_name_effect
     if (reply.commenter?.enable_name_effect === false) {
-      console.log("⛔ Skipping style — enable_name_effect is false");
       return style;
     }
 
     // Step 3: Apply name color if defined
     if (reply.commenter?.name_color) {
       style.color = reply.commenter.name_color;
-      console.log("✅ Applied name color:", style.color);
     } else {
-      console.log("ℹ️ No name_color set — using default (Tailwind)");
     }
 
     // Step 4: Apply glow effects if enabled
@@ -465,23 +452,10 @@ const ReplyComponent = ({
       ) {
         if (reply.commenter.glow_animation === "pulse") {
           style.animation = `${reply.commenter.glow_animation}-glow 2s ease-in-out infinite`;
-          console.log("💫 Applied glow animation:", style.animation);
-        } else {
-          console.log(
-            "⚠️ Unknown glow_animation type:",
-            reply.commenter.glow_animation
-          );
         }
-      } else {
-        console.log("ℹ️ No glow animation applied.");
       }
-    } else {
-      console.log(
-        "ℹ️ Glow disabled or no glow_color set — skipping glow styles."
-      );
     }
 
-    console.log("✅ Final computed style:", style);
     return style;
   };
 
@@ -752,8 +726,6 @@ const ReplyComponent = ({
               ) : null}
               {reply.replying_to &&
                 (() => {
-                  console.log("🧩 reply.replying_to:", reply.replying_to);
-                  console.log("📦 repliedContent:", repliedContent);
                   return (
                     <div className="mb-2 flex items-center gap-2 p-2 bg-foreground/20 border-l-4 border-text-secondary/40 rounded-r-md">
                       {/* Small avatar */}
@@ -1172,6 +1144,7 @@ const ReplyComponent = ({
                       setPinnedComment={setPinnedComment}
                       isCommentSectionLocked={isCommentSectionLocked}
                       mods={mods}
+                      isPin={false}
                     />
                   </div>
                 </div>

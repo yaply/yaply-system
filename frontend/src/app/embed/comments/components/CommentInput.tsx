@@ -487,7 +487,6 @@ export const CommentInput = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Submit on Shift+Enter
     if (e.key === "Enter" && e.shiftKey) {
-      console.log("Triggered shortcut to post comment.");
       handleSubmit(e);
     }
     // Cancel on Escape

@@ -89,9 +89,6 @@ export const ReplyForm = ({
 
       const textBeforeCursor = replyText.slice(0, cursorPosition);
       const mentionMatch = textBeforeCursor.match(/@([a-zA-Z0-9]*)$/);
-      console.log("Mention match:", mentionMatch);
-      console.log("Text before cursor:", textBeforeCursor);
-      console.log("Cursor position:", cursorPosition);
 
       if (mentionMatch || forceMentionList) {
         const searchTerm = mentionMatch?.[1].toLowerCase();
@@ -124,7 +121,6 @@ export const ReplyForm = ({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Backspace" && textareaRef.current) {
-        console.log("Backspace pressed in textarea");
         const cursorPosition = textareaRef.current.selectionStart;
         const textBeforeCursor = replyText.slice(0, cursorPosition);
         const mentionMatch = textBeforeCursor.match(/@[^ ]*$/);
@@ -152,28 +148,21 @@ export const ReplyForm = ({
   }, [replyText, forceMentionList, mentionableUsers]);
 
   const handleMentionClick = (user: string) => {
-    console.log("handleMentionClick triggered with user:", user);
     if (!textareaRef.current) {
       console.error("textareaRef.current is null");
       return;
     }
 
     const [_userDisplayName, userName, userPfp] = user.split(":::"); // eslint-disable-line @typescript-eslint/no-unused-vars
-    console.log("Extracted userName:", userName);
-    console.log("Extracted userPfp:", userPfp);
 
     const cursorPosition = textareaRef.current.selectionStart;
-    console.log("Cursor position:", cursorPosition);
 
     const textBeforeCursor = replyText.slice(0, cursorPosition);
     const textAfterCursor = replyText.slice(cursorPosition);
-    console.log("Text before cursor:", textBeforeCursor);
-    console.log("Text after cursor:", textAfterCursor);
 
     const updatedText =
       textBeforeCursor.replace(/@([a-zA-Z0-9]*)$/, `@${userName} `) +
       textAfterCursor;
-    console.log("Updated text:", updatedText);
 
     setReplyText(updatedText);
     setCurrentMentionList([]);
@@ -184,7 +173,6 @@ export const ReplyForm = ({
         textareaRef.current.selectionStart = textareaRef.current.selectionEnd =
           cursorPosition + userName.length + 2;
         textareaRef.current.focus();
-        console.log("Cursor moved to:", textareaRef.current.selectionStart);
       } else {
         console.error(
           "textareaRef.current is null during cursor repositioning"

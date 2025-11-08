@@ -5,6 +5,7 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { sanitizeComment } from "../hooks/useSanitizeComment";
 import { RiShieldStarLine } from "react-icons/ri";
 import { CommentActions } from "./CommentActions";
+import { useEffect } from "react";
 
 interface CommentProps {
   comment: CommentType;
@@ -15,6 +16,7 @@ interface CommentProps {
   comments: CommentType[];
   setPinnedComment: (value: CommentType | null) => void;
   isCommentSectionLocked: boolean;
+  isPin: boolean;
 }
 
 export const CommentPreview = ({
@@ -25,14 +27,14 @@ export const CommentPreview = ({
   setComments,
   comments,
   setPinnedComment,
-  isCommentSectionLocked
+  isCommentSectionLocked,
+  isPin,
 }: CommentProps) => {
+
   // Helper function to format timestamp based on time difference
   function formatTimestamp(date: string) {
-    console.log("Format Timestamp was ran.");
     const now: Date = new Date(); // Ensure 'now' is a Date object
     const commentDate: Date = new Date(date); // Parse ISO 8601 datetime string
-    console.log(commentDate);
     const diffInSeconds: number = Math.floor(
       (now.getTime() - commentDate.getTime()) / 1000
     ); // Use getTime() to ensure numeric operations
@@ -58,10 +60,8 @@ export const CommentPreview = ({
   }
 
   function formatTimestamp__unix(timestamp: number) {
-    console.log("Format Timestamp was ran.");
     const now: Date = new Date(); // Ensure 'now' is a Date object
     const commentDate: Date = new Date(timestamp * 1000); // Convert Unix timestamp to milliseconds
-    console.log(commentDate);
     const diffInSeconds: number = Math.floor(
       (now.getTime() - commentDate.getTime()) / 1000
     ); // Use getTime() to ensure numeric operations
@@ -90,22 +90,14 @@ export const CommentPreview = ({
     if (comment.content) {
       comment.content = sanitizeComment(comment.content);
 
-      console.log("Comment has content");
       const mentionRegex = /(?<!<a[^>]*?>)@(\w+)/g;
       comment.content = comment.content.replace(mentionRegex, (match, username) => {
-        console.log("Looping through each mention match:", match); // Debugging line
         const user = mentionableUsers.find((user) => {
-          console.log("======== START FORMAT MENTIONS COMMENT PREVIEW DEBUG ========");
-          console.log("Mentionable user:", user)
-          console.log("Username to match with:", username)
-          console.log("Username from :::", user.split(":::")[1]);
           const [, userName] = user.split(":::");
-          console.log("======== END FORMAT MENTIONS COMMENT PREVIEW DEBUG ========");
           return userName === username;
         });
 
         if (user) {
-          console.log("Found user:", user); // Debugging line
           const [displayName, userName, , UUID] = user.split(":::");
           if (comment.mentions) comment.mentions.push(UUID); // Add the UUID to the mentions array
           else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
@@ -209,6 +201,7 @@ export const CommentPreview = ({
                   setPinnedComment={setPinnedComment}
                   isCommentSectionLocked={isCommentSectionLocked}
                   mods={mods}
+                  isPin={isPin}
                 />
               </div>
 

@@ -13,11 +13,17 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
+
+const normalizeCdnUrl = (url?: string | null) => {
+    if (!url) return null;
+    if (!url.startsWith("https://cdn.yaply.chat")) return url;
+    return url.split(/[?&]/)[0];
+};
 
 router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
     if (!req.user) {
@@ -143,14 +149,16 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     }
     if (attachment_tenor) {
         // verify it's either a Tenor GIF or an i.ibb.co GIF
-        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.gif$/;
+        const tenorRegex = /^https:\/\/(media\.)?tenor\.com\/.+\.(gif|webp)([?&].*)?$/i;
         const ibbRegex = /^https:\/\/i\.ibb\.co\/.+$/;
+        const yaplyRegex = /^https:\/\/cdn\.yaply\.chat\/.+$/;
 
-        if (!tenorRegex.test(attachment_tenor) && !ibbRegex.test(attachment_tenor)) {
+        console.log(attachment_tenor);
+        if (!tenorRegex.test(attachment_tenor) && !ibbRegex.test(attachment_tenor) && !yaplyRegex.test(attachment_tenor)) {
             res.status(400).json({ message: 'Invalid GIF URL. Only Tenor or i.ibb.co GIFs are allowed.', status: 'error' });
             return;
         }
-    }
+    }//
 
     // Ensure that either content or attachment is provided
     if (!comment_content && !attachment && !attachment_tenor) {
@@ -162,13 +170,6 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     if (comment_content && comment_content.length > 1000) {
         res.status(400).json({ message: 'Max comment length is 1000 characters', status: 'error' });
         return;
-    }
-
-    let uploaded_attachment: string | null = null;
-    if (attachment) {
-        uploaded_attachment = await uploadToR2(attachment.buffer, attachment.mimetype);
-    } else if (attachment_tenor) {
-        uploaded_attachment = await uploadToR2__link(attachment_tenor);
     }
 
     // Ensure comment_id is provided
@@ -196,30 +197,68 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         return;
     }
 
-    // ✅ determine if old attachment must be scheduled for deletion
-    const oldAttachment = existingComment.attachment;
-    const newAttachment = uploaded_attachment; // may be null if removed
-    const attachmentRemoved = !newAttachment && oldAttachment !== null;
-    const attachmentReplaced = newAttachment && oldAttachment && newAttachment !== oldAttachment;
+    const oldAttachmentRaw = existingComment.attachment || null;
+    const oldAttachment = normalizeCdnUrl(oldAttachmentRaw);
 
-    if (attachmentRemoved || attachmentReplaced) {
+    // normalize incoming URL (might be undefined/null when removing)
+    const incomingUrlRaw = (attachment_tenor && typeof attachment_tenor === "string" && attachment_tenor.trim() !== "")
+        ? attachment_tenor.trim()
+        : null;
+
+    const incomingUrl = normalizeCdnUrl(incomingUrlRaw);
+
+    // start with assumption: keep whatever is already stored
+    let newAttachment: string | null = oldAttachment;
+
+    // CASE 1: user uploaded a new file (multipart)
+    if (attachment) {
+        newAttachment = await uploadToR2(attachment.buffer, attachment.mimetype);
+    }
+    // CASE 2: user provided a URL string (not removal)
+    else if (incomingUrl) {
+        const isSameAsOld = oldAttachment && incomingUrl === oldAttachment;
+
+        if (isSameAsOld) {
+            // same asset (possibly came in with &w=...), keep current stored value
+            newAttachment = oldAttachment;
+        } else if (incomingUrl.startsWith("https://cdn.yaply.chat")) {
+            // already on our CDN but different id → treat as replace without re-upload
+            newAttachment = incomingUrl;
+        } else {
+            // external link (tenor/i.ibb/etc.) → fetch and upload to our R2
+            newAttachment = await uploadToR2__link(incomingUrl);
+        }
+    }
+    // CASE 3: removal intent (no file and no URL field or empty)
+    else {
+        newAttachment = null;
+    }
+
+    // decide deletion scheduling (compare normalized values)
+    const attachmentRemoved = !!oldAttachment && !newAttachment;
+    const attachmentReplaced = !!oldAttachment && !!newAttachment && oldAttachment !== newAttachment;
+
+    // only schedule delete if we actually changed/removed AND the old file is ours
+    const oldIsOurs = !!oldAttachment && oldAttachment.startsWith("https://cdn.yaply.chat");
+    if ((attachmentRemoved || attachmentReplaced) && oldIsOurs) {
         await prisma.attachmentsToBeDeleted.create({
             data: {
-                file_url: oldAttachment!,
-                user_id: req.user?.userId ?? null,
+                file_url: oldAttachment,
+                user_id: req.user!.userId,
                 comment_id: number_comment_id,
                 type: "comment_attachment",
-                delete_after: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
-            }
+                delete_after: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+            },
         });
     }
+
 
     // Update the comment
     const updatedComment = await prisma.comment.update({
         where: { id: number_comment_id },
         data: {
             content: comment_content || null,
-            attachment: uploaded_attachment || null,
+            attachment: newAttachment,
             attachment_is_spoiler: isSpoiler !== undefined ? isSpoiler : false,
             is_edited: true,
         },

@@ -26,6 +26,7 @@ interface CommentActionsProps {
   setPinnedComment: (value: Comment | null) => void;
   isCommentSectionLocked: boolean;
   mods: string[];
+  isPin?: boolean;
 }
 
 const DATE_MAPPINGS_UNIX_TIMESTAMP = {
@@ -45,6 +46,7 @@ export const CommentActions = ({
   setPinnedComment,
   isCommentSectionLocked,
   mods,
+  isPin,
 }: CommentActionsProps) => {
   // ALL HOOKS MUST BE DECLARED BEFORE ANY EARLY RETURNS
   const [activeDropdown, setActiveDropdown] = useState(false);
@@ -55,7 +57,7 @@ export const CommentActions = ({
   const unbanPopupRef = useRef<HTMLDivElement>(null);
   const [showBanPopup, setShowBanPopup] = useState<boolean>(false);
   const banPopupRef = useRef<HTMLDivElement>(null);
-
+  
   /*     const [showReportPopup, setShowReportPopup] = useState<boolean>(false); */
   const [reportModalState, setReportModalState] = useState<{
     isOpen: boolean;
@@ -83,10 +85,6 @@ export const CommentActions = ({
 
   useEffect(() => {
     const snapshot_temp = JSON.parse(JSON.stringify(comments));
-    console.log(
-      "updating comments: Comments snapshot from useEffect:",
-      snapshot_temp
-    );
   }, [comments]);
 
   const handlePin = () => {
@@ -138,10 +136,6 @@ export const CommentActions = ({
       },
     };
     const snapshot = JSON.parse(JSON.stringify(comments));
-    console.log(
-      "updating comments: Comments snapshot before delete:",
-      snapshot
-    );
 
     /*if (commentObj.level <= 2) {
             console.log('--- START updating comments ---');
@@ -195,11 +189,6 @@ export const CommentActions = ({
         }*/
 
     const snapshot2 = JSON.parse(JSON.stringify(comments));
-    console.log(
-      "updating comments: Comments snapshot after delete:",
-      snapshot2
-    );
-    debugger;
 
     try {
       const accessToken = localStorage.getItem("access_token");
@@ -317,8 +306,6 @@ export const CommentActions = ({
     if (commentObj.is_deleted) {
       return; // Do not allow copying link if the comment is deleted
     }
-
-    console.log("Sending link to Yaply...");
 
     window.parent.postMessage(
       {
@@ -669,21 +656,6 @@ export const CommentActions = ({
     closeReportModal(); // Close modal after submission attempt
   };
 
-  console.log("🔍 Ban Button Condition Debug:", {
-    "!commentObj.is_deleted": !commentObj.is_deleted,
-    "userData?.isModerator": userData?.isModerator,
-    "userData?.userId !== commentObj.commenter_id":
-      userData?.userId !== commentObj.commenter_id,
-    "!mods.includes(commentObj.commenter_id || 'id')": !mods.includes(
-      commentObj.commenter_id || "id"
-    ),
-    "commentObj.commenter.bans !== undefined":
-      commentObj.commenter?.bans !== undefined,
-    "commentObj.commenter?.bans.length === 0":
-      commentObj.commenter?.bans?.length === 0,
-    "commentObj.commenter.bans": commentObj.commenter?.bans,
-  });
-
   return (
     <div className="comment-actions">
       <button
@@ -733,7 +705,7 @@ export const CommentActions = ({
                 <span>Share</span>
               </button>
             )}
-            {!commentObj.is_deleted &&
+            {!commentObj.is_deleted && !commentObj.isHighlighted && !isPin &&
               userData &&
               commentObj.commenter_id === userData.userId &&
               !userData.isBanned &&

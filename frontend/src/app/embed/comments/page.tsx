@@ -69,6 +69,8 @@ function CommentsEmbedContent() {
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
   const [offset, setOffset] = useState<number>(200); // Use state instead of letting variable
 
+  const[pinnedCommentId, setPinnedCommentId] = useState<number | null>(null);
+
   const searchParams = useSearchParams();
   const comment_section_id = searchParams.get("comment_section_id") || "";
   const decoded_comment_section_id = comment_section_id
@@ -82,27 +84,13 @@ function CommentsEmbedContent() {
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      console.log("Received message event:", event);
-      console.log("Current origin:", window.location.origin);
-      console.log("Event origin:", event.origin);
-
       const { access_token, refresh_token } = event.data || {};
 
       if (access_token && refresh_token) {
-        console.log("✅ Received tokens from popup:", {
-          access_token,
-          refresh_token,
-        });
 
         // Store tokens
         localStorage.setItem("access_token", access_token);
         localStorage.setItem("refresh_token", refresh_token);
-
-        // Double-check they’re stored
-        console.log("LocalStorage check:", {
-          access_token: localStorage.getItem("access_token"),
-          refresh_token: localStorage.getItem("refresh_token"),
-        });
 
         window.location.reload();
       }
@@ -315,7 +303,6 @@ function CommentsEmbedContent() {
     try {
       const refreshToken = localStorage.getItem("refresh_token");
       if (!refreshToken) {
-        console.log("No refresh token found");
         return false;
       }
 
@@ -327,7 +314,6 @@ function CommentsEmbedContent() {
       });
 
       if (!response.ok) {
-        console.log("Failed to refresh access token...");
         return false;
       }
 
@@ -369,7 +355,6 @@ function CommentsEmbedContent() {
     try {
       const accessToken = localStorage.getItem("access_token");
       if (!accessToken) {
-        console.log("No access token found");
         setUserData(null);
         return;
       }
@@ -429,10 +414,6 @@ function CommentsEmbedContent() {
 
         let upvoted: boolean = false;
         let downvoted: boolean = false;
-        console.log("UPVOTE CHECK");
-        console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
-        console.log("UPVOTE CHECK COMMENT.COMMENTER.USER_ID", userData?.userId);
-        console.log("UPVOTE CHECK COMMENT.UPVOTERS", comment.upvoters);
         if (
           (comment.upvoters ?? []).some((u) => u.user_id === userData?.userId)
         ) {
@@ -575,8 +556,6 @@ function CommentsEmbedContent() {
             highlightComment: highlightedComment || "null",
           }).toString();
 
-          console.log(encodeURIComponent(decoded_comment_section_id));
-
           // Construct the full URL with query parameters
           const url = `${backendUrl}/api/comments/get_comments?${params}`;
 
@@ -590,8 +569,6 @@ function CommentsEmbedContent() {
           } catch {
             // If failed, leave userIp as empty string
           }
-
-          console.log("User IP Address:", userIp);
 
           const accessToken = localStorage.getItem("access_token");
           const headers: Record<string, string> = {
@@ -614,7 +591,6 @@ function CommentsEmbedContent() {
           }
 
           const data = await response.json();
-          console.log(data);
           const commentsWithReplies = buildCommentTree(data.data.comments);
           setComments(commentsWithReplies);
           setCommentsCounter(data.data.comments_count || 0);
@@ -622,6 +598,7 @@ function CommentsEmbedContent() {
           setIsCommentSectionLocked(data.data.is_locked);
           setHasWebsiteRules(data.data.has_rules || false);
           setMemberSince(data.data.user_member_since ?? null);
+          setPinnedCommentId(data.data.pinned_comment_id || null);
           if (data.data.pinned_comment) {
             setPinnedComment(data.data.pinned_comment);
           }
@@ -688,8 +665,6 @@ function CommentsEmbedContent() {
       setPreventSortOnNextUpdate(false);
       return;
     }
-
-    console.log("🔄 Sorting comments with sort method:", sortBy);
     const sortedComments = [...comments]; // Copy the comments to avoid mutating the original array
 
     const sortFunction =
@@ -848,22 +823,17 @@ function CommentsEmbedContent() {
   }, []);
 
   const handleSubmit = (text: string, parentId: number | null = null) => {
-    console.log("We're handling submit...");
     let selectedImage: File | string | null = null;
     let imageIsSpoiler: boolean = false;
     let hasGifAttached: boolean = false;
     // Check if parentId is null
 
-    console.log("parentId:", parentId);
-
     let parentCommentUserIdForThreads: string | null = null;
     let parentCommentUserDisplayNameForThreads: string | null = null;
     let parentCommentUserNameForThreads: string | null = null; // <-- Add this
-    console.log("Comments from thread:", commentsFromThread);
     commentsFromThread.forEach((element) => {
       if (element.id === parentId && element.commenter) {
         // Ensure commenter object exists
-        console.log("Found comment from thread...");
         parentCommentUserIdForThreads = element.commenter.user_id;
         parentCommentUserDisplayNameForThreads =
           element.commenter.user_display_name;
@@ -889,9 +859,6 @@ function CommentsEmbedContent() {
 
         // Clear the attachment from the input field after selecting the image
         fileInput.value = "";
-
-        // Optionally, you can handle the image preview or reset the input field here
-        console.log("Image attached to the comment:", selectedImage);
       } else if (gif) {
         selectedImage = gif;
 
@@ -903,9 +870,6 @@ function CommentsEmbedContent() {
 
         hasGifAttached = true;
 
-        console.log("Image attached to the comment:", selectedImage);
-      } else {
-        console.log("No image found in the main comment input.");
       }
     } else {
       // Attempt to extract an optional image from the reply comment input
@@ -925,9 +889,6 @@ function CommentsEmbedContent() {
 
         // Clear the attachment from the input field after selecting the image
         fileInput.value = "";
-
-        // Optionally, you can handle the image preview or reset the input field here
-        console.log("Image attached to the comment:", selectedImage);
       } else if (gif) {
         selectedImage = gif;
 
@@ -939,9 +900,6 @@ function CommentsEmbedContent() {
 
         hasGifAttached = true;
 
-        console.log("Image attached to the comment:", selectedImage);
-      } else {
-        console.log("No image found in the main comment input.");
       }
     }
 
@@ -989,7 +947,6 @@ function CommentsEmbedContent() {
     if (parentId) {
       // If replying to a comment
       setComments((prevComments) => {
-        console.log("This is comments:", comments);
         const findAndAddReply = (comments: CommentType[]): CommentType[] => {
           return comments.map((c) => {
             if (c.id === parentId) {
@@ -1034,7 +991,6 @@ function CommentsEmbedContent() {
     } else {
       // If adding a new top-level comment, add it to the top
       // New comments should appear at the top regardless of sort order for immediate feedback
-      console.log("🚀 Adding optimistic comment to top of list");
       setComments((prev) => [newComment, ...prev]);
       setPreventSortOnNextUpdate(true); // Prevent immediate re-sorting
     }
@@ -1069,10 +1025,8 @@ function CommentsEmbedContent() {
           return;
         }
 
-        console.log("Checking if replying_to is null...");
         if (!parentAuthor || parentAuthor === "") {
           // This logic might need review if parentAuthor is only a UUID
-          console.log("It is... Setting new replying to...");
           newComment.replying_to = {
             user_id: parentCommentUserIdForThreads, // Already potentially null from extraction
             user_display_name: parentCommentUserDisplayNameForThreads, // Already potentially null
@@ -1082,7 +1036,6 @@ function CommentsEmbedContent() {
           if (parentCommentUserIdForThreads) {
             parentAuthor = parentCommentUserIdForThreads;
           }
-          console.log("New replying to: ", newComment.replying_to);
         }
 
         const formData = new FormData();
@@ -1126,7 +1079,7 @@ function CommentsEmbedContent() {
               `${error_message} (Timestamp: ${unixTimestamp})`
             );
             setWhichCommentError(newComment.id);
-            console.log(newComment.error);
+            console.log("Error submitting comment:", newComment.error);
           } catch {
             error_message += " Unknown error. Contact support.";
             newComment.error = error_message;
@@ -1135,31 +1088,19 @@ function CommentsEmbedContent() {
               `${error_message} (Timestamp: ${unixTimestamp})`
             );
             setWhichCommentError(newComment.id);
-            console.log(newComment.error);
+            console.log("Error submitting comment:", newComment.error);
           }
 
           throw new Error();
         }
 
         const data = await response.json();
-        console.log("Comment submitted:", data);
 
-        // Once the comment is successfully added, update the comment with the real ID
-        console.log(
-          "📝 Updating comment with real ID from backend:",
-          data.data.id
-        );
         setComments((prevComments) => {
           const updatedComments = prevComments.map((c, i) => {
-            console.log(
-              `\n🧱 Processing top-level comment [${i}] with ID:`,
-              c.id
-            );
-
             // --- CASE 1: Direct match with newComment ---
             if (c.id === newComment.id) {
               let updatedContent = c.content;
-              console.log("📝 Original content:", updatedContent);
 
               if (updatedContent) {
                 const mentionRegex = /@(\w+)/g;
@@ -1173,10 +1114,6 @@ function CommentsEmbedContent() {
 
                     if (user) {
                       const [displayName, userName, , UUID] = user.split(":::");
-                      console.log(
-                        `👤 Mention found: @${displayName} (${UUID})`
-                      );
-
                       if (c.mentions) {
                         c.mentions.push(UUID);
                       } else {
@@ -1195,7 +1132,6 @@ function CommentsEmbedContent() {
               const sanitized = updatedContent
                 ? sanitizeComment(updatedContent)
                 : null;
-              console.log("✅ Sanitized content:", sanitized);
 
               const updatedComment = {
                 ...c,
@@ -1218,54 +1154,103 @@ function CommentsEmbedContent() {
                 },
               };
 
-              console.log("🎯 Updated top-level comment:", updatedComment);
               return updatedComment;
             }
 
             // --- CASE 2: Check for replies (nested comments) ---
             if (c.replies.length > 0) {
-              console.log(
-                `↳ Comment [${c.id}] has ${c.replies.length} replies. Checking nested level 1...`
-              );
 
               const updatedReplies = c.replies.map((r, j) => {
-                console.log(`   🔹 Processing reply [${j}] with ID:`, r.id);
 
                 // Direct child (nested level 1)
                 if (r.id === newComment.id) {
-                  console.log("✅ Found match at nested level 1!");
+                  let updatedContentReply = r.content;
+
+                  if (updatedContentReply) {
+                    const mentionRegex = /@(\w+)/g;
+                    updatedContentReply = updatedContentReply.replace(
+                      mentionRegex,
+                      (match, username) => {
+                        const user = mentionableUsers.find((user) => {
+                          const [, userName] = user.split(":::");
+                          return userName === username;
+                        });
+
+                        if (user) {
+                          const [displayName, userName, , UUID] = user.split(":::");
+                          if (c.mentions) {
+                            c.mentions.push(UUID);
+                          } else {
+                            c.mentions = [UUID];
+                          }
+
+                          return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+                        }
+
+                        console.warn("⚠️ Mentioned user not found:", username);
+                        return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
+                      }
+                    );
+                  }
+
+                  const sanitized = updatedContentReply
+                    ? sanitizeComment(updatedContentReply)
+                    : null;
+
                   const updatedReply = {
                     ...r,
                     id: data.data.id,
+                    content: sanitized,
                     attachment: data.data.attachment,
                   };
-                  console.log("🎯 Updated nested level 1 reply:", updatedReply);
                   return updatedReply;
                 }
 
                 // --- CASE 3: Check for replies of replies (nested level 2) ---
                 if (r.replies && r.replies.length > 0) {
-                  console.log(
-                    `      ↪️ Reply [${r.id}] has ${r.replies.length} nested replies. Checking nested level 2...`
-                  );
 
                   const updatedLevel2Replies = r.replies.map((rr, k) => {
-                    console.log(
-                      `         🧩 Processing nested level 2 reply [${k}] with ID:`,
-                      rr.id
-                    );
                     if (rr.id === newComment.id) {
-                      console.log("✅ Found match at nested level 2!");
-                      const updatedLevel2 = {
-                        ...rr,
+                      let updatedContentReply2 = r.content;
+
+                      if (updatedContentReply2) {
+                        const mentionRegex = /@(\w+)/g;
+                        updatedContentReply2 = updatedContentReply2.replace(
+                          mentionRegex,
+                          (match, username) => {
+                            const user = mentionableUsers.find((user) => {
+                              const [, userName] = user.split(":::");
+                              return userName === username;
+                            });
+
+                            if (user) {
+                              const [displayName, userName, , UUID] = user.split(":::");
+                              if (c.mentions) {
+                                c.mentions.push(UUID);
+                              } else {
+                                c.mentions = [UUID];
+                              }
+
+                              return `<a href="/u/${userName}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@${displayName}</a>`;
+                            }
+
+                            console.warn("⚠️ Mentioned user not found:", username);
+                            return `<a href="/404" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">@unknown-user</a>`;
+                          }
+                        );
+                      }
+
+                      const sanitized = updatedContentReply2
+                        ? sanitizeComment(updatedContentReply2)
+                        : null;
+
+                      const updatedReply = {
+                        ...r,
                         id: data.data.id,
+                        content: sanitized,
                         attachment: data.data.attachment,
                       };
-                      console.log(
-                        "🎯 Updated nested level 2 reply:",
-                        updatedLevel2
-                      );
-                      return updatedLevel2;
+                      return updatedReply;
                     }
                     return rr;
                   });
@@ -1278,17 +1263,8 @@ function CommentsEmbedContent() {
 
               return { ...c, replies: updatedReplies };
             }
-
-            console.log(
-              "⏭️ No match found for this comment, returning unchanged."
-            );
             return c;
           });
-
-          console.log(
-            "\n✅ Final updated comments structure:",
-            updatedComments
-          );
           return updatedComments;
         });
 
@@ -1303,7 +1279,7 @@ function CommentsEmbedContent() {
         console.error("Error submitting comment:", error);
       }
     };
-
+ 
     submitComment();
   };
 
@@ -1540,21 +1516,44 @@ function CommentsEmbedContent() {
 
       <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
         {userData && !userData.has_verified && (
-          <div className="bg-red-50 border border-red-300 text-red-800 rounded-lg shadow-sm mb-4 p-4 flex items-center justify-between">
-            <div className="text-sm font-medium">
-              You must verify your email to avoid account deletion.
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg shadow-md mb-6 overflow-hidden">
+            <div className="px-3 sm:px-4 py-3 sm:py-3.5">
+              <div className="flex items-start gap-2 sm:gap-3">
+                <div className="w-6 h-6 sm:w-8 sm:h-8 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
+                  <svg
+                    className="w-3 h-3 sm:w-4 sm:h-4 text-amber-600 dark:text-amber-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm sm:text-base font-semibold text-text-primary mb-1">
+                    Email Verification Required
+                  </h3>
+                  <p className="text-xs sm:text-sm text-text-secondary leading-relaxed">
+                    You must verify your email to avoid account deletion. Check your inbox for the verification link.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 sm:mt-4 flex flex-col sm:flex-row gap-2 sm:ml-11">
+                <button
+                  className="flex-1 sm:flex-initial px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:ring-offset-1 focus:ring-offset-background"
+                  onClick={() => {
+                    const verifyUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/settings?tab=account`;
+                    window.open(verifyUrl, "_blank", "noopener,noreferrer");
+                  }}
+                  type="button"
+                >
+                  Verify Email
+                </button>
+              </div>
             </div>
-
-            <button
-              className="ml-4 bg-red-600 hover:bg-red-700 text-white py-1 px-3 rounded text-xs font-semibold transition-colors"
-              onClick={() => {
-                const verifyUrl = `${process.env.NEXT_PUBLIC_LANDING_PAGE_URL}/settings?tab=account`;
-                window.open(verifyUrl, "_blank", "noopener,noreferrer");
-              }}
-              type="button"
-            >
-              Verify Email
-            </button>
           </div>
         )}
         {hasWebsiteRules && (
@@ -1614,48 +1613,50 @@ function CommentsEmbedContent() {
               </button>
 
               {/* Title */}
-              <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center space-x-2">
-                <AlertTriangle className="w-5 h-5 text-amber-600" />
+              <h2 className="text-lg font-semibold text-text-primary mb-4 flex items-center space-x-2">
+                <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-500" />
                 <span>Restriction Details</span>
               </h2>
 
-              <div className="space-y-3 text-sm text-foreground/90">
+              <div className="space-y-3 text-sm">
                 {/* Account age restriction */}
                 {canPostCommentsBecauseOfAccountAgeRequirement !== true && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong className="text-amber-800">
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
+                    <strong className="text-amber-800 dark:text-amber-400">
                       Commenting restricted:
                     </strong>{" "}
                     Your account is too new to post comments. You’ll be able to
                     post in{" "}
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-500">
                       {
                         timeRemainingUntilAbleToPostCommentsBecauseOfAccountAgeRequirement
                       }
                     </span>
-                    .
+                    <span className="text-text-secondary">.</span>
                   </div>
                 )}
 
                 {/* Global attachment restriction */}
                 {attachmentsDisabledGlobally && (
-                  <div className="bg-rose-50 border border-rose-200 rounded-lg p-3">
-                    <strong className="text-rose-800">
+                  <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/50 rounded-lg p-3">
+                    <strong className="text-rose-800 dark:text-rose-400">
                       Attachments disabled:
                     </strong>{" "}
-                    This website currently has attachments disabled for
-                    everyone.
+                    <span className="text-text-secondary">
+                      This website currently has attachments disabled for
+                      everyone.
+                    </span>
                   </div>
                 )}
 
                 {/* Member-age-based attachment restriction */}
                 {!attachmentsDisabledGlobally && !allowAttachments && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong className="text-amber-800">
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
+                    <strong className="text-amber-800 dark:text-amber-400">
                       Attachment restricted:
                     </strong>{" "}
                     You’ll be able to upload attachments in{" "}
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-500">
                       {timeRemainingUntilAbleToPostAttachments}
                     </span>
                     .
@@ -1664,12 +1665,12 @@ function CommentsEmbedContent() {
 
                 {/* Upvoting restriction */}
                 {!allowUpvoting && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong className="text-amber-800">
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg p-3">
+                    <strong className="text-amber-800 dark:text-amber-400">
                       Upvoting restricted:
                     </strong>{" "}
                     You’ll be able to upvote comments in{" "}
-                    <span className="font-medium text-amber-700">
+                    <span className="font-medium text-amber-700 dark:text-amber-500">
                       {timeRemainingUntilAbleToUpvote}
                     </span>
                     .
@@ -1681,7 +1682,7 @@ function CommentsEmbedContent() {
                   allowAttachments &&
                   allowUpvoting &&
                   !attachmentsDisabledGlobally && (
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-800">
+                    <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800/50 rounded-lg p-3 text-green-800 dark:text-green-400">
                       ✅ You currently have no active restrictions.
                     </div>
                   )}
@@ -1855,6 +1856,7 @@ function CommentsEmbedContent() {
                       comments={comments}
                       setPinnedComment={setPinnedComment}
                       isCommentSectionLocked={isCommentSectionLocked}
+                      isPin={false}
                     />
                   </div>
                 </div>
@@ -1891,6 +1893,7 @@ function CommentsEmbedContent() {
                       comments={comments}
                       setPinnedComment={setPinnedComment}
                       isCommentSectionLocked={isCommentSectionLocked}
+                      isPin={true}
                     />
                   </div>
                 </div>
