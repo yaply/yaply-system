@@ -51,7 +51,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     console.error(err);
     res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
     return;
-  }  
+  }
 
   // Verify username
   const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/; // Alphanumeric and underscores, 3-20 characters
@@ -80,7 +80,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
   }
 
   // Verify password
-  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
+  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*?&^#()_+\-={}[\]|\\:;"'<>,./~`]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
   if (!passwordRegex.test(password)) {
     res.status(400).json({ message: 'Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.' });
     return;
