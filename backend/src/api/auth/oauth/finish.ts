@@ -24,7 +24,7 @@ const rateLimiter = rateLimit({
   message: "Too many requests, please try again later.",
 });
 
-router.post('/',rateLimiter, async (req, res) => {
+router.post('/', rateLimiter, async (req, res) => {
   const { token, turnstileToken } = req.body;
   let { display_name, password } = req.body;
 
@@ -54,7 +54,7 @@ router.post('/',rateLimiter, async (req, res) => {
     console.error(err);
     res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
     return;
-  }  
+  }
 
   try {
     const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET as string) as any;
@@ -82,7 +82,7 @@ router.post('/',rateLimiter, async (req, res) => {
     }
 
     // Verify password
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*?&^#()_+\-={}[\]|\\:;"'<>,./~`]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
     if (!passwordRegex.test(password)) {
       res.status(400).json({ message: 'Error during 0Auth validation: Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.' });
       return;
