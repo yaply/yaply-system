@@ -4,6 +4,7 @@ import type { Comment as CommentType, UserData, GifResult } from "../types";
 import { Comment as CommentComponent } from "../components/Comment";
 import { CommentFooter } from "./CommentFooter";
 import { ImageModal } from "./ImageModal";
+import AdUnit from "./AdUnit";
 
 interface CommentListProps {
   comments: CommentType[];
@@ -216,71 +217,78 @@ function CommentList({
           <div>
             {comments.length > 0 ? (
               comments.map((comment, idx) => (
-                <motion.div
-                  key={`comment-motion-${comment.id}`}
-                  custom={idx}
-                  variants={itemVariants}
-                  exit="exit"
-                >
-                  <CommentComponent
-                    key={comment.id || `temp-comment`}
-                    id={`comment-${idx}`}
-                    comment={comment}
-                    replyingTo={replyingTo}
-                    setReplyingTo={setReplyingTo}
-                    onReplySubmit={handleSubmit}
-                    insertFormat={insertFormat}
-                    timestamp={
-                      timestamps[comment.id] ||
-                      formatTimestamp(Number(comment.commented_time))
-                    }
-                    onVote={handleVote}
-                    currentVote={votes[comment.id]}
-                    votes={votes}
-                    index={idx}
-                    totalComments={comments.length}
-                    onNavigateComment={handleNavigateComment}
-                    isActive={idx === activeCommentIndex}
-                    commentSectionId={commentSectionId}
-                    sortKey={sortKey}
-                    userData={userData}
-                    setHasAttachmentMainComment={setHasAttachmentMainComment}
-                    hasAttachmentMainComment={hasAttachmentMainComment}
-                    openImageModal={openImageModal}
-                    errorWhenSubmitting={errorWhenSubmitting}
-                    editingId={editingId}
-                    setEditingId={setEditingId}
-                    comments={comments}
-                    setComments={setComments}
-                    setErrorWhenSubmitting={setErrorWhenSubmitting}
-                    whichCommentError={whichErrorComment}
-                    setWhichCommentError={setWhichErrorComment}
-                    setPinnedComment={setPinnedComment}
-                    mods={mods}
-                    mentionableUsers={mentionableUsers}
-                    setMentionableUsers={setMentionableUsers}
-                    setCommentsFromThread={setCommentsFromThread}
-                    isCommentSectionLocked={isCommentSectionLocked}
-                    gifResults={gifResults}
-                    handleFetchGifs={handleFetchGifs}
-                    canPostCommentsBecauseOfAccountAgeRequirement={
-                      canPostCommentsBecauseOfAccountAgeRequirement
-                    }
-                    allowAttachments={allowAttachments}
-                    allowUpvoting={allowUpvoting}
-                    attachmentsDisabledGlobally={attachmentsDisabledGlobally}
-                  />
-                </motion.div>
+                <div key={comment.id}>
+                  <motion.div
+                    custom={idx}
+                    variants={itemVariants}
+                    exit="exit"
+                  >
+                    <CommentComponent
+                      key={comment.id || `temp-comment`}
+                      id={`comment-${idx}`}
+                      comment={comment}
+                      replyingTo={replyingTo}
+                      setReplyingTo={setReplyingTo}
+                      onReplySubmit={handleSubmit}
+                      insertFormat={insertFormat}
+                      timestamp={
+                        timestamps[comment.id] ||
+                        formatTimestamp(Number(comment.commented_time))
+                      }
+                      onVote={handleVote}
+                      currentVote={votes[comment.id]}
+                      votes={votes}
+                      index={idx}
+                      totalComments={comments.length}
+                      onNavigateComment={handleNavigateComment}
+                      isActive={idx === activeCommentIndex}
+                      commentSectionId={commentSectionId}
+                      sortKey={sortKey}
+                      userData={userData}
+                      setHasAttachmentMainComment={setHasAttachmentMainComment}
+                      hasAttachmentMainComment={hasAttachmentMainComment}
+                      openImageModal={openImageModal}
+                      errorWhenSubmitting={errorWhenSubmitting}
+                      editingId={editingId}
+                      setEditingId={setEditingId}
+                      comments={comments}
+                      setComments={setComments}
+                      setErrorWhenSubmitting={setErrorWhenSubmitting}
+                      whichCommentError={whichErrorComment}
+                      setWhichCommentError={setWhichErrorComment}
+                      setPinnedComment={setPinnedComment}
+                      mods={mods}
+                      mentionableUsers={mentionableUsers}
+                      setMentionableUsers={setMentionableUsers}
+                      setCommentsFromThread={setCommentsFromThread}
+                      isCommentSectionLocked={isCommentSectionLocked}
+                      gifResults={gifResults}
+                      handleFetchGifs={handleFetchGifs}
+                      canPostCommentsBecauseOfAccountAgeRequirement={
+                        canPostCommentsBecauseOfAccountAgeRequirement
+                      }
+                      allowAttachments={allowAttachments}
+                      allowUpvoting={allowUpvoting}
+                      attachmentsDisabledGlobally={attachmentsDisabledGlobally}
+                    />
+                  </motion.div>
+
+                  {/* insert ad every 4–5 comments, or after all if few */}
+                  {(idx + 1) % 5 === 0 || idx === comments.length - 1 || idx === 0 ? <AdUnit /> : null}
+                </div>
               ))
             ) : (
-              <motion.p
-                className="text-text-secondary text-center"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-              >
-                No comments yet, start the conversation now!
-              </motion.p>
+              <>
+                <motion.p
+                  className="text-text-secondary text-center"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  No comments yet, start the conversation now!
+                </motion.p>
+                <AdUnit /> {/* show ad even when no comments */}
+              </>
             )}
           </div>
         </AnimatePresence>

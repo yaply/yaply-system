@@ -7,10 +7,10 @@ const prisma = new PrismaClient();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -64,12 +64,17 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         // 1️⃣ Fetch full comment before deleting
         const comment = await prisma.comment.findUnique({
             where: { id: Number(comment_id) },
+            include: { childComments: true },
         });
 
         if (!comment) {
             res.status(404).json({ message: "Comment not found.", status: "error" });
             return;
         }
+
+        const isStandalone =
+            !comment.parent_comment_id &&
+            comment.childComments.length === 0;
 
         // 2️⃣ Backup comment into deletedComment table
         await prisma.deletedComment.create({
@@ -99,22 +104,31 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         await prisma.reports.deleteMany({ where: { comment_id: comment.id } });
         await prisma.autoFlag.deleteMany({ where: { comment_id: comment.id } });
 
-        // 4️⃣ Soft delete original comment (even top-level)
-        const updatedComment = await prisma.comment.update({
-            where: { id: comment.id },
-            data: {
-                is_deleted: true,
-                content: null,
-                attachment: null,
-                is_edited: false,
-                commenter_id: null,
-            },
-        });
+        let deletedResult;
+
+        if (isStandalone) {
+            // 🗑 HARD DELETE
+            deletedResult = await prisma.comment.delete({
+                where: { id: comment.id }
+            });
+        } else {
+            // 🫥 SOFT DELETE
+            deletedResult = await prisma.comment.update({
+                where: { id: comment.id },
+                data: {
+                    is_deleted: true,
+                    content: null,
+                    attachment: null,
+                    is_edited: false,
+                    commenter_id: null,
+                },
+            });
+        }
 
         res.status(200).json({
             message: "Comment deleted successfully.",
             status: "success",
-            data: updatedComment,
+            data: deletedResult,
         });
 
     } catch (error) {
