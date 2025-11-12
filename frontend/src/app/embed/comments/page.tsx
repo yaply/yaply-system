@@ -1514,7 +1514,7 @@ function CommentsEmbedContent() {
         options={{ size: "invisible" }}
       />
 
-      <div className="max-w-2xl mx-auto p-3 sm:p-6 bg-background min-h-screen">
+      <div className="max-w-[90%] mx-auto p-3 sm:p-6 bg-background min-h-screen">
         {userData && !userData.has_verified && (
           <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 rounded-lg shadow-md mb-6 overflow-hidden">
             <div className="px-3 sm:px-4 py-3 sm:py-3.5">
