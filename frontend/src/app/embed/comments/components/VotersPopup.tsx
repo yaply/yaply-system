@@ -16,9 +16,10 @@ interface VotersPopupProps {
 
 export default function VotersPopup({
   commentId,
-  type,
+  type: initialType,
   onClose,
 }: VotersPopupProps) {
+  const [activeTab, setActiveTab] = useState<"upvote" | "downvote">(initialType);
   const [voters, setVoters] = useState<Voter[]>([]);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
@@ -40,12 +41,8 @@ export default function VotersPopup({
 
   // --- Fetch voters ---
   const fetchVoters = useCallback(
-    async (pageToFetch: number) => {
-      if (isLoading || !hasMore) {
-        return;
-      }
-
-      const key = `${commentId}-${type}-${pageToFetch}`;
+    async (pageToFetch: number, tabType: "upvote" | "downvote") => {
+      const key = `${commentId}-${tabType}-${pageToFetch}`;
       if (inFlightPagesRef.current.has(key)) {
         return;
       }
@@ -63,7 +60,7 @@ export default function VotersPopup({
             body: JSON.stringify({
               page: pageToFetch,
               comment_id: commentId,
-              type,
+              type: tabType,
             }),
           }
         );
@@ -83,15 +80,27 @@ export default function VotersPopup({
         setIsLoading(false);
       }
     },
-    [commentId, type, isLoading, hasMore]
+    [commentId]
   );
 
-  // --- Initial load ---
+  // --- Initial load and tab changes ---
   useEffect(() => {
-    if (initRef.current) return;
-    initRef.current = true;
-    fetchVoters(1);
-  }, [fetchVoters]);
+    // Reset state when tab changes
+    setVoters([]);
+    setPage(1);
+    setHasMore(true);
+    setIsLoading(false);
+    inFlightPagesRef.current.clear();
+    
+    // Fetch voters for current tab
+    fetchVoters(1, activeTab);
+  }, [activeTab, commentId, fetchVoters]);
+
+  // --- Handle tab change ---
+  const handleTabChange = (newTab: "upvote" | "downvote") => {
+    if (newTab === activeTab) return;
+    setActiveTab(newTab);
+  };
 
   // --- IntersectionObserver Setup ---
   useEffect(() => {
@@ -136,9 +145,9 @@ export default function VotersPopup({
   // --- Fetch next page when page changes ---
   useEffect(() => {
     if (page > 1) {
-      fetchVoters(page);
+      fetchVoters(page, activeTab);
     }
-  }, [page, fetchVoters]);
+  }, [page, activeTab, fetchVoters]);
 
   // --- Close logic ---
   const resetStateAndClose = () => {
@@ -195,9 +204,33 @@ export default function VotersPopup({
             ×
           </button>
 
+          {/* Tabs */}
+          <div className="flex gap-2 mb-4 border-b border-[var(--color-popover-border)]">
+            <button
+              onClick={() => handleTabChange("upvote")}
+              className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
+                activeTab === "upvote"
+                  ? "text-orange-500 border-orange-500"
+                  : "text-[var(--color-text-secondary)] border-transparent hover:text-[var(--color-popover-foreground)]"
+              }`}
+            >
+              Upvotes
+            </button>
+            <button
+              onClick={() => handleTabChange("downvote")}
+              className={`px-4 py-2 font-medium text-sm transition-colors border-b-2 ${
+                activeTab === "downvote"
+                  ? "text-[var(--color-primary)] border-[var(--color-primary)]"
+                  : "text-[var(--color-text-secondary)] border-transparent hover:text-[var(--color-popover-foreground)]"
+              }`}
+            >
+              Downvotes
+            </button>
+          </div>
+
           {/* Title */}
-          <h2 className="text-xl font-bold mb-4 text-center pr-8">
-            {type === "upvote" ? "👍 Upvoters" : "👎 Downvoters"}
+          <h2 className="text-lg font-bold mb-4 text-center">
+            {activeTab === "upvote" ? "Upvoters" : "Downvoters"}
           </h2>
 
           {/* User List */}
@@ -223,7 +256,7 @@ export default function VotersPopup({
                 ))
               : !isLoading && (
                   <p className="text-sm text-center text-[var(--color-text-secondary)] py-8">
-                    No {type === "upvote" ? "upvoters" : "downvoters"} yet.
+                    No {activeTab === "upvote" ? "upvoters" : "downvoters"} yet.
                   </p>
                 )}
 

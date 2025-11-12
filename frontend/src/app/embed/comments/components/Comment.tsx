@@ -924,7 +924,7 @@ const CommentComponent = ({
     type: "up" | "down"
   ) => (
     <AnimatePresence>
-      {currentType === type && (
+      {currentType === type && !isMobile && (
         <PopoverPortal>
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 6 }}
@@ -1654,7 +1654,7 @@ const CommentComponent = ({
                             onPointerLeave={onTriggerLeave}
                             onPointerDown={(e) => onTriggerPointerDown("up", e)}
                             onPointerUp={() => onTriggerPointerUp("up")}
-                            title={isMobile ? "Tap to vote, long press to see voters" : "Hover to see voters"}
+                            title={isMobile ? "Tap to vote" : "Hover to see voters"}
                           >
                             <button
                               // Desktop click still votes normally
@@ -1679,17 +1679,37 @@ const CommentComponent = ({
                           </div>
 
                           {/* Score */}
-                          <span
-                            className={`font-medium text-xs w-6 text-center transition-colors ${
-                              comment.upvoted
-                                ? "text-orange-500"
-                                : comment.downvoted
-                                ? "text-[var(--color-primary)]"
-                                : "text-[var(--color-text-secondary)]"
-                            }`}
-                          >
-                            {comment.relevance}
-                          </span>
+                          {isMobile ? (
+                            <button
+                              onClick={() => {
+                                setShowVotersPopup(true);
+                                setPopupType("upvote");
+                              }}
+                              className={`font-medium text-xs w-6 text-center transition-colors hover:opacity-70 cursor-pointer p-0.5 rounded ${
+                                comment.upvoted
+                                  ? "text-orange-500"
+                                  : comment.downvoted
+                                  ? "text-[var(--color-primary)]"
+                                  : "text-[var(--color-text-secondary)]"
+                              }`}
+                              title="Click to see upvotes and downvotes"
+                              disabled={allowUpvoting === false}
+                            >
+                              {comment.relevance}
+                            </button>
+                          ) : (
+                            <span
+                              className={`font-medium text-xs w-6 text-center transition-colors ${
+                                comment.upvoted
+                                  ? "text-orange-500"
+                                  : comment.downvoted
+                                  ? "text-[var(--color-primary)]"
+                                  : "text-[var(--color-text-secondary)]"
+                              }`}
+                            >
+                              {comment.relevance}
+                            </span>
+                          )}
 
                           {/* Downvote */}
                           <div
@@ -1700,7 +1720,7 @@ const CommentComponent = ({
                               onTriggerPointerDown("down", e)
                             }
                             onPointerUp={() => onTriggerPointerUp("down")}
-                            title={isMobile ? "Tap to vote, long press to see voters" : "Hover to see voters"}
+                            title={isMobile ? "Tap to vote" : "Hover to see voters"}
                           >
                             <button
                               onClick={() => !isMobile && handleVote("down")}
