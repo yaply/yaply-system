@@ -834,6 +834,7 @@ function CommentsEmbedContent() {
     commentsFromThread.forEach((element) => {
       if (element.id === parentId && element.commenter) {
         // Ensure commenter object exists
+        console.debug("[TEST COMMENT NOT POSTING] Found parent comment in commentsFromThread: ", element);
         parentCommentUserIdForThreads = element.commenter.user_id;
         parentCommentUserDisplayNameForThreads =
           element.commenter.user_display_name;
@@ -903,11 +904,15 @@ function CommentsEmbedContent() {
       }
     }
 
-    if (!text.trim() && !selectedImage) return;
+    if (!text.trim() && !selectedImage) {
+      console.debug("[TEST COMMENT NOT POSTING] Aborting handleSubmit — empty text AND no selected image. text length:", text.length, "selectedImage:", selectedImage);
+      return;
+    }
 
     // Find parent comment to get author information
     let parentAuthor: string | undefined;
 
+    console.debug("[TEST COMMENT NOT POSTING] Creating newComment: parentId=", parentId, "text=", text, "selectedImage type=", selectedImage instanceof File ? "file" : typeof selectedImage, "userData=", userData);
     // Create a new comment object (temporary ID before submission)
     const newComment: CommentType = {
       id: Date.now(),
@@ -945,6 +950,7 @@ function CommentsEmbedContent() {
     };
 
     if (parentId) {
+      console.debug("[TEST COMMENT NOT POSTING] Reply flow: parentId present =", parentId);
       // If replying to a comment
       setComments((prevComments) => {
         const findAndAddReply = (comments: CommentType[]): CommentType[] => {
@@ -960,6 +966,8 @@ function CommentsEmbedContent() {
                   user_name: c.commenter?.user_name || null, // <-- Add this
                 },
               };
+              console.debug("[TEST COMMENT NOT POSTING] findAndAddReply matched parent", c.id, " — adding new reply with id", newReply.id);
+              
 
               parentAuthor = c.commenter?.user_id || undefined;
 
@@ -989,6 +997,7 @@ function CommentsEmbedContent() {
         // Reply text is managed by child components
       }
     } else {
+      console.debug("[TEST COMMENT NOT POSTING] New top-level comment. Adding optimistic newComment with id:", newComment.id);
       // If adding a new top-level comment, add it to the top
       // New comments should appear at the top regardless of sort order for immediate feedback
       setComments((prev) => [newComment, ...prev]);
@@ -997,6 +1006,7 @@ function CommentsEmbedContent() {
 
     // Submit the comment to the backend
     const submitComment = async () => {
+      console.debug("[TEST COMMENT NOT POSTING] submitComment started — newComment id:", newComment.id, "tokenTimestamp:", tokenTimestamp, "turnstileToken:", turnstileToken, "backendUrl:", backendUrl);
       try {
         // --- 🔐 ensure Turnstile token is fresh ---
         let token = turnstileToken;
@@ -1004,6 +1014,7 @@ function CommentsEmbedContent() {
           !tokenTimestamp || Date.now() - tokenTimestamp > 100 * 1000; // ~100s threshold
 
         if (!token || expired) {
+          console.debug("[TEST COMMENT NOT POSTING] No token or token expired. Resetting/executing Turnstile...");
           // reset and execute challenge
           turnstileRef.current?.reset();
           turnstileRef.current?.execute();
@@ -1011,7 +1022,11 @@ function CommentsEmbedContent() {
           // wait until onSuccess fires and updates state
           const newToken = await new Promise<string>((resolve) => {
             const check = () => {
-              if (turnstileToken) resolve(turnstileToken);
+              console.debug("[TEST COMMENT NOT POSTING] Polling for turnstileToken... current value:", turnstileToken);
+              if (turnstileToken) {
+                console.debug("[TEST COMMENT NOT POSTING] turnstileToken was set, resolving promise.");
+                resolve(turnstileToken);
+              }
               else setTimeout(check, 50);
             };
             check();
@@ -1021,10 +1036,11 @@ function CommentsEmbedContent() {
         }
 
         if (!token) {
-          console.error("❌ Failed to get Turnstile token");
+          console.error("[TEST COMMENT NOT POSTING] ❌ Failed to get Turnstile token — aborting fetch");
           return;
         }
 
+        console.debug("[TEST COMMENT NOT POSTING] parentAuthor before filling =", parentAuthor);
         if (!parentAuthor || parentAuthor === "") {
           // This logic might need review if parentAuthor is only a UUID
           newComment.replying_to = {
@@ -1032,6 +1048,7 @@ function CommentsEmbedContent() {
             user_display_name: parentCommentUserDisplayNameForThreads, // Already potentially null
             user_name: parentCommentUserNameForThreads, // <-- Add this
           };
+          console.debug("[TEST COMMENT NOT POSTING] parentAuthor filled from thread: ", newComment.replying_to);
           // Ensure parentAuthor is set correctly if it's just the ID
           if (parentCommentUserIdForThreads) {
             parentAuthor = parentCommentUserIdForThreads;
@@ -1056,18 +1073,24 @@ function CommentsEmbedContent() {
         formData.append("turnstile_token", token);
 
         const accessToken = localStorage.getItem("access_token");
+        console.debug("[TEST COMMENT NOT POSTING] accessToken present?", !!accessToken);
         const headers: Record<string, string> = {};
 
         if (accessToken) {
           headers["Authorization"] = `Bearer ${accessToken}`;
         }
 
-        const response = await fetch(`${backendUrl}/api/comments/add_comment`, {
+        // Log request details
+        const url = `${backendUrl}/api/comments/add_comment`;
+        console.debug('[TEST COMMENT NOT POSTING] ABOUT TO SEND POST:', { url, headers, formDataKeys: Array.from((formData as any).keys ? (formData as any).keys() : []) });
+
+        const response = await fetch(url, {
           method: "POST",
           headers,
           body: formData,
         });
 
+        console.debug('[TEST COMMENT NOT POSTING] Received response status:', response.status);
         if (!response.ok) {
           let error_message: string = "Your comment was not submitted.";
           try {
@@ -1095,7 +1118,9 @@ function CommentsEmbedContent() {
         }
 
         const data = await response.json();
+        console.debug('[TEST COMMENT NOT POSTING] Received response JSON:', data);
 
+        console.debug('[TEST COMMENT NOT POSTING] Updating comments state with backend response data.id=', data?.data?.id);
         setComments((prevComments) => {
           const updatedComments = prevComments.map((c, i) => {
             // --- CASE 1: Direct match with newComment ---
@@ -1269,6 +1294,7 @@ function CommentsEmbedContent() {
         });
 
         // ✅ comment posted successfully → burn the token
+        console.debug('[TEST COMMENT NOT POSTING] Comment posted successfully, clearing token and re-requesting Turnstile');
         setTurnstileToken(null);
         setTokenTimestamp(null);
 
@@ -1508,6 +1534,7 @@ function CommentsEmbedContent() {
         ref={turnstileRef}
         siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
         onSuccess={(token) => {
+          console.debug("[TEST COMMENT NOT POSTING] Turnstile onSuccess called, token length:", token?.length);
           setTurnstileToken(token);
           setTokenTimestamp(Date.now());
         }}
