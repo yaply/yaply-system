@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
 import CryptoJS from "crypto-js";
 import { Turnstile } from "@marsidev/react-turnstile";
@@ -10,6 +10,7 @@ export default function OAuthRegisterPopup() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<any>(null);
 
   useEffect(() => {
     const openerTheme =
@@ -228,6 +229,9 @@ export default function OAuthRegisterPopup() {
             window.close();
           }
         } else {
+          turnstileRef.current?.reset();
+          setTurnstileToken(null);
+
           const error = await response.json();
           if (errorElement) {
             errorElement.innerText =
@@ -329,6 +333,7 @@ export default function OAuthRegisterPopup() {
 
           <div className="flex justify-center mb-2">
             <Turnstile
+              ref={turnstileRef}
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setTurnstileToken(token)}
             />

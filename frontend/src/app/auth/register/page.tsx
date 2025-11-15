@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { FaDiscord, FaFacebook } from "react-icons/fa";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
@@ -44,6 +44,7 @@ function RegisterPopupContent() {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
 
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const turnstileRef = useRef<any>(null);
 
   useEffect(() => {
     const openerTheme =
@@ -303,6 +304,9 @@ function RegisterPopupContent() {
             setIsPopupOpen(true);
           }
         } else {
+          turnstileRef.current?.reset();
+          setTurnstileToken(null);
+
           const error = await response.json();
           if (errorElement) {
             errorElement.innerText =
@@ -431,6 +435,7 @@ function RegisterPopupContent() {
 
           <div className="flex justify-center mb-2">
             <Turnstile
+              ref={turnstileRef}
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setTurnstileToken(token)}
             />

@@ -23,8 +23,11 @@ import { ThemeProvider } from "./context/ThemeContext";
 import StorageAccessPrompt from "./components/StorageAccessComponent";
 import { AlertTriangle, X } from "lucide-react";
 import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
+import { useRouter } from "next/router";
 
 function CommentsEmbedContent() {
+  const router = useRouter();
+
   const [isLoading, setIsLoading] = useState(true);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState("best");
@@ -80,6 +83,11 @@ function CommentsEmbedContent() {
   // TURNSTILE STUFF
   const turnstileRef = useRef<TurnstileInstance>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    turnstileRef.current?.execute();
+  }, [router.asPath]);
+
   const [tokenTimestamp, setTokenTimestamp] = useState<number | null>(null);
 
   useEffect(() => {
@@ -1531,6 +1539,7 @@ function CommentsEmbedContent() {
       <StorageAccessPrompt />
 
       <Turnstile
+        key={router.asPath}   // ← this forces a remount on every page load
         ref={turnstileRef}
         siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
         onSuccess={(token) => {
