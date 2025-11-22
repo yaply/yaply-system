@@ -21,6 +21,22 @@ export default function Home() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-black">
       <div className="flex flex-col items-center">
+        <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
+          <iframe
+            data-aa="2418167"
+            src="//acceptable.a-ads.com/2418167/?size=Adaptive"
+            style={{
+              border: "0",
+              padding: "0",
+              width: "70%",
+              height: "auto",
+              overflow: "hidden",
+              display: "block",
+              margin: "auto",
+            }}
+          ></iframe>
+        </div>
+
         <h1 className="text-4xl font-bold text-blue-500">
           Your connection to <code>embed.yaply.chat</code> is fine.
         </h1>

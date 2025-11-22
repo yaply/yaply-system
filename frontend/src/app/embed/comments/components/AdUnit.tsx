@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+//import { useEffect } from "react";
 
 declare global {
   interface Window {
@@ -8,24 +8,31 @@ declare global {
 }
 
 export default function AdUnit() {
-  useEffect(() => {
+  /*useEffect(() => {
     try {
       if (window.adsbygoogle && window.adsbygoogle.push) {
         window.adsbygoogle.push({});
       }
     } catch (e) {
-      console.error("AdSense error:", e);
+      console.error("Advertisement error:", e);
     }
-  }, []);
+  }, []);*/
 
   return (
-    <ins
-      className="adsbygoogle"
-      style={{ display: "block", margin: "20px 0" }}
-      data-ad-client="ca-pub-1887801841386955"
-      data-ad-slot="5616869357"
-      data-ad-format="auto"
-      data-full-width-responsive="true"
-    />
+      <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
+        <iframe
+          data-aa="2418167"
+          src="//acceptable.a-ads.com/2418167/?size=Adaptive"
+          style={{
+            border: "0",
+            padding: "0",
+            width: "70%",
+            height: "auto",
+            overflow: "hidden",
+            display: "block",
+            margin: "auto",
+          }}
+        ></iframe>
+      </div>
   );
 }
