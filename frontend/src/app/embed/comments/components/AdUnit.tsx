@@ -31,7 +31,7 @@ export default function AdUnit() {
             overflow: "hidden",
             display: "block",
             margin: "auto",
-            marginBottom: "10px"
+            marginBottom: "20px"
           }}
         ></iframe>
       </div>
