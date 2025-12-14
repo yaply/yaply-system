@@ -246,7 +246,7 @@ function RegisterPopupContent() {
       return;
     }
 
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/;
+    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*(),.?":{}|<>_\-]{8,100}$/;
     if (!passwordRegex.test(password)) {
       if (errorElement)
         errorElement.innerText =
