@@ -63,7 +63,7 @@ export const LinkWarningModal: React.FC<LinkWarningModalProps> = ({ isOpen, onCl
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary hover:underline text-sm"
-                onClick={(e) => e.stopPropagation()} // Allow clicking this link if needed, though proceed is main action
+                onClick={(e) => e.stopPropagation()}
               >
                 {url}
               </a>

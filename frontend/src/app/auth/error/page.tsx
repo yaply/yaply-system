@@ -8,7 +8,6 @@ function ErrorContent() {
 
   const closeWindow = () => {
     if (window.parent !== window) {
-      // We're inside an iframe
       window.parent.postMessage(
           {
           type: "CANCEL_LOGIN",

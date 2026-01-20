@@ -477,7 +477,6 @@ const CommentComponent = ({
       react(voteType, comment.id);
 
       if (voteType === "up") {
-        console.log("Vote type is UP and user wants to remove their vote.");
         comment.relevance -= 1;
         comment.upvoted = false;
       } else {
@@ -557,10 +556,8 @@ const CommentComponent = ({
 
   // Helper function to format timestamp based on time difference
   function formatTimestamp(unixTimestamp: number) {
-    console.log("Format Timestamp was ran.");
     const now: Date = new Date(); // Ensure 'now' is a Date object
     const commentDate: Date = new Date(unixTimestamp * 1000); // Convert Unix timestamp to Date
-    console.log(commentDate);
     const diffInSeconds: number = Math.floor(
       (now.getTime() - commentDate.getTime()) / 1000
     ); // Use getTime() to ensure numeric operations
@@ -649,19 +646,16 @@ const CommentComponent = ({
       // so split it by ::: and check if the second element is equal to the username
       // if it is, then we replace it with an <a> tag, showing users display name instead, and a href that goes to (in new tab) `/u/${comment.commenter?.user_name}`
       if (comment.content) {
-        console.log("Comment has content");
         const mentionRegex = /@(\w+)/g;
         const updatedContent = comment.content.replace(
           mentionRegex,
           (match, username) => {
-            console.log("Looping through each mention match:", match); // Debugging line
             const user = mentionableUsers.find((user) => {
               const [, userName] = user.split(":::");
               return userName === username;
             });
 
             if (user) {
-              console.log("Found user:", user); // Debugging line
               const [displayName, userName, , UUID] = user.split(":::");
               if (comment.mentions) comment.mentions.push(UUID);
               // Add the UUID to the mentions array
@@ -680,37 +674,26 @@ const CommentComponent = ({
           map.set(comment.id, commentInMap); // Optional since the object is mutated, but safe
         }
       }
-
-      console.log("After replacing content: ", comment.content);
     });
 
     const result: CommentType[] = [];
 
     comments.forEach((comment) => {
-      console.log("Processing comment:", comment); // Debugging line
       if (
         comment.parent_comment_id !== null &&
         comment.parent_comment_id !== undefined
       ) {
         const parent = map.get(comment.parent_comment_id);
         if (parent) {
-          console.log("Adding to parent replies:", parent); // Debugging line
           parent.replies.push(map.get(comment.id) as CommentType);
         } else {
-          console.log(
-            "Parent not found, treating as top-level comment:",
-            comment
-          ); // Debugging line
           result.push(map.get(comment.id) as CommentType);
         }
       } else {
-        // This is a top-level comment (no parent)
-        console.log("Adding top-level comment:", comment); // Debugging line
         result.push(map.get(comment.id) as CommentType);
       }
     });
 
-    console.log("Final comment tree:", result); // Debugging line
     return result;
   }
 
@@ -998,27 +981,23 @@ const CommentComponent = ({
 
   // handle formatting mentions back after user clicks edit -> cancel
   const onCancelEdit = () => {
-    console.log("Cancelling edit...");
     setEditingId(null);
     console.log(editingId);
     if (comment.content) {
-      console.log("Comment has content");
       const mentionRegex = /@([\w-]+)/g;
       comment.content = comment.content.replace(
         mentionRegex,
         (match, username) => {
-          console.log("Looping through each mention match:", match); // Debugging line
           const user = mentionableUsers.find((user) => {
             const [, userName] = user.split(":::");
             return userName === username;
           });
 
           if (user) {
-            console.log("Found user:", user); // Debugging line
             const [displayName, userName, , UUID] = user.split(":::");
             if (comment.mentions)
-              comment.mentions.push(UUID); // Add the UUID to the mentions array
-            else comment.mentions = [UUID]; // Initialize the mentions array if it doesn't exist
+              comment.mentions.push(UUID);
+            else comment.mentions = [UUID]; 
             return `<a href="/user/${userName}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">@${displayName}</a>`;
           }
 
@@ -1034,17 +1013,14 @@ const CommentComponent = ({
     if (comment.commenter?.has_colored_name_effect === false) return style;
     if (comment.commenter?.enable_name_effect === false) return style;
 
-    // Only apply name color if user has set one
     if (comment.commenter?.name_color) {
       style.color = comment.commenter?.name_color;
     }
 
-    // If glow is enabled, apply glow effects
     if (comment.commenter?.glow_enabled && comment.commenter.glow_color) {
       const glowIntensity = "0 0 10px";
       style.textShadow = `${glowIntensity} ${comment.commenter.glow_color}, ${glowIntensity} ${comment.commenter.glow_color}`;
 
-      // Apply optional animation (only if valid)
       if (
         comment.commenter.glow_animation &&
         comment.commenter.glow_animation !== "none"
@@ -1839,5 +1815,4 @@ const CommentComponent = ({
   );
 };
 
-// Memoize the component to prevent unnecessary re-renders
 export const Comment = React.memo(CommentComponent);

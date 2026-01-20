@@ -1,5 +1,4 @@
 "use client";
-//import { useEffect } from "react";
 
 declare global {
   interface Window {
@@ -8,16 +7,6 @@ declare global {
 }
 
 export default function AdUnit() {
-  /*useEffect(() => {
-    try {
-      if (window.adsbygoogle && window.adsbygoogle.push) {
-        window.adsbygoogle.push({});
-      }
-    } catch (e) {
-      console.error("Advertisement error:", e);
-    }
-  }, []);*/
-
   return (
       <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
         <iframe

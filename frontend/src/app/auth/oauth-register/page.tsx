@@ -25,7 +25,6 @@ export default function OAuthRegisterPopup() {
 
   const closeWindow = () => {
     if (window.parent !== window) {
-      // We're inside an iframe
       window.parent.postMessage(
         {
           type: "CANCEL_LOGIN",
@@ -113,17 +112,15 @@ export default function OAuthRegisterPopup() {
               const access_token = data.access_token;
               const refresh_token = data.refresh_token;
 
-              // sendTokens returns a Promise that resolves when the WS onopen has sent the messages.
               const sendTokens = (): Promise<void> =>
                 new Promise<void>((resolve, reject) => {
                   if (!access_token || !refresh_token || !roomid || !key) {
-                    // nothing to send
                     resolve();
                     return;
                   }
 
                   try {
-                    const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!; // e.g. "https://example.com"
+                    const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
                     const protocol =
                       process.env.NEXT_PUBLIC_NODE_ENV === "production"
                         ? "wss"
@@ -141,7 +138,6 @@ export default function OAuthRegisterPopup() {
 
                     ws.onopen = () => {
                       try {
-                        // Join the room (use property name your server expects: roomId)
                         ws.send(
                           JSON.stringify({ type: "join", roomid: roomid })
                         );
@@ -154,21 +150,16 @@ export default function OAuthRegisterPopup() {
                           key || ""
                         ).toString();
 
-                        // Send the ciphertext for relay
                         ws.send(JSON.stringify({ type: "relay", ciphertext }));
 
-                        console.log("Message sent: Websocket");
-
-                        // Give server a small moment to receive+relay — resolve after a short delay
                         setTimeout(() => {
                           if (!settled) {
                             settled = true;
                             clearTimeout(connectTimeout);
-                            // Optionally close the socket if you don't need it open
                             resolve();
                             window.close();
                           }
-                        }, 1000); // 250ms after send, adjust if you need more time
+                        }, 1000); 
                       } catch (err) {
                         if (!settled) {
                           settled = true;
@@ -191,16 +182,13 @@ export default function OAuthRegisterPopup() {
                   }
                 });
 
-              // Await the sendTokens promise — this is the blocking pause you wanted
               try {
                 await sendTokens();
               } catch (err) {
-                console.warn("sendTokens failed or timed out:", err);
-                // continue anyway — you might still want to try the postMessage flow
+                // failed
               }
 
-              // small extra wait if you want more certainty (optional)
-              await new Promise((r) => setTimeout(r, 800)); // 200ms extra
+              await new Promise((r) => setTimeout(r, 800));
 
               try {
                 window.parent?.postMessage(
@@ -211,7 +199,7 @@ export default function OAuthRegisterPopup() {
                       refreshToken: refresh_token,
                     },
                   },
-                  "*" // parent site (e.g. anikuro.ru)
+                  "*"
                 );
                 window.close();
                 return;

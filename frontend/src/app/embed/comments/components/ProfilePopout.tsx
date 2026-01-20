@@ -140,12 +140,10 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
             </div>
           </div>
           
-          {/* Bio - NOT CLICKABLE */}
           <p className="text-popover-foreground/80 text-sm leading-snug mb-2">
             {bio}
           </p>
           
-          {/* Click hint - NOT CLICKABLE */}
           <div className="text-popover-foreground/50 text-xs italic flex items-center gap-1">
             <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
