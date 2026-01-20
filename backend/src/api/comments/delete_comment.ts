@@ -61,7 +61,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     }
 
     try {
-        // 1️⃣ Fetch full comment before deleting
+        // Fetch full comment before deleting
         const comment = await prisma.comment.findUnique({
             where: { id: Number(comment_id) },
             include: { childComments: true },
@@ -76,7 +76,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             !comment.parent_comment_id &&
             comment.childComments.length === 0;
 
-        // 2️⃣ Backup comment into deletedComment table
+        // Backup comment into deletedComment table
         await prisma.deletedComment.create({
             data: {
                 original_comment_id: comment.id,
@@ -100,19 +100,19 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             },
         });
 
-        // 3️⃣ Delete reports & autoFlags (not resolving or copying)
+        // Delete reports & autoFlags (not resolving or copying)
         await prisma.reports.deleteMany({ where: { comment_id: comment.id } });
         await prisma.autoFlag.deleteMany({ where: { comment_id: comment.id } });
 
         let deletedResult;
 
         if (isStandalone) {
-            // 🗑 HARD DELETE
+            // HARD DELETE
             deletedResult = await prisma.comment.delete({
                 where: { id: comment.id }
             });
         } else {
-            // 🫥 SOFT DELETE
+            // SOFT DELETE
             deletedResult = await prisma.comment.update({
                 where: { id: comment.id },
                 data: {

@@ -5,8 +5,6 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 const authMiddleware = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-  console.log(req.cookies);
-
   let token = null;
   let authSource = 'cookie';
 
@@ -17,9 +15,6 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction): 
   } else {
     token = req.cookies?.access_token;
   }
-
-  console.log('Auth source:', authSource);
-  console.log('Token:', token);
 
   if (!token) {
     res.status(401).json({ message: 'Authentication token is required.' });
@@ -33,8 +28,6 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction): 
       userDisplayName?: string | null;
       userPfp?: string | null;
     };
-
-    console.log(decoded);
 
     (req as Request & { user?: typeof decoded }).user = decoded;
 
@@ -112,7 +105,7 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction): 
       }
     }
 
-    next();  // Call next() to move to the next middleware or route handler
+    next();
   } catch (err) {
     console.error('[AUTH_MIDDLEWARE_ERROR]', err);
     res.status(400).json({ message: 'Invalid or expired token.' });

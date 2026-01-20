@@ -61,17 +61,17 @@ const formatComment = (comment: any, isHighlighted = false): FormattedComment =>
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 120,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 120,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post("/", authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { comment_id } = req.body;
 
     try {
-        // 1. Fetch the target comment
+        // Fetch the target comment
         const target = await prisma.comment.findUnique({
             where: { id: comment_id },
             include: { commenter: true, replying_to: true },
@@ -84,7 +84,7 @@ router.post("/", authMiddleware, authLimiter, async (req: Request, res: Response
 
         let allComments: any[] = [];
 
-        // 2. Handle based on nested level
+        // Handle based on nested level
         if (target.nested_level >= 3 && target.nested_level_2_comment_id) {
             // For deep threads (level 3+), fetch entire thread using nested_level_2_comment_id
 
@@ -126,7 +126,6 @@ router.post("/", authMiddleware, authLimiter, async (req: Request, res: Response
             }
         } else {
             // For shallow comments (level 0-2), walk up parent chain
-
             const ancestors: any[] = [];
             let currentId = target.parent_comment_id;
 
@@ -162,12 +161,12 @@ router.post("/", authMiddleware, authLimiter, async (req: Request, res: Response
             allComments = [...ancestors, target, ...siblings, ...children];
         }
 
-        // 3. Format all comments
+        // Format all comments
         const formatted = allComments.map((c) =>
             formatComment(c, c.id === comment_id)
         );
 
-        // 4. Build parent-child tree
+        // Build parent-child tree
         const commentMap = new Map<number, FormattedComment>();
         formatted.forEach((c) => commentMap.set(c.id, c));
 
@@ -188,7 +187,7 @@ router.post("/", authMiddleware, authLimiter, async (req: Request, res: Response
     } catch (error) {
         res.status(500).json({
             status: "error",
-            message: "Failed to fetch comment context.",
+            message: "An error occurred while processing your request.",
             error: (error as Error).message,
         });
     }

@@ -1,4 +1,3 @@
-import jwt from 'jsonwebtoken';
 import { Request, Response, Router } from 'express';
 import { generateAccessToken, verifyRefreshToken } from './token';
 import { PrismaClient } from '@prisma/client';
@@ -66,7 +65,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     res.status(200).json({ message: "Successfully fetched new access token." });
   } catch (err) {
     console.error('[REFRESH_TOKEN_ERROR]', err);
-    res.status(401).json({ message: 'Invalid refresh token' });
+    res.status(401).json({ message: 'Invalid refresh token.' });
   }
 });
 

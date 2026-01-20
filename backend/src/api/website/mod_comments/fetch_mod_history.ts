@@ -7,10 +7,10 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -72,7 +72,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
 
         res.json({ status: 'success', data: modHistory });
     } catch (error) {
-        res.status(500).json({ status: 'error', message: 'Failed to fetch moderation history.', error: (error as Error).message });
+        res.status(500).json({ status: 'error', message: 'An error occurred while processing your request.', error: (error as Error).message });
     }
 });
 

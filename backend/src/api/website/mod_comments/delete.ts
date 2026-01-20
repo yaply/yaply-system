@@ -40,7 +40,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
 
     const now = new Date();
 
-    // 1️⃣ Fetch all comments BEFORE deletion
+    // Fetch all comments BEFORE deletion
     const comments = await prisma.comment.findMany({
         where: { id: { in: commentIds } },
         include: { childComments: true }
@@ -49,7 +49,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     const standaloneComments = comments.filter(c => !c.parent_comment_id && c.childComments.length === 0);
     const nonStandaloneComments = comments.filter(c => !standaloneComments.includes(c));
 
-    // 2️⃣ Create moderation history logs
+    // Create moderation history logs
     const validComments = comments.filter(c => c.commenter_id);
     if (validComments.length > 0) {
         await prisma.moderationHistory.createMany({
@@ -65,7 +65,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         });
     }
 
-    // 3️⃣ Resolve reports and auto-flags
+    // Resolve reports and auto-flags
     const unixNow = Math.floor(Date.now() / 1000);
     await prisma.reports.updateMany({
         where: { comment_id: { in: commentIds }, website_id: websiteId },
@@ -76,8 +76,8 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         where: { comment_id: { in: commentIds }, commentSection: { website_id: websiteId } },
         data: { resolved: true, resolved_at: unixNow, resolved_action_taken: 'delete', delete_at: unixNow + 3600 * 24 }
     });
-    //
-    // 4️⃣ Copy comments to DeletedComment and get IDs
+
+    // Copy comments to DeletedComment and get IDs
     const deletedComments = await Promise.all(
         comments.map(c =>
             prisma.deletedComment.create({
@@ -105,11 +105,11 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         )
     );
 
-    // 5️⃣ Fetch reports & auto_flags for these comments
+    // Fetch reports & auto_flags for these comments
     const reports = await prisma.reports.findMany({ where: { comment_id: { in: commentIds } } });
     const autoFlags = await prisma.autoFlag.findMany({ where: { comment_id: { in: commentIds } } });
 
-    // 6️⃣ Insert reports into DeletedCommentReport
+    // Insert reports into DeletedCommentReport
     if (reports.length > 0) {
         await Promise.all(
             reports.map(r => {
@@ -131,7 +131,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         );
     }
 
-    // 7️⃣ Insert auto_flags into DeletedCommentAutoFlag
+    // Insert auto_flags into DeletedCommentAutoFlag
     if (autoFlags.length > 0) {
         await Promise.all(
             autoFlags.map(f => {
@@ -151,7 +151,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         );
     }
 
-    // ⬅️ SOFT DELETE for comments that have replies or are replies
+    // SOFT DELETE for comments that have replies or are replies
     if (nonStandaloneComments.length > 0) {
         await prisma.comment.updateMany({
             where: {
@@ -162,7 +162,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         });
     }
 
-    // ⬅️ HARD DELETE for standalone comments
+    // HARD DELETE for standalone comments
     if (standaloneComments.length > 0) {
         await prisma.comment.deleteMany({
             where: {

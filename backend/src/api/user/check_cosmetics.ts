@@ -7,10 +7,10 @@ const prisma = new PrismaClient();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 120,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 120,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.get('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -43,7 +43,7 @@ router.get('/', authMiddleware, authLimiter, async (req: Request, res: Response)
             enable_name_effect: !!user.enable_name_effect,
         });
     } catch (error) {
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({ error: 'An error occurred while processing your request.' });
     }
 });
 

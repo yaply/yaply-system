@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
 
@@ -12,10 +12,10 @@ interface VoteRequest {
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 60,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 // POST /api/reactions/downvote
@@ -97,7 +97,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRe
             status: 'error',
         });
     }
-       
+
     const hasDownvoted = comment.downvoters.some((voter) => voter.user_id === userId);
     const hasUpvoted = comment.upvoters.some((voter) => voter.user_id === userId);
 
@@ -133,7 +133,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRe
         data: updates,
     });
 
-    res.status(200).json({ message: 'Downvote successful' });
+    res.status(200).json({ message: 'Downvote successful.' });
 });
 
 

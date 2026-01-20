@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -6,9 +6,9 @@ const router = Router();
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 20,
+    message: "Too many requests, please try again later.",
 });
 
 // Unified GET/POST endpoint to fetch or create a comment section

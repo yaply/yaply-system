@@ -7,10 +7,10 @@ const router = express.Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 60,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -37,7 +37,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         })
     } catch (err) {
         console.error('[ERROR]', err);
-        res.status(500).json({ message: 'Internal server error.', status: 'error' })
+        res.status(500).json({ message: 'An error occurred while processing your request.', status: 'error' })
         return;
     }
 });

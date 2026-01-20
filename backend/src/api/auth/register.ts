@@ -118,7 +118,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
           user_bio: "I am a very cool person.",
           user_comments: 0,
           user_pfp: null,
-          has_verified: false, // ✅ override schema default
+          has_verified: false,
           left_comments_before_verification: 3,
         }
       });
@@ -176,7 +176,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     return;
   } catch (err) {
     console.error('[REGISTER_ERROR]', err);
-    res.status(500).json({ message: 'Internal server error.' });
+    res.status(500).json({ message: 'An error occurred while processing your request.' });
     return;
   }
 });

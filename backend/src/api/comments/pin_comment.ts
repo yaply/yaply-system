@@ -7,10 +7,10 @@ const prisma = new PrismaClient();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 20,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -36,7 +36,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     }
 
     try {
-        const updatedCommentSection = await prisma.commentSection.update({
+        await prisma.commentSection.update({
             where: { id: comment_section_id },
             data: {
                 pinned_comment_id: comment_id === -1 ? null : Number(comment_id),

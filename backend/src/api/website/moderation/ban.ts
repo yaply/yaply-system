@@ -7,10 +7,10 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 // Endpoint to ban a user from a website
@@ -25,9 +25,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         delete_comments?: string;
         comment_id: string;
     };
-
-    console.log("Ban for time:", ban_for_time);
-    console.log("Ban permanent:", ban_permanent);
 
     if (website_id === undefined || user_id === undefined || banned_user_id === undefined || ban_permanent === undefined || delete_comments === undefined) {
         res.status(400).json({ message: 'Missing required fields.', status: 'error' });
@@ -129,7 +126,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                     const now = new Date();
                     const unixNow = Math.floor(Date.now() / 1000);
 
-                    // 1️⃣ Create moderation history logs
+                    // Create moderation history logs
                     const validComments = comments.filter(c => c.commenter_id);
                     if (validComments.length > 0) {
                         await prisma.moderationHistory.createMany({
@@ -145,7 +142,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                         });
                     }
 
-                    // 2️⃣ Resolve reports & auto-flags
+                    // Resolve reports & auto-flags
                     await prisma.reports.updateMany({
                         where: { comment_id: { in: comments.map(c => c.id) }, website_id: website_id },
                         data: {
@@ -166,7 +163,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                         },
                     });
 
-                    // 3️⃣ Copy to DeletedComment table
+                    // Copy to DeletedComment table
                     const deletedComments = await Promise.all(
                         comments.map(c =>
                             prisma.deletedComment.create({
@@ -194,7 +191,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                         )
                     );
 
-                    // 4️⃣ Copy reports and auto-flags to deleted equivalents
+                    // Copy reports and auto-flags to deleted equivalents
                     const reports = await prisma.reports.findMany({
                         where: { comment_id: { in: comments.map(c => c.id) } },
                     });
@@ -242,7 +239,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                         );
                     }
 
-                    // 5️⃣ Soft delete original comments
+                    // Soft delete original comments
                     await prisma.comment.updateMany({
                         where: { id: { in: comments.map(c => c.id) }, commentSection: { website_id: website_id } },
                         data: { is_deleted: true, content: null, attachment: null, is_edited: false, commenter_id: null },

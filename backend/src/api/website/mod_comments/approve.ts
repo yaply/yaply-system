@@ -7,10 +7,10 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 120,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 120,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 
@@ -48,7 +48,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         return;
     }
 
-    // 2. Fetch all comments to get commenter IDs
+    // Fetch all comments to get commenter IDs
     const comments = await prisma.comment.findMany({
         where: {
             id: { in: commentIds }
@@ -61,7 +61,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         }
     });
 
-    const now_as_date = new Date(); // ✅ use Date object instead of timestamp
+    const now_as_date = new Date();
 
     await prisma.moderationHistory.createMany({
         data: comments
@@ -70,21 +70,14 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                 type: 'approve',
                 issued_by_id: userId!,
                 website_id: websiteId,
-                user_id: comment.commenter_id!, // safe now
+                user_id: comment.commenter_id!,
                 is_automatic: false,
                 reason: `Comment Content: ${comment.content} | Attachment (if any): ${comment.attachment}`, // safer than undefined
-                created_at: now_as_date // ✅ Date object
+                created_at: now_as_date
             }))
     });
 
-    console.log("🧩 Debug: Starting APPROVE report + autoFlag update...");
-    console.log("Target comment IDs:", commentIds);
-    console.log("Website ID:", websiteId);
-    console.log("Now:", now);
-
-    console.log("Comment IDs:", commentIds);
-
-    const reportApproveResult = await prisma.reports.updateMany({
+    await prisma.reports.updateMany({
         where: {
             comment_id: { in: commentIds },
             website_id: websiteId,
@@ -98,9 +91,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         }
     });
 
-    console.log("📝 Reports APPROVE update result:", reportApproveResult);
-
-    const updatedApproveReports = await prisma.reports.findMany({
+    await prisma.reports.findMany({
         where: { comment_id: { in: commentIds }, website_id: websiteId },
         select: {
             report_id: true,
@@ -110,9 +101,8 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             delete_at: true
         }
     });
-    console.log("📊 Updated APPROVE report entries:", updatedApproveReports);
 
-    const autoFlagApproveResult = await prisma.autoFlag.updateMany({
+    await prisma.autoFlag.updateMany({
         where: {
             comment_id: { in: commentIds },
             commentSection: { website_id: websiteId },
@@ -126,9 +116,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         }
     });
 
-    console.log("🧾 AutoFlag APPROVE update result:", autoFlagApproveResult);
-
-    const updatedApproveAutoFlags = await prisma.autoFlag.findMany({
+    await prisma.autoFlag.findMany({
         where: {
             comment_id: { in: commentIds },
             commentSection: { website_id: websiteId }
@@ -141,10 +129,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             delete_at: true
         }
     });
-    console.log("📈 Updated APPROVE autoFlag entries:", updatedApproveAutoFlags);
-
-    console.log("✅ Debug complete for APPROVE operation.");
-
 
     res.json({ message: 'Comments approved.', status: 'success' });
 });

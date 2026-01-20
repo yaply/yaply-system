@@ -8,10 +8,10 @@ const router = express.Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000,
-  max: 5,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 1 * 60 * 1000,
+    max: 5,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -46,7 +46,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             // Use transaction to ensure all deletions happen together
             await prisma.$transaction(async (tx) => {
                 // Delete all websites owned by the user (cascades to comments, sections, etc.)
-                const deletedWebsites = await tx.website.deleteMany({
+                await tx.website.deleteMany({
                     where: { owner_id: req.user?.userId }
                 });
 
@@ -59,8 +59,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                 await tx.users.delete({
                     where: { user_id: req.user?.userId }
                 });
-
-                console.log(`User ${req.user?.userId} and ${deletedWebsites.count} websites deleted successfully`);
             });
 
             // Clear authentication tokens
@@ -87,7 +85,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         }
     } catch (err) {
         console.error('[ERROR]', err);
-        res.status(500).json({ message: 'Internal server error.', status: 'error' })
+        res.status(500).json({ message: 'An error occurred while processing your request.', status: 'error' })
         return;
     }
 });

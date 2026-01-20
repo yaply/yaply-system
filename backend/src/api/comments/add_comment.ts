@@ -6,7 +6,6 @@ import { uploadToR2, uploadToR2__link } from '../helper';
 import { check_for_bad_words, check_for_possible_spam, check_content_against_rules, handle_auto_action } from './add_comment_helper_functions';
 import axios from 'axios';
 
-// Set up multer storage (storing files in memory here)
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
@@ -72,8 +71,7 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         return;
     }
 
-    // check if user has reached their maximum amount of comments before verifying their email address
-    // ✅ check if user has reached maximum comments before email verification
+    // check if user has reached their maximum amount of comments before having to verify their email address
     const userEmailVerification = await prisma.users.findUnique({
         where: { user_id: req.user.userId },
         select: {
@@ -97,7 +95,7 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         return;
     }
 
-    // ✅ if unverified + still has comments left → decrement by 1
+    // if unverified + still has comments left → decrement by 1
     if (!userEmailVerification.has_verified) {
         await prisma.users.update({
             where: { user_id: req.user.userId },
@@ -111,9 +109,8 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
 
     console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
 
-    const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
+    const attachment = req.file as Express.Multer.File | undefined;
 
-    // Validate the input
     if (!comment_section_id) {
         res.status(400).json({ message: 'Comment section ID is required', status: 'error' });
         return;
@@ -157,11 +154,10 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
 
     const website = commentSection.website;
 
-    // 🧠 Step 1: Moderator check — admins count as moderators
     const isModerator = website.moderators.some(m => m.user_id === req.user?.userId);
 
     if (!isModerator) {
-        // 🧠 Step 2: Minimum account age restriction
+        // Minimum account age restriction
         if (website.minimum_account_age_in_days > 0) {
             const user = await prisma.users.findUnique({
                 where: { user_id: req.user.userId },
@@ -186,9 +182,9 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
             }
         }
 
-        // 🧠 Step 3: Attachment restrictions
+        //Attachment restrictions
         if (attachment || attachment_tenor) {
-            // (a) Check if attachments are allowed
+            // Check if attachments are allowed
             if (!website.allow_attachments) {
                 res.status(403).json({
                     message: 'Attachments are not allowed on this website.',
@@ -197,7 +193,7 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
                 return;
             }
 
-            // (b) Check minimum member age for attachments
+            // Check minimum member age for attachments
             if (website.minimum_member_age_for_attachments_in_days > 0) {
                 const user = await prisma.users.findUnique({
                     where: { user_id: req.user.userId },
@@ -260,13 +256,11 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         return;
     }
 
-    // Validata user
     if (!commenter_id) {
         res.status(404).json({ message: 'User ID is required', status: 'error' });
         return;
     }
 
-    // Check if user is not banned
     if (commenter_id !== req.user.userId) {
         res.status(400).json({ message: 'You are not authorized to comment on behalf of another user.', status: 'error' })
         return;
@@ -391,8 +385,6 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
             }
 
             if (__nested_level_2_comment?.nested_level == 2) {
-                console.log("FOUND COMMENT: ", __nested_level_2_comment);
-                console.log("Its nested level is: ", __nested_level_2_comment?.nested_level);
                 nested_level_2_comment_id = __nested_level_2_comment?.id.toString(); // Store the ID of the comment at level 2
                 __nested_level_2_comment.reply_count = __nested_level_2_comment.reply_count + 1; // Increment the reply count
                 await prisma.comment.update({

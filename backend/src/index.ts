@@ -9,14 +9,12 @@ import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 dotenv.config();
 
-// Importing routers
 import commentsRouter from './api/comments';
 import commentSectionRouter from './api/comment_section';
 import websiteRouter from './api/website';
 import userRouter from './api/user';
 import reactionsRouter from './api/reactions';
 import authRouter from './api/auth';
-//import handleDeleteModLogs from './cron/handleDeleteModLogs';
 import handleDeleteUnusedCdn from './cron/handleDeleteUnusedCdn';
 import handleExpiredVerification from './cron/handleExpiredVerification';
 import adminRouter from './api/admin';
@@ -65,25 +63,21 @@ app.get('/test-cors', (req, res) => {
 app.get("/api/set_test_cookie", (req: Request, res: Response) => {
     // Set a cookie that expires after 1 day
     res.cookie("yaply_first_party", "1", {
-        httpOnly: false,       // visible to JS (set to true if you want it hidden)
-        secure: true,          // must be true for HTTPS
-        sameSite: "none",      // needed for cross-site cookies
-        domain: ".yaply.chat", // share across subdomains
+        httpOnly: false,
+        secure: true,
+        sameSite: "none",
+        domain: ".yaply.chat",
         path: "/",
-        maxAge: 24 * 60 * 60 * 1000, // 1 day in milliseconds
+        maxAge: 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({ message: "✅ Test cookie set successfully (expires in 1 day)" });
 });
 
-
-const allowedOrigins = [process.env.FRONTEND_URL, process.env.LANDING_PAGE_URL, "http://localhost:3001"];
-
-
 app.use(cookieParser());
 
-// STRIPE STUFF
 
+// STRIPE STUFF
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
     apiVersion: "2025-08-27.basil",
 });
@@ -102,28 +96,23 @@ app.post(
         let event: Stripe.Event;
 
         try {
-            // Verify the raw request body
             event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
         } catch (err: any) {
-            console.error("❌ Webhook signature verification failed:", err.message);
             res.status(400).send(`Webhook Error: ${err.message}`);
             return;
         }
 
-        // ✅ Handle successful checkout
         if (event.type === "checkout.session.completed") {
             const session = event.data.object as Stripe.Checkout.Session;
 
             try {
                 const userId = session.metadata?.userId;
                 if (!userId) {
-                    console.error("⚠️ Missing userId in session metadata");
                 } else {
                     await prisma.users.update({
                         where: { user_id: userId },
                         data: { has_colored_name_effect: true },
                     });
-                    console.log(`✅ Granted cosmetic to user ${userId}`);
                 }
             } catch (err) {
                 console.error("❌ Failed to grant cosmetic:", err);
@@ -133,7 +122,6 @@ app.post(
         res.json({ received: true });
     }
 );
-
 
 // Middleware to parse JSON bodies
 app.use(express.json());
@@ -151,8 +139,6 @@ app.use('/api/admin', adminRouter);
 app.get('/', (req: Request, res: Response) => {
     res.json({ message: 'Yaply API is running! 🚀', status: 'success' });
 });
-
-// STRIPE STUFF
 
 app.post("/create-checkout-session", async (req: Request, res: Response) => {
     const { priceId, quantity = 1, userId, currency = "usd", unitAmount } = req.body;
@@ -175,8 +161,7 @@ app.post("/create-checkout-session", async (req: Request, res: Response) => {
             mode: "payment",
             success_url: `${process.env.LANDING_PAGE_URL}/checkout-success?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: `${process.env.LANDING_PAGE_URL}/checkout-cancel`,
-            metadata: { userId: userId ?? "" }, // helpful for webhook fulfillment
-            // optionally set customer_email: req.body.email
+            metadata: { userId: userId ?? "" },
         });
 
         // Return the Stripe Checkout URL to the frontend

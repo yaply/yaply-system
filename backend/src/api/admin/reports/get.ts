@@ -10,7 +10,6 @@ const prisma = new PrismaClient();
 
 const PAGE_SIZE = 10;
 
-// Define allowed request types
 type ReportType = "all" | "tos" | "underage" | "donotagree";
 
 // Map request types -> DB reasons
@@ -31,17 +30,15 @@ interface Comment {
 export async function formatMentions(comments: Comment[]) {
     const allUsernames = new Set<string>();
 
-    // 1. Extract all usernames
     for (const comment of comments) {
-        if (!comment.content) continue; // Skip comments without content
+        if (!comment.content) continue;
 
         const matches = [...comment.content.matchAll(MENTION_REGEX)];
         matches.forEach((match) => {
-            allUsernames.add(match[1]); // match[1] is the captured username
+            allUsernames.add(match[1]);
         });
     }
 
-    // 2. Query database
     const users = await prisma.users.findMany({
         where: {
             user_name: { in: [...allUsernames] }
@@ -53,17 +50,15 @@ export async function formatMentions(comments: Comment[]) {
         }
     });
 
-    // Create a map for fast lookup
     const userMap = new Map<string, { displayName: string | null; id: string }>();
     users.forEach((user) => {
         userMap.set(user.user_name, { displayName: user.user_display_name, id: user.user_id });
     });
 
-    // 3. Replace mentions in each comment
     const formattedComments = comments.map((comment) => {
         const seenMentions = new Set<string>();
 
-        if (!comment.content) { return { ...comment, content: '', mentions: [] }; } // Handle empty content
+        if (!comment.content) { return { ...comment, content: '', mentions: [] }; }
 
         const updatedContent = comment.content.replace(MENTION_REGEX, (match, username) => {
             const user = userMap.get(username);
@@ -86,10 +81,10 @@ export async function formatMentions(comments: Comment[]) {
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req, res) => {
@@ -196,7 +191,7 @@ router.post('/', authMiddleware, authLimiter, async (req, res) => {
         }, (key, value) => typeof value === 'bigint' ? value.toString() : value)));
     } catch (err) {
         console.error(err);
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({ error: 'An error occurred while processing your request.', status: 'error' });
     }
 });
 

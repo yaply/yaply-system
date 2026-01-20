@@ -76,7 +76,7 @@ router.post("/", authMiddleware, resendLimiter, async (req: Request, res: Respon
     res.status(200).json({ message: "A new verification email has been sent." });
   } catch (err) {
     console.error("[RESEND_EMAIL_VERIFICATION_ERROR]", err);
-    res.status(500).json({ message: "Internal server error." });
+    res.status(500).json({ message: "An error occurred while processing your request." });
   }
 });
 
