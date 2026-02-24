@@ -190,7 +190,6 @@ router.get('/callback', async (req, res) => {
       return;
     }
 
-    // Same as Google: temp token to /auth/finish
     const tempToken = jwt.sign(
       {
         provider: 'discord',

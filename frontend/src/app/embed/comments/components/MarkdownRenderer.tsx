@@ -3,13 +3,12 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from "rehype-raw";
 import { sanitizeComment } from '../hooks/useSanitizeComment';
-import { LinkWarningModal } from './LinkWarningModal'; // Import the warning modal
+import { LinkWarningModal } from './LinkWarningModal';
 
-// Define proper types for component props
 interface CustomComponentProps {
   children?: React.ReactNode;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any; // Required for React Markdown component flexibility
+  [key: string]: any;
 }
 
 interface ReactMarkdownComponentProps {
@@ -18,10 +17,9 @@ interface ReactMarkdownComponentProps {
   className?: string;
   inline?: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any; // Required for React Markdown component props
+  [key: string]: any;
 }
 
-// Custom component for inline spoilers to follow React naming conventions
 const InlineSpoiler: React.FC<CustomComponentProps> = ({ children, ...htmlProps }) => {
   const [isVisible, setIsVisible] = useState(false);
   
@@ -126,14 +124,13 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
             p: ({ ...props }) => <p className="mb-2 last:mb-0" {...props} />,
             a: ({ children, href, ...props }: ReactMarkdownComponentProps) => (
               <a
-                href={href} // Keep href for semantics and right-click context menu
+                href={href}
                 onClick={(e) => handleLinkClick(e, href)}
                 onMouseDown={(e) => e.stopPropagation()}
                 onTouchStart={(e) => e.stopPropagation()}
                 className="text-primary hover:underline cursor-pointer touch-manipulation relative z-10"
                 style={{ position: 'relative', zIndex: 10 }}
-                // No target="_blank" here, as we control opening via modal or direct for internal
-                rel="noopener noreferrer" // Good practice for any link opened via window.open
+                rel="noopener noreferrer"
                 role="link"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -151,7 +148,6 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
               const match = /language-(\w+)/.exec(className || '');
               const isInline = !props.inline && !match;
               return !isInline && match ? (
-                // Add syntax highlighting for code blocks if you want
                 <pre className="block bg-foreground-hover p-2 rounded text-sm font-mono my-2 overflow-x-auto"><code className={className} {...props}>{children}</code></pre>
               ) : (
                 <code className="bg-foreground-hover px-1 py-0.5 rounded text-sm font-mono" {...props}>
@@ -167,7 +163,6 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({ content }) =
             em: ({ ...props }) => <em className="italic" {...props} />,
             hr: ({ ...props }) => <hr className="my-4 border-border" {...props} />,
             span: ({ children, ...props }: ReactMarkdownComponentProps) => {
-              // Handle spoiler spans
               if (props['data-spoiler'] === 'true') {
                 return <InlineSpoiler {...props}>{children}</InlineSpoiler>;
               }

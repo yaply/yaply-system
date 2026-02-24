@@ -1,6 +1,5 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
-import authMiddleware from '../../../middleware/authMiddleware';
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -13,9 +12,9 @@ interface FetchRequest {
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 40,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 40,
+    message: "Too many requests, please try again later.",
 });
 
 router.post('/', rateLimiter, async (req: Request<{}, {}, FetchRequest>, res: Response) => {
@@ -71,7 +70,7 @@ router.post('/', rateLimiter, async (req: Request<{}, {}, FetchRequest>, res: Re
 
     } catch (error: any) {
         console.error('Error fetching votes:', error);
-        res.status(500).json({ message: 'Internal server error.', status: 'error' });
+        res.status(500).json({ message: 'An error occurred while processing your request.', status: 'error' });
     }
 });
 

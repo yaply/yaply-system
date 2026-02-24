@@ -7,10 +7,10 @@ const prisma = new PrismaClient();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
@@ -22,7 +22,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         website_id: string;
     };
 
-    // Validate input
     if (
         typeof minimum_account_age_in_days !== 'number' ||
         !website_id ||
@@ -78,7 +77,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     } catch (error) {
         console.error(error);
         res.status(500).json({
-            message: 'Internal server error.',
+            message: 'An error occurred while processing your request.',
             status: 'error',
         });
     }

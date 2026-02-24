@@ -1,5 +1,4 @@
 import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
 import { generateAccessToken, generateRefreshToken } from './token';
@@ -7,12 +6,6 @@ import axios from 'axios';
 
 const prisma = new PrismaClient();
 const router = Router();
-
-// replace with .env later
-const ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET!;
-const REFRESH_TOKEN_SECRET = process.env.REFRESH_TOKEN_SECRET!;
-const ACCESS_TOKEN_EXPIRES_IN = '30m';
-const REFRESH_TOKEN_EXPIRES_IN = '7d';
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
@@ -55,7 +48,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     console.error(err);
     res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
     return;
-  }  
+  }
 
   try {
     const user = await prisma.users.findUnique({ where: { user_email: email } });
@@ -117,7 +110,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     return;
   } catch (err) {
     console.error('[LOGIN_ERROR]', err);
-    res.status(500).json({ message: 'Internal server error.' });
+    res.status(500).json({ message: 'An error occurred while processing your request.' });
     return;
   }
 });

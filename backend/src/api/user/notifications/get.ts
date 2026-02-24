@@ -58,7 +58,7 @@ interface Comment {
 export async function formatMentions(comments: Comment[]) {
     const allUsernames = new Set<string>();
 
-    // 1. Extract all usernames
+    // Extract all usernames
     for (const comment of comments) {
         if (!comment.content) continue; // Skip comments without content
 
@@ -68,7 +68,7 @@ export async function formatMentions(comments: Comment[]) {
         });
     }
 
-    // 2. Query database
+    // Query database
     const users = await prisma.users.findMany({
         where: {
             user_name: { in: [...allUsernames] }
@@ -86,7 +86,7 @@ export async function formatMentions(comments: Comment[]) {
         userMap.set(user.user_name, { displayName: user.user_display_name, id: user.user_id });
     });
 
-    // 3. Replace mentions in each comment
+    // Replace mentions in each comment
     const formattedComments = comments.map((comment) => {
         const seenMentions = new Set<string>();
 
@@ -113,10 +113,10 @@ export async function formatMentions(comments: Comment[]) {
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 60,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {

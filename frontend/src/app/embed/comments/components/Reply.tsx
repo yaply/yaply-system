@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
-import { Comment, UserData, GifResult } from "../types"; // Ensure path is correct
-import { ReplyForm } from "./ReplyForm"; // Ensure path is correct
+import { Comment, UserData, GifResult } from "../types";
+import { ReplyForm } from "./ReplyForm";
 import { AnimatePresence, motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
 import { CommentActions } from "./CommentActions";
@@ -108,13 +108,10 @@ const ReplyComponent = ({
   renderReplies,
   isCollapsed,
   toggleCollapse,
-  parentLevel, // Keep parentLevel for recursive call logic
-  // maxInternalIndentLevel removed
+  parentLevel,
   onVote,
-  // currentVote = null, // Unused variable
   id,
   isActive = false,
-  // isNavigating = false, // Unused variable
   userData,
   openImageModal,
   errorWhenSubmitting,
@@ -190,16 +187,14 @@ const ReplyComponent = ({
     "hover:bg-teal-400/40",
   ];
 
-  // Determine the color for the current reply based on its parentLevel
-  // parentLevel is 0-indexed for depth (e.g., first direct replies are level 0)
   const colorIndex = parentLevel % borderColorPalette.length;
   const dynamicBorderColor = borderColorPalette[colorIndex];
   const dynamicHoverBgColor = hoverBgColorPalette[colorIndex];
 
-  const [isPopoutVisible, setIsPopoutVisible] = useState(false); // Renamed state
+  const [isPopoutVisible, setIsPopoutVisible] = useState(false);
   const [avatarRect, setAvatarRect] = useState<DOMRect | null>(null);
-  const [isTouchDevice, setIsTouchDevice] = useState(false); // State for touch detection
-  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Renamed ref
+  const [isTouchDevice, setIsTouchDevice] = useState(false); 
+  const hideTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const avatarWrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

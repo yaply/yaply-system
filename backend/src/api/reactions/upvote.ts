@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../middleware/authMiddleware';
 
@@ -12,10 +12,10 @@ interface VoteRequest {
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 60,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 // POST /api/reactions/upvote
@@ -38,7 +38,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRe
         include: {
             upvoters: true,
             downvoters: true,
-            commentSection: {  // ✅ Properly include the relation
+            commentSection: {
                 include: {
                     website: {
                         select: {
@@ -63,7 +63,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRe
         return;
     }
 
-    // ✅ Fetch the user's account creation time
+    // Fetch the user's account creation time
     const user = await prisma.users.findUnique({
         where: { user_id: userId },
         select: { member_for: true },
@@ -74,7 +74,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRe
         return;
     }
 
-    // ✅ Check membership age
+    // Check membership age
     const requiredDays = website.minimum_member_age_for_upvoting_in_days ?? 0;
 
     const memberFor = (user?.member_for as Record<string, number>) || {};
@@ -134,9 +134,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request<{}, {}, VoteRe
         data: updates,
     });
 
-    res.status(200).json({ message: 'Upvote successful' });
+    res.status(200).json({ message: 'Upvote successful.' });
 });
-
-
 
 export default router;

@@ -77,7 +77,7 @@ export const check_for_possible_spam = async (
     const now = new Date();
     const tenSecondsAgo = new Date(now.getTime() - 10 * 1000);
 
-    // 1. Fetch last 5 comments by user within last 30 seconds for more context
+    // Fetch last 5 comments by user within last 30 seconds for more context
     const recentComments = await prisma.comment.findMany({
         where: {
             commenter_id: user_id,
@@ -91,12 +91,12 @@ export const check_for_possible_spam = async (
         take: 5,
     });
 
-    // 2. Check if more than 3 comments were made in last 10 seconds
+    // Check if more than 3 comments were made in last 10 seconds
     if (recentComments.length >= 3) {
         return true;
     }
 
-    // 3. Check similarity with the last 3 comments
+    // Check similarity with the last 3 comments
     const similarComments = recentComments.filter(comment => {
         if (!comment.content) return false;
         const similarity = stringSimilarity.compareTwoStrings(comment_content, comment.content);
@@ -215,13 +215,12 @@ export const handle_auto_action = async ({
             break;
 
         default:
-            // This is a ban
             const banDurations: Record<string, number> = {
                 "ban-1d": 1,
                 "ban-7d": 7,
                 "ban-14d": 14,
                 "ban-28d": 28,
-                "ban-permanent": 365 * 10, // 10 years = effectively permanent
+                "ban-permanent": 365 * 10,
             };
 
             const banDays = banDurations[worstAction];
@@ -231,7 +230,7 @@ export const handle_auto_action = async ({
                     ? null
                     : new Date(now.getTime() + banDays * 24 * 60 * 60 * 1000);
 
-            // 1. Create WebsiteBan
+            // Create WebsiteBan
             await prisma.websiteBan.create({
                 data: {
                     user_id: userId,
@@ -243,7 +242,7 @@ export const handle_auto_action = async ({
                 },
             });
 
-            // 2. Create ModerationHistory
+            // Create ModerationHistory
             await prisma.moderationHistory.create({
                 data: {
                     user_id: userId,
@@ -256,7 +255,7 @@ export const handle_auto_action = async ({
                 },
             });
 
-            // 3. Delete the comment
+            // Delete the comment
             await prisma.comment.update({
                 where: { id: comment.id },
                 data: {

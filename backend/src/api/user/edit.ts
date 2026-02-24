@@ -13,14 +13,13 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000,
-  max: 15,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 1 * 60 * 1000,
+    max: 15,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
-    console.log(req.body);
     const { password, currentPassword, displayName, bio, enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation } = req.body;
     const attachment = req.file;
 
@@ -100,17 +99,13 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     }
 
     // Verify current password (if provided)
-    console.log("Current password:", currentPassword);
     if (currentPassword) {
         const user = await prisma.users.findUnique({
             where: { user_id: req.user?.userId },
             select: { user_password: true }
         });
 
-        console.log("User password:", user?.user_password);
         const hashed_password = await bcrypt.hash(password, 12);
-        console.log("Hashed password:", hashed_password);
-        console.log("Req.user.userId", req.user?.userId);
 
         if (user && user.user_password) {
             const isPasswordCorrect = await bcrypt.compare(hashed_password, user?.user_password);
@@ -170,10 +165,10 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     if (oldAvatar && uploaded_attachment) {
         await prisma.attachmentsToBeDeleted.create({
             data: {
-            file_url: oldAvatar,
-            user_id: req.user?.userId,
-            type: "profile_picture",
-            delete_after: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+                file_url: oldAvatar,
+                user_id: req.user?.userId,
+                type: "profile_picture",
+                delete_after: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
             }
         });
     }
@@ -198,7 +193,6 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         if (password) {
             // Hash the password
             const hashedPassword = await bcrypt.hash(password, 12);
-            console.log("Hashed password:", hashedPassword);
             updateData.user_password = hashedPassword;
         }
 

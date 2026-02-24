@@ -1,4 +1,4 @@
-import express, { Request, Response, Router } from 'express';
+import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../../middleware/authMiddleware';
 
@@ -7,10 +7,10 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 10,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 10,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 // Endpoint to ban a user from a website
@@ -24,9 +24,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         ban_for_time?: string;
         delete_comments?: string;
     };
-
-    console.log("Ban for time:", ban_for_time);
-    console.log("Ban permanent:", ban_permanent);
 
     if (website_id === undefined || user_id === undefined || banned_user_ids === undefined || ban_permanent === undefined || delete_comments === undefined) {
         res.status(400).json({ message: 'Missing required fields.', status: 'error' });
@@ -61,6 +58,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             res.status(403).json({ message: 'You may not ban other moderators.', status: 'error' });
             return;
         }
+
         // Limit to banning up to 10 users at once
         if (!Array.isArray(banned_user_ids) || banned_user_ids.length === 0 || banned_user_ids.length > 10) {
             res.status(400).json({ message: 'You must provide between 1 and 10 user IDs to ban.', status: 'error' });

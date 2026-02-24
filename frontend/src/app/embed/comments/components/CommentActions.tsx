@@ -48,7 +48,6 @@ export const CommentActions = ({
   mods,
   isPin,
 }: CommentActionsProps) => {
-  // ALL HOOKS MUST BE DECLARED BEFORE ANY EARLY RETURNS
   const [activeDropdown, setActiveDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -58,7 +57,6 @@ export const CommentActions = ({
   const [showBanPopup, setShowBanPopup] = useState<boolean>(false);
   const banPopupRef = useRef<HTMLDivElement>(null);
   
-  /*     const [showReportPopup, setShowReportPopup] = useState<boolean>(false); */
   const [reportModalState, setReportModalState] = useState<{
     isOpen: boolean;
     step: "initial" | "website_reason" | "yaply_reason";
@@ -67,12 +65,6 @@ export const CommentActions = ({
 
   const reportPopupRef = useRef<HTMLDivElement>(null); // This ref can be reused for the new unified modal
   const [reported, setReported] = useState<string[]>([]); // uuid$$$<<<>>>...website/yaply
-
-  /*     const [showReportYaplyPopup, setShowReportYaplyPopup] = useState<boolean>(false); */
-  /*     const [showReportWebsitePopup, setShowReportWebsitePopup] = useState<boolean>(false); */
-
-  /*     const reportYaplyPopupRef = useRef<HTMLDivElement>(null);
-    const reportWebsitePopupRef = useRef<HTMLDivElement>(null); */
 
   const [reportReason, setReportReason] = useState<string | null>(null);
   const [reportDetails, setReportDetails] = useState<string | null>(null);
@@ -135,60 +127,6 @@ export const CommentActions = ({
         user_bio: null,
       },
     };
-    const snapshot = JSON.parse(JSON.stringify(comments));
-
-    /*if (commentObj.level <= 2) {
-            console.log('--- START updating comments ---');
-            setComments(comments.map((comment: Comment) => {
-                console.log(`updating comments: Visiting comment id=${comment.id}, level=${comment.level}`);
-                
-                if (comment.id === commentObj.id) {
-                    console.log(`updating comments: MATCH main comment id=${comment.id}, replacing with deleted version`);
-                    return commentObj;
-                }
-
-                if (comment.replies.length > 0) {
-                    console.log(`updating comments: Comment id=${comment.id} has ${comment.replies.length} replies, checking...`);
-                    
-                    const updatedReplies = comment.replies.map((reply: Comment) => {
-                        console.log(`updating comments:  Visiting reply id=${reply.id}, level=${reply.level}`);
-
-                        if (reply.id === commentObj.id) {
-                            console.log(`updating comments:  MATCH reply id=${reply.id}, replacing with deleted version`);
-                            return commentObj;
-                        }
-
-                        if (reply.replies.length > 0) {
-                            console.log(`updating comments:  Reply id=${reply.id} has ${reply.replies.length} nested replies, checking...`);
-                            return {
-                                ...reply,
-                                replies: reply.replies.map((nestedReply: Comment) => {
-                                    console.log(`updating comments:    Visiting nestedReply id=${nestedReply.id}, level=${nestedReply.level}`);
-                                    if (nestedReply.id === commentObj.id) {
-                                        console.log(`updating comments:    MATCH nestedReply id=${nestedReply.id}, replacing with deleted version`);
-                                        return commentObj;
-                                    }
-                                    return nestedReply;
-                                }),
-                            };
-                        }
-
-                        return reply;
-                    });
-
-                    console.log(`updating comments:  Finished updating replies for comment id=${comment.id}`);
-                    return {
-                        ...comment,
-                        replies: updatedReplies,
-                    };
-                }
-
-                return comment;
-            }));
-            console.log('--- END updating comments ---');
-        }*/
-
-    const snapshot2 = JSON.parse(JSON.stringify(comments));
 
     try {
       const accessToken = localStorage.getItem("access_token");
@@ -286,14 +224,6 @@ export const CommentActions = ({
       ) {
         closeReportModal();
       }
-
-      // REMOVE THESE (as they are replaced by the unified modal logic):
-      // if (reportYaplyPopupRef.current && !reportYaplyPopupRef.current.contains(event.target as Node)) {
-      //     closeReportPopup("yaply"); // This function is removed
-      // }
-      // if (reportWebsitePopupRef.current && !reportWebsitePopupRef.current.contains(event.target as Node)) {
-      //     closeReportPopup("website"); // This function is removed
-      // }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
@@ -529,30 +459,6 @@ export const CommentActions = ({
       );
     }
   };
-
-  /*     const handleReportPopup = () => {
-        setActiveDropdown(false);
-        setShowReportPopup((prev) => !prev)
-    }
-
-    const handleReportPagination = (type: string) => {
-        setShowReportPopup((prev) => !prev);
-        if (type === "yaply") {
-            setShowReportYaplyPopup((prev) => !prev);
-        } else if (type === "website") {
-            setShowReportWebsitePopup((prev) => !prev);
-        }
-    }
-
-    const closeReportPopup = (type: string) => {
-        if (type === "yaply") {
-            setShowReportYaplyPopup((prev) => !prev);
-        } else if (type === "website") {
-            setShowReportWebsitePopup((prev) => !prev);
-        }
-        setReportReason(null);
-        setReportDetails(null);
-    } */
 
   const openReportModal = (commentToReport: Comment) => {
     if (commentToReport.is_deleted) return;
@@ -975,7 +881,7 @@ export const CommentActions = ({
               </div>
 
               <div className="overflow-y-auto flex-grow">
-                {/* Step 1: Initial Selection */}
+                {/* Initial Selection */}
                 {reportModalState.step === "initial" && (
                   <div className="space-y-3">
                     <p className="text-sm text-text-secondary mb-3">
@@ -1066,7 +972,7 @@ export const CommentActions = ({
                   </div>
                 )}
 
-                {/* Step 2: Reason and Details (Website or Yaply) */}
+                {/* Reason and Details (Website or Yaply) */}
                 {(reportModalState.step === "website_reason" ||
                   reportModalState.step === "yaply_reason") && (
                   <form

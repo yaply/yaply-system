@@ -59,7 +59,6 @@ function RegisterPopupContent() {
 
   const closeWindow = () => {
     if (window.parent !== window) {
-      // We're inside an iframe
       window.parent.postMessage(
         {
           type: "CANCEL_LOGIN",
@@ -78,10 +77,8 @@ function RegisterPopupContent() {
       const testKey = "__storage_test__";
       localStorage.setItem(testKey, "test");
       localStorage.removeItem(testKey);
-      console.log("✅ localStorage is available and writable.");
       return true;
     } catch (e) {
-      console.warn("⚠️ localStorage not writable or permission denied:", e);
       return false;
     }
   };
@@ -91,7 +88,6 @@ function RegisterPopupContent() {
     if ("requestStorageAccess" in document) {
       try {
         await document.requestStorageAccess();
-        console.log("✅ Storage access granted.");
         localStorage.setItem("access_token", accessToken);
         localStorage.setItem("refresh_token", refreshToken);
 
@@ -100,13 +96,13 @@ function RegisterPopupContent() {
             try {
               window.parent?.postMessage(
                 { type: "LOGIN_SUCCESS" },
-                "*" // parent site (e.g. anikuro.ru)
+                "*"
               );
               if (wss) wss.close();
               window.close();
               return;
             } catch (error) {
-              console.error("Failed to postMessage to opener:", error);
+              // failed
             }
           } else {
             console.error(
@@ -118,10 +114,10 @@ function RegisterPopupContent() {
           }
         }
       } catch (err) {
-        console.warn("❌ Storage access denied:", err);
+        // denied storage access
       }
     } else {
-      console.log("ℹ️ requestStorageAccess() not supported in this browser.");
+      // browser doesnt support storage access popup
     }
 
     setIsPopupOpen(false);
@@ -136,7 +132,7 @@ function RegisterPopupContent() {
     if (noPopup) {
       window.open(url, "_blank");
 
-      const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!; // e.g. "https://example.com"
+      const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
 
       const protocol =
         process.env.NEXT_PUBLIC_NODE_ENV === "production" ? "wss" : "ws";
@@ -144,7 +140,7 @@ function RegisterPopupContent() {
       // Remove the http(s):// from the URL to get host + port if any
       const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
 
-      const ws = new WebSocket(`${protocol}://${ws_url}`); // assuming your backend WS endpoint is /ws
+      const ws = new WebSocket(`${protocol}://${ws_url}`);
       setWss(ws);
 
       ws.onopen = () => {
@@ -171,7 +167,7 @@ function RegisterPopupContent() {
                 try {
                   window.parent?.postMessage(
                     { type: "LOGIN_SUCCESS" },
-                    "*" // parent site (e.g. anikuro.ru)
+                    "*"
                   );
                   ws.close();
                   window.close();
@@ -281,7 +277,7 @@ function RegisterPopupContent() {
                 try {
                   window.parent?.postMessage(
                     { type: "LOGIN_SUCCESS" },
-                    "*" // parent site (e.g. anikuro.ru)
+                    "*" 
                   );
                   if (wss) wss.close();
                   window.close();
@@ -495,7 +491,6 @@ function RegisterPopupContent() {
   );
 }
 
-// Main component with Suspense boundary
 export default function RegisterPopup() {
   return (
     <Suspense fallback={<div>Loading...</div>}>

@@ -1,14 +1,14 @@
 import express, { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client'; // adjust path as needed
+import { PrismaClient } from '@prisma/client';
 
 const router = express.Router();
 const prisma = new PrismaClient();
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
 });
 
 router.get('/', rateLimiter, async (req: Request, res: Response) => {
@@ -19,7 +19,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         });
         res.json(websites);
     } catch (error) {
-        res.status(500).json({ error: 'Internal server error' });
+        res.status(500).json({ error: 'An error occurred while processing your request.', status: 'error' });
     }
 });
 

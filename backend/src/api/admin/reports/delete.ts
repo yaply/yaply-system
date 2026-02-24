@@ -2,7 +2,7 @@ import express from 'express';
 import { PrismaClient } from '@prisma/client';
 import authMiddleware from '../../../middleware/authMiddleware';
 import dotenv from 'dotenv';
-import { sendEmail } from './send_email'; // Import the sendEmail function
+import { sendEmail } from './send_email';
 
 dotenv.config();
 
@@ -11,10 +11,10 @@ const prisma = new PrismaClient();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req, res) => {
@@ -35,7 +35,7 @@ router.post('/', authMiddleware, authLimiter, async (req, res) => {
     const report = await prisma.yaplyAdminReports.findUnique({
         where: { report_id: report_id },
         include: {
-            comment: true // this will already return `content`, `attachment`, and all scalar fields
+            comment: true
         }
     });
     if (!report) {
@@ -59,7 +59,6 @@ router.post('/', authMiddleware, authLimiter, async (req, res) => {
     if (action_taken === 'delete-account') {
         // Fetch user's email before deleting
         const userEmail = user.user_email;
-        // Leave space for sending email notification to user
         await sendEmail(
             userEmail,
             'Yaply Warning: Account Deletion',

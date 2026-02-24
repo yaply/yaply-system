@@ -7,16 +7,16 @@ const router = Router();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { commentId, userId, websiteId } = req.body;
 
-    // 1. Check website exists
+    // Check website exists
     const website = await prisma.website.findUnique({
         where: { id: websiteId },
         include: { moderators: { select: { user_id: true } }, admins: { select: { user_id: true } } }
@@ -26,15 +26,14 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         return;
     }
 
-    // 2. Check user is moderator
+    // Check user is moderator
     const isMod = website.moderators.some((mod) => mod.user_id === req.user?.userId);
-    const isAdmin = website.admins.some((admin) => admin.user_id === req.user?.userId);
     if (!isMod) {
         res.status(403).json({ message: "Not a moderator", status: 'error' });
         return;
     }
 
-    // 3. Get the reference comment
+    // Get the reference comment
     const refComment = await prisma.comment.findUnique({
         where: { id: Number(commentId) },
         select: { commented_time: true, commenter_id: true, comment_section_id: true }
@@ -44,7 +43,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         return;
     }
 
-    // 4. Fetch 5 before and 5 after for this user, not deleted
+    // Fetch 5 before and 5 after for this user, not deleted
     const commentsBefore = await prisma.comment.findMany({
         where: {
             commenter_id: userId,
@@ -81,14 +80,9 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
 
     // Combine and sort chronologically
     const result = [
-        ...commentsBefore.reverse(), // so earlier comments are first
-        // Optionally, include the reference comment itself here
+        ...commentsBefore.reverse(),
         ...commentsAfter
     ];
-
-    console.log(
-        "FETCH_OTHER_COMMENTS GOT HERE"
-    );
 
     res.json(JSON.parse(JSON.stringify({
         result

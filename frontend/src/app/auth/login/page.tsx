@@ -61,10 +61,8 @@ function LoginPopupContent() {
       const testKey = "__storage_test__";
       localStorage.setItem(testKey, "test");
       localStorage.removeItem(testKey);
-      console.log("✅ localStorage is available and writable.");
       return true;
     } catch (e) {
-      console.warn("⚠️ localStorage not writable or permission denied:", e);
       return false;
     }
   };
@@ -74,7 +72,6 @@ function LoginPopupContent() {
     if ("requestStorageAccess" in document) {
       try {
         await document.requestStorageAccess();
-        console.log("✅ Storage access granted.");
         localStorage.setItem("access_token", accessToken);
         localStorage.setItem("refresh_token", refreshToken);
 
@@ -83,7 +80,7 @@ function LoginPopupContent() {
             try {
               window.parent?.postMessage(
                 { type: "LOGIN_SUCCESS" },
-                "*" // parent site (e.g. anikuro.ru)
+                "*"
               );
               if (wss) wss.close();
               window.close();
@@ -101,10 +98,10 @@ function LoginPopupContent() {
           }
         }
       } catch (err) {
-        console.warn("❌ Storage access denied:", err);
+        // store access was denied :(
       }
     } else {
-      console.log("ℹ️ requestStorageAccess() not supported in this browser.");
+      // store access not supported in this browser
     }
 
     setIsPopupOpen(false);
@@ -112,7 +109,6 @@ function LoginPopupContent() {
 
   const closeWindow = () => {
     if (window.parent !== window) {
-      // We're inside an iframe
       window.parent.postMessage(
         {
           type: "CANCEL_LOGIN",
@@ -134,7 +130,7 @@ function LoginPopupContent() {
     if (noPopup) {
       window.open(url, "_blank");
 
-      const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!; // e.g. "https://example.com"
+      const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
 
       const protocol =
         process.env.NEXT_PUBLIC_NODE_ENV === "production" ? "wss" : "ws";
@@ -142,17 +138,15 @@ function LoginPopupContent() {
       // Remove the http(s):// from the URL to get host + port if any
       const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
 
-      const ws = new WebSocket(`${protocol}://${ws_url}`); // assuming your backend WS endpoint is /ws
+      const ws = new WebSocket(`${protocol}://${ws_url}`);
       setWss(ws);
 
       ws.onopen = () => {
         ws.send(JSON.stringify({ type: "join", roomid: roomId }));
-        console.log("Websocket opened, listening...", roomId);
       };
 
       ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
-        console.log("Received message from Websocket:", event.data);
         if (data.type === "relay") {
           const bytes = CryptoJS.AES.decrypt(data.ciphertext, sharedKey);
           const decrypted = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
@@ -171,13 +165,13 @@ function LoginPopupContent() {
                 try {
                   window.parent?.postMessage(
                     { type: "LOGIN_SUCCESS" },
-                    "*" // parent site (e.g. anikuro.ru)
+                    "*"
                   );
                   ws.close();
                   window.close();
                   return;
                 } catch (error) {
-                  console.error("Failed to postMessage to opener:", error);
+                  // failed
                 }
               } else {
                 console.error(
@@ -250,7 +244,7 @@ function LoginPopupContent() {
                 try {
                   window.parent?.postMessage(
                     { type: "LOGIN_SUCCESS" },
-                    "*" // parent site (e.g. anikuro.ru)
+                    "*"
                   );
                   if (wss) wss.close();
                   window.close();
@@ -455,7 +449,6 @@ function LoginPopupContent() {
   );
 }
 
-// Main component with Suspense boundary
 export default function LoginPopup() {
   return (
     <Suspense fallback={<div>Loading...</div>}>

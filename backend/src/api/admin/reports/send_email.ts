@@ -57,13 +57,3 @@ export async function sendEmail(
         html: htmlBody,
     });
 }
-
-// --- Example usage ---
-//
-// (Uncomment to test)
-// sendEmail(
-//   "artixia@proton.me",
-//   "Yaply Deletion: Account Violation",
-//   "account_deletion.html",
-//   "Violation of our community guidelines or terms of service."
-// ).then(() => console.log("✅ Email sent")).catch(e => console.error("❌ Failed to send email:", e));

@@ -40,8 +40,6 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         comment_id?: number;
     };
 
-    console.log("This is attachment_is_spoiler: " + attachment_is_spoiler);
-
     const attachment = req.file as Express.Multer.File | undefined; // Type assertion for file
 
     // this temporary makes sure the commenter is the author of the post
@@ -153,7 +151,6 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         const ibbRegex = /^https:\/\/i\.ibb\.co\/.+$/;
         const yaplyRegex = /^https:\/\/cdn\.yaply\.chat\/.+$/;
 
-        console.log(attachment_tenor);
         if (!tenorRegex.test(attachment_tenor) && !ibbRegex.test(attachment_tenor) && !yaplyRegex.test(attachment_tenor)) {
             res.status(400).json({ message: 'Invalid GIF URL. Only Tenor or i.ibb.co GIFs are allowed.', status: 'error' });
             return;
@@ -172,15 +169,12 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         return;
     }
 
-    // Ensure comment_id is provided
-    console.log("This is comment_id: " + comment_id)
     if (!comment_id) {
         res.status(400).json({ message: 'Comment ID is required', status: 'error' });
         return;
     }
 
     const number_comment_id = Number(comment_id);
-    console.log(number_comment_id);
 
     // Find the comment by ID
     const existingComment = await prisma.comment.findUnique({

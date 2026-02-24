@@ -41,7 +41,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     console.error(err);
     res.status(500).json({ message: "Anti-bot verification failed. Please try refreshing your browser." });
     return;
-  }  
+  }
 
   try {
     // look up verification entry
@@ -82,7 +82,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
         where: { user_id: uuid },
         data: {
           has_verified: true,
-          left_comments_before_verification: 0, // optional: no need to track anymore
+          left_comments_before_verification: 0,
         },
       });
     });
@@ -91,7 +91,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     return;
   } catch (err) {
     console.error("[EMAIL_VERIFICATION_ERROR]", err);
-    res.status(500).json({ message: "Internal server error." });
+    res.status(500).json({ message: "An error occurred while processing your request." });
     return;
   }
 });

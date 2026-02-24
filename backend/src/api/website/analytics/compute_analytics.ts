@@ -37,7 +37,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
 
     // Compute data now
 
-    // 1. Count total comments created AFTER TIME and that belong to website_id
+    // Count total comments created AFTER TIME and that belong to website_id
     const totalComments = await prisma.comment.count({
         where: {
             commented_time: {
@@ -76,7 +76,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     }
     data.total_comments__percentage_change = `${percentChange >= 0 ? '' : '-'}${Math.abs(percentChange)}%`;
 
-    // 2. Count total flagged content AFTER TIME (Reports + AutoFlag)
+    // Count total flagged content AFTER TIME (Reports + AutoFlag)
     const totalReports = await prisma.reports.count({
         where: {
             website_id: website_id,
@@ -95,9 +95,6 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
             },
         },
     });
-    console.log("Total autoflagged:", totalAutoFlagged);
-    console.log("Time:", TIME);
-    console.log("Website_ID:", website_id);
     data.total_reported = totalReports.toString();
     data.total_auto_flagged = totalAutoFlagged.toString();
     data.flagged_content = (totalReports + totalAutoFlagged).toString();
@@ -135,7 +132,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     }
     data.flagged_content__percentage_change = `${percentChange__flagged >= 0 ? '' : '-'}${Math.abs(percentChange__flagged)}%`;
 
-    // 3. Pending review (unresolved reports + unresolved autoflags)
+    // Pending review (unresolved reports + unresolved autoflags)
     const pendingReports = await prisma.reports.count({
         where: {
             website_id: website_id,
@@ -152,7 +149,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     });
     data.pending_review = (pendingReports + pendingAutoFlags).toString();
 
-    // 4. Active Users
+    // Active Users
     // Count unique user_ids in WebsiteActivityEvent for this website and period
     const activeUsersGroup = await prisma.websiteActivityEvent.groupBy({
         by: ['user_id'],
@@ -185,7 +182,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     }
     data.active_users__percentage_change = `${percentChange__active_users >= 0 ? '' : '-'}${Math.abs(percentChange__active_users)}%`;
 
-    // 5. Total Views
+    // Total Views
     // Count WebsiteViewEvent for this website and period
     const totalViews = await prisma.websiteViewEvent.count({
         where: {
@@ -242,7 +239,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
 
     data.top_countries = topCountries;
 
-    // 6. Total Banned
+    // Total Banned
     // Count WebsiteBan where website_id matches and banned_at > TIME
     const totalBanned = await prisma.websiteBan.count({
         where: {
@@ -252,7 +249,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     });
     data.total_banned = totalBanned.toString();
 
-    // 7. Active Timeouts
+    // Active Timeouts
     // Count WebsiteBan where website_id matches, unban_at is not null, and banned_at > TIME
     const activeTimeouts = await prisma.websiteBan.count({
         where: {
@@ -263,8 +260,7 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     });
     data.active_timeouts = activeTimeouts.toString();
 
-    // 8. Top moderators
-
+    // Top moderators
     // Helper function to format moderator data
     async function getModeratorInfo(user_id: string) {
         const user = await prisma.users.findUnique({
@@ -367,7 +363,6 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
     data.top_commenters = top_commenters;
 
     // Build comments_chart and users_chart
-
     // Determine number of days for the period
     const periodDays: Record<typeof period, number> = {
         SEVEN_DAYS: 7,
@@ -447,7 +442,6 @@ async function computeAnalytics(website_id: string, period: 'SEVEN_DAYS' | 'THIR
         }
     }
 
-    // Assign to data
     data.comments_chart = chartData.map(row => ({
         date: row.date,
         day: row.day,

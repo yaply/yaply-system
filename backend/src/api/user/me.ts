@@ -13,7 +13,6 @@ const authLimiter = rateLimit({
   keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
-// Protect this route with the authMiddleware
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
   try {
     const { userId, userName, userDisplayName, userPfp, isModerator = false, isAdmin = false, isBanned, banInfo } = req.user as {
@@ -56,7 +55,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         left_comments_before_verification: true,
         emailVerification: {
           select: {
-          verification_limit_expires_on: true,
+            verification_limit_expires_on: true,
           },
         },
       },
@@ -67,8 +66,8 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     // verification_limit_expires_on is stored as BigInt in the DB; normalize to string or null
     const verification_limit_expires_on: string | null =
       verificationData?.emailVerification?.verification_limit_expires_on != null
-      ? verificationData.emailVerification.verification_limit_expires_on.toString()
-      : null;
+        ? verificationData.emailVerification.verification_limit_expires_on.toString()
+        : null;
 
     const referer = req.get("X-Referer");
     let warnings: {
@@ -162,7 +161,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     });
   } catch (err) {
     console.error('[ERROR]', err);
-    res.status(500).json({ message: 'Internal server error.' })
+    res.status(500).json({ message: 'An error occurred while processing your request.' })
     return;
   }
 });

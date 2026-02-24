@@ -51,17 +51,15 @@ function translateFiltersForDeleted(filters: any) {
 export async function formatMentions(comments: Comment[]) {
     const allUsernames = new Set<string>();
 
-    // 1. Extract all usernames
     for (const comment of comments) {
-        if (!comment.content) continue; // Skip comments without content
+        if (!comment.content) continue;
 
         const matches = [...comment.content.matchAll(MENTION_REGEX)];
         matches.forEach((match) => {
-            allUsernames.add(match[1]); // match[1] is the captured username
+            allUsernames.add(match[1]);
         });
     }
 
-    // 2. Query database
     const users = await prisma.users.findMany({
         where: {
             user_name: { in: [...allUsernames] }
@@ -73,17 +71,15 @@ export async function formatMentions(comments: Comment[]) {
         }
     });
 
-    // Create a map for fast lookup
     const userMap = new Map<string, { displayName: string | null; id: string }>();
     users.forEach((user) => {
         userMap.set(user.user_name, { displayName: user.user_display_name, id: user.user_id });
     });
 
-    // 3. Replace mentions in each comment
     const formattedComments = comments.map((comment) => {
         const seenMentions = new Set<string>();
 
-        if (!comment.content) { return { ...comment, content: '', mentions: [] }; } // Handle empty content
+        if (!comment.content) { return { ...comment, content: '', mentions: [] }; }
 
         const updatedContent = comment.content.replace(MENTION_REGEX, (match, username) => {
             const user = userMap.get(username);
@@ -106,7 +102,6 @@ export async function formatMentions(comments: Comment[]) {
 
 
 function parseSearch(search: string) {
-    // Very basic parser, expand as needed
     const filters: any = {};
     if (!search) return filters;
     const regex = /(\w+):([^\s]+)/g;
@@ -119,17 +114,17 @@ function parseSearch(search: string) {
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 60,
-  message: "Too many requests, please try again later.",
-  keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
+    windowMs: 60 * 1000,
+    max: 60,
+    message: "Too many requests, please try again later.",
+    keyGenerator: (req) => req.user?.userId ?? ipKeyGenerator(req as any),
 });
 
 router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response) => {
     const { websiteId, type, sort, search, status, page = 1 } = req.body;
     const userId = req.user?.userId;
 
-    // 1. Check website exists and user is moderator
+    // Check website exists and user is moderator
     const website = await prisma.website.findUnique({
         where: { id: websiteId },
         include: { moderators: { select: { user_id: true } }, admins: { select: { user_id: true } } },
@@ -143,13 +138,13 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         return;
     }
 
-    // 3. Sorting
+    // Sorting
     let orderBy: any = {};
     if (sort === "recent") orderBy = { commented_time: "desc" };
     else if (sort === "oldest") orderBy = { commented_time: "asc" };
     else if (sort === "relevant") orderBy = { relevance: "desc" };
 
-    // 2. Build filters
+    // Build filters
     const filters: any = {
         commentSection: { website_id: websiteId },
         is_deleted: false,
@@ -170,7 +165,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         filters.reports = { none: {} };
     }
 
-    console.log("🔍 Debug: Fetching all reports and autoFlags for filtering...");
     const allReports = await prisma.reports.findMany({
         where: { commentSection: { website_id: websiteId } },
         select: {
@@ -182,7 +176,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             delete_at: true
         }
     });
-    console.log("📋 All reports:", allReports);
 
     const allAutoFlags = await prisma.autoFlag.findMany({
         where: { commentSection: { website_id: websiteId } },
@@ -195,7 +188,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             delete_at: true
         }
     });
-    console.log("📋 All autoFlags:", allAutoFlags);
 
     // Search filter
     const searchFilters = parseSearch(search);
@@ -215,7 +207,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             if (highlightParam !== null) {
                 const highlightId = parseInt(highlightParam, 10);
                 if (!isNaN(highlightId)) {
-                    filters.id = highlightId; // ✅ highlightId is a number
+                    filters.id = highlightId;
                 }
             }
         } catch (e) {
@@ -223,7 +215,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         }
     }
 
-    console.log("STATUS:", status);
     // Status filter
     if (status !== "all") {
         if (status === "pending") {
@@ -249,7 +240,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                 }
             );
         } else if (status === "deleted") {
-            console.log("Status is deleted.");
             filters.is_deleted = undefined;
             // Finally attach OR if needed
             if (orConditions.length > 0) {
@@ -266,8 +256,8 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                     commenter: { select: { user_name: true, user_display_name: true, user_id: true } },
                     replying_to: { select: { user_name: true, user_display_name: true, user_id: true } },
                     website: true,
-                    auto_flags: true,  // NOT deletedCommentAutoFlag
-                    reports: true,     // NOT deletedCommentReport
+                    auto_flags: true,
+                    reports: true,
                 }
             });
 
@@ -288,8 +278,8 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
                 return {
                     ...dc,
                     content: formatted ? formatted.content : dc.content,
-                    auto_flags: dc.auto_flags || [],   // matches include
-                    reports: dc.reports || [],         // matches include
+                    auto_flags: dc.auto_flags || [],
+                    reports: dc.reports || [],
                     commenter: dc.commenter || null,
                     replying_to: dc.replying_to || null,
                 };
@@ -299,7 +289,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             res.json({
                 results: mergedComments,
                 total: totalDeleted,
-                typeCounts: {}, // you can compute this if needed
+                typeCounts: {},
             });
             return;
         }
@@ -310,7 +300,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         filters.OR = orConditions;
     }
 
-    // 4. Query comments
+    // Query comments
     const [results, total] = await Promise.all([
         prisma.comment.findMany({
             where: filters,
@@ -349,7 +339,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         prisma.comment.count({ where: filters }),
     ]);
 
-    // 5. Counts for all statuses/types if needed
+    // Counts for all statuses/types if needed
     let statusCounts = {};
     let typeCounts = {};
     if (status === "all" || status === "flagged" || status === "reported") {
@@ -389,9 +379,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         };
     }
 
-
     // Format mentions
-
     const formattedComments = await formatMentions(results.map(result => {
         return {
             id: result.id,
@@ -408,7 +396,6 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
             content: formatted ? formatted.content : result.content,
         };
     });
-
 
     res.json(JSON.parse(JSON.stringify({
         results: mergedComments,

@@ -1,5 +1,5 @@
-import express, { Request, Response, Router } from 'express';
-import { PrismaClient } from '@prisma/client';  // Import PrismaClient
+import { Request, Response, Router } from 'express';
+import { PrismaClient } from '@prisma/client';
 import jwt from 'jsonwebtoken';
 import geoip from 'geoip-lite';
 
@@ -7,7 +7,6 @@ async function getUserFromToken(req: Request) {
     const authHeader = req.headers['authorization']; // Get the Authorization header
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        console.log("No Authorization header or malformed header");
         return null; // Return null for unauthenticated users
     }
 
@@ -19,17 +18,14 @@ async function getUserFromToken(req: Request) {
     }
 
     try {
-        console.log("Got here!");
         const decoded = jwt.verify(token, secret) as {
             userId: string;
             userName?: string | null;
             userDisplayName?: string | null;
             userPfp?: string | null;
         };
-        console.log("Got here! Decoded: ", decoded);
         return decoded.userId; // Return the userId from the token
     } catch (err) {
-        console.log("JWT verification failed:", err);
         return null; // In case of an error (e.g., token expired or invalid)
     }
 }
@@ -67,8 +63,6 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         must_include?: number | undefined;
     };
 
-    console.log(highlightComment);
-
     const decoded_comment_section_id = comment_section_id ? decodeURIComponent(comment_section_id) : undefined;
 
     const limit: number = 200;  // Limit the number of replies per query
@@ -94,7 +88,8 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
     let comments;
 
     // Helper function to check for more replies
-    const getMoreRepliesInfo = async (commentId: number): Promise<{ has_more_replies: boolean, more_replies_count: number }> => {
+    // Function not used anymore, to be deleted
+    /*const getMoreRepliesInfo = async (commentId: number): Promise<{ has_more_replies: boolean, more_replies_count: number }> => {
         const replies = await prisma.comment.findMany({
             where: {
                 parent_comment_id: commentId,
@@ -105,7 +100,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         const moreRepliesCount = replies.length - limit;
 
         return { has_more_replies: hasMoreReplies, more_replies_count: moreRepliesCount };
-    };
+    };*/
 
     const userId = await getUserFromToken(req);
     const current_website_id = decodeURIComponent(comment_section_id).split("$$$<<<>>>...")[0];
@@ -118,9 +113,6 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
             }
         },
     }) !== null;
-
-    console.log("User ID:", userId);
-    console.log("Is user moderator for comment section: ", isModerator);
 
     const includeCommenter = {
         user_id: true,
@@ -381,8 +373,6 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         ? Number(highlightComment)
         : null;
 
-    console.log(highlightedId);
-
     comments = comments.map(comment => ({
         ...comment,
         isHighlighted: comment.id === highlightedId,
@@ -404,9 +394,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         },
     });
 
-
-
-    // Step 2: If there is a pinned_comment_id, fetch the Comment
+    // If there is a pinned_comment_id, fetch the Comment
     let pinnedComment = null;
     if (commentSection?.pinned_comment_id != null && !offset) {
         pinnedComment = await prisma.comment.findUnique({
@@ -431,15 +419,6 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
                 },
             },
         });
-    }
-
-    // If pinned comment exists, mark it inside the main comments array if present
-    if (pinnedComment) {
-        console.log("Pinned comment exists.");
-        comments = comments.map(comment => ({
-            ...comment,
-            is_pinned: comment.id === pinnedComment.id
-        }));
     }
 
     // Fetch all moderators for the website via the moderators relation

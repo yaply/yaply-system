@@ -94,7 +94,7 @@ router.post('/', rateLimiter, async (req, res) => {
       ? await bcrypt.hash(password, 10)
       : undefined;
 
-    // Use the uploadToImgBB function to upload the user's avatar (it takes a File as an argument)
+    // upload the user's avatar (it takes a File as an argument)
     // it returns a URL. Replace picture with the returned URL
     if (picture) {
       try {

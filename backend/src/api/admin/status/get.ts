@@ -9,9 +9,9 @@ const prisma = new PrismaClient();
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
 });
 
 router.get('/', rateLimiter, async (req, res) => {
@@ -27,7 +27,7 @@ router.get('/', rateLimiter, async (req, res) => {
                     orderBy: { posted_at: 'asc' },
                 },
             },
-            orderBy: { created_at: 'desc' }, // <-- newest statuses first
+            orderBy: { created_at: 'desc' }, // newest statuses first
         });
 
         // Resolved within last month: newest resolved first
@@ -43,13 +43,13 @@ router.get('/', rateLimiter, async (req, res) => {
                     orderBy: { posted_at: 'asc' },
                 },
             },
-            orderBy: { resolved_at: 'desc' }, // <-- newest resolved first
+            orderBy: { resolved_at: 'desc' }, //newest resolved first
         });
 
         res.json({ unresolved, resolved });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ error: 'Internal Server Error' });
+        res.status(500).json({ error: 'An error occurred while processing your request.' });
     }
 });
 

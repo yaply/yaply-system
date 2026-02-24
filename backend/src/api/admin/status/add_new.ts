@@ -9,23 +9,20 @@ const prisma = new PrismaClient();
 
 import rateLimit from "express-rate-limit";
 const rateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
 });
 
 router.post('/', rateLimiter, async (req, res) => {
     const adminKey = req.cookies?.admin_key;
 
-    console.log("Admin Key:", adminKey); // Debugging line
-    console.log("Expected Key:", process.env.ADMIN_KEY); // Debugging line
     if (adminKey !== process.env.ADMIN_KEY) {
         res.status(401).json({ message: 'Not authorized' });
         return;
     }
     const { title, initial_message, type, affects } = req.body;
 
-    // Validate required fields
     if (!title || !initial_message || !type || !affects) {
         res.status(400).json({ message: 'Missing required fields' });
         return;
@@ -52,7 +49,7 @@ router.post('/', rateLimiter, async (req, res) => {
         });
         res.status(201).json({ message: 'Status created successfully', status });
     } catch (error) {
-        res.status(500).json({ message: 'Failed to create status', error: error instanceof Error ? error.message : error });
+        res.status(500).json({ message: 'An error occurred while processing your request.', error: error instanceof Error ? error.message : error });
     }
 });
 

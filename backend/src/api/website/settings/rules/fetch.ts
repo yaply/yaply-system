@@ -6,9 +6,9 @@ const prisma = new PrismaClient();
 
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 const authLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 30,
-  message: "Too many requests, please try again later.",
+    windowMs: 60 * 1000,
+    max: 30,
+    message: "Too many requests, please try again later.",
 });
 
 router.post('/', authLimiter, async (req: Request, res: Response) => {
@@ -29,14 +29,14 @@ router.post('/', authLimiter, async (req: Request, res: Response) => {
             res.status(404).json({ message: 'Website not found', status: 'error' });
             return;
         }
-        
+
         res.status(200).json({
             status: 'success',
             website_rules: website.website_rules || null,
         });
     } catch (error) {
         console.error(error);
-        res.status(500).json({ message: 'Internal server error', status: 'error' });
+        res.status(500).json({ message: 'An error occurred while processing your request.', status: 'error' });
     }
 });
 

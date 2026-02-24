@@ -6,11 +6,6 @@ const router = express.Router();
 router.post('/', async (req, res) => {
   const { refresh_token, access_token } = req.body;
 
-  console.log('[SET COOKIES] Received request to set cookies');
-  console.log('[SET COOKIES] Origin:', req.headers.origin);
-  console.log('[SET COOKIES] Has refresh_token:', !!refresh_token);
-  console.log('[SET COOKIES] Has access_token:', !!access_token);
-
   if (!refresh_token || !access_token) {
     console.error('[SET COOKIES] Missing tokens in request');
     res.status(400).json({ message: 'Missing tokens' });
@@ -27,13 +22,6 @@ router.post('/', async (req, res) => {
       domain: isProduction ? '.yaply.chat' : undefined
     };
 
-    console.log('[SET COOKIES] Cookie options:', {
-      ...cookieOptions,
-      secure: cookieOptions.secure,
-      sameSite: cookieOptions.sameSite,
-      domain: cookieOptions.domain || 'localhost'
-    });
-
     res.cookie('refresh_token', refresh_token, {
       ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
@@ -44,11 +32,10 @@ router.post('/', async (req, res) => {
       maxAge: 6 * 60 * 60 * 1000, // 6 hours
     });
 
-    console.log('[SET COOKIES] Cookies have been set successfully.');
     res.status(200).json({ message: 'Cookies set successfully' });
   } catch (error) {
     console.error('[SET COOKIES] Failed to set cookies:', error);
-    res.status(500).json({ message: 'Failed to set cookies' });
+    res.status(500).json({ message: 'An error occurred while processing your request.' });
   }
 });
 

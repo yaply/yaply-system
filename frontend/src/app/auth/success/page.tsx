@@ -12,23 +12,20 @@ const SuccessPage = () => {
       const roomid = urlParams.get("roomid");
       const key = urlParams.get("key");
 
-      // If we already have tokens in URL store them immediately.
       if (accessToken && refreshToken) {
         localStorage.setItem("access_token", accessToken);
         localStorage.setItem("refresh_token", refreshToken);
       }
 
-      // sendTokens returns a Promise that resolves when the WS onopen has sent the messages.
       const sendTokens = (): Promise<void> =>
         new Promise<void>((resolve, reject) => {
           if (!accessToken || !refreshToken || !roomid || !key) {
-            // nothing to send
             resolve();
             return;
           }
 
           try {
-            const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!; // e.g. "https://example.com"
+            const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
             const protocol =
               process.env.NEXT_PUBLIC_NODE_ENV === "production" ? "wss" : "ws";
             const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
@@ -44,7 +41,6 @@ const SuccessPage = () => {
 
             ws.onopen = () => {
               try {
-                // Join the room (use property name your server expects: roomId)
                 ws.send(JSON.stringify({ type: "join", roomid: roomid }));
 
                 const ciphertext = CryptoJS.AES.encrypt(
@@ -52,21 +48,16 @@ const SuccessPage = () => {
                   key || ""
                 ).toString();
 
-                // Send the ciphertext for relay
                 ws.send(JSON.stringify({ type: "relay", ciphertext }));
 
-                console.log("Message sent: Websocket");
-
-                // Give server a small moment to receive+relay — resolve after a short delay
                 setTimeout(() => {
                   if (!settled) {
                     settled = true;
                     clearTimeout(connectTimeout);
-                    // Optionally close the socket if you don't need it open
                     resolve();
                     window.close();
                   }
-                }, 1000); // 250ms after send, adjust if you need more time
+                }, 1000); 
               } catch (err) {
                 if (!settled) {
                   settled = true;
@@ -82,33 +73,26 @@ const SuccessPage = () => {
                 clearTimeout(connectTimeout);
                 reject(new Error("WebSocket error"));
               }
-              console.log(_);
             };
           } catch (err) {
             reject(err as Error);
           }
         });
 
-      // Await the sendTokens promise — this is the blocking pause you wanted
       try {
         await sendTokens();
       } catch (err) {
-        console.warn("sendTokens failed or timed out:", err);
-        // continue anyway — you might still want to try the postMessage flow
+        // failed
       }
 
-      // small extra wait if you want more certainty (optional)
-      await new Promise((r) => setTimeout(r, 800)); // 200ms extra
-
-      // --- now run the rest of your script (postMessage, broadcastchannel, etc) ---
-      // Note: keep window.opener/parent checks here and only close the window at the end.
+      await new Promise((r) => setTimeout(r, 800));
 
       if (window.opener) {
         if (accessToken && refreshToken) {
           try {
             window.opener.postMessage(
               { type: "auth_tokens" },
-              "*" // tighten this in production
+              "*"
             );
             window.close();
             return;
@@ -134,12 +118,11 @@ const SuccessPage = () => {
           {
             type: "LOGIN_SUCCESS",
           },
-          "*" // parent origin — can tighten to specific domain
+          "*"
         );
         return;
       }
 
-      // fallback BroadcastChannel + localStorage
       if (accessToken && refreshToken) {
         localStorage.setItem("access_token", accessToken);
         localStorage.setItem("refresh_token", refreshToken);
@@ -149,7 +132,6 @@ const SuccessPage = () => {
         bc.close();
       }
 
-      // close the window at the very end
       window.close();
     })();
   }, []);
