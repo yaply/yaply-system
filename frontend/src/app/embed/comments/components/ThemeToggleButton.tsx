@@ -1,24 +1,33 @@
 'use client';
 
 import { useTheme } from '@/app/embed/comments/context/ThemeContext';
-import { RiMoonFill, RiSunFill } from 'react-icons/ri';
+import { RiPaletteLine } from 'react-icons/ri';
+import { useState } from 'react';
+import { ThemeEditor } from './ThemeEditor';
 
 export const ThemeToggleButton = () => {
-  const { theme, setTheme } = useTheme();
-
-  const toggleTheme = () => {
-    setTheme(theme === 'light' ? 'dark' : 'light');
-  };
+  const { theme } = useTheme();
+  const [showEditor, setShowEditor] = useState(false);
 
   if (!theme) return null;
 
   return (
-    <button
-      onClick={toggleTheme}
-      className="p-2 rounded-md text-text-secondary hover:text-text-primary hover:bg-foreground transition-colors"
-      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-    >
-      {theme === 'light' ? <RiMoonFill size={20} /> : <RiSunFill size={20} />}
-    </button>
+    <>
+      <button
+        onClick={() => setShowEditor(true)}
+        className={`p-2 rounded-md transition-colors ${
+          theme === 'custom'
+            ? 'text-primary bg-primary/10'
+            : 'text-text-secondary hover:text-text-primary hover:bg-foreground'
+        }`}
+        aria-label="Theme settings"
+      >
+        <RiPaletteLine size={20} />
+      </button>
+
+      {showEditor && (
+        <ThemeEditor onClose={() => setShowEditor(false)} />
+      )}
+    </>
   );
 };
