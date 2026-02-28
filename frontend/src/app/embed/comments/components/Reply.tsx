@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Comment, UserData, GifResult } from "../types";
+import AvatarWithBorder from "@/components/avatar-with-border";
 import { ReplyForm } from "./ReplyForm";
 import { AnimatePresence, motion } from "framer-motion";
 import { MarkdownRenderer } from "./MarkdownRenderer";
@@ -804,22 +805,11 @@ const ReplyComponent = ({
                   }}
                 >
                   {/* Avatar */}
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
-                    {reply.commenter?.user_pfp ? (
-                      <Image
-                        src={reply.commenter.user_pfp}
-                        alt="User Profile"
-                        width={40}
-                        height={40}
-                        loading="lazy"
-                        className="w-full h-full rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-primary font-semibold text-sm sm:text-base">
-                        ??
-                      </span>
-                    )}
-                  </div>
+                  <AvatarWithBorder
+                    src={reply.commenter?.user_pfp}
+                    borderId={reply.commenter?.avatar_border}
+                    size={40}
+                  />
                   {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
                   {isPopoutVisible &&
                     reply.commenter &&

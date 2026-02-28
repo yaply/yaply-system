@@ -12,6 +12,7 @@ export interface Comment {
         glow_enabled?: boolean | null;
         glow_animation?: string | null;
         enable_name_effect?: boolean | null;
+        avatar_border?: string | null;
         bans?: {
             reason: string,
             unban_at: string,
@@ -75,6 +76,7 @@ export interface UserData {
     glow_enabled?: boolean | null;
     glow_animation?: string | null;
     enable_name_effect?: boolean | null;
+    avatar_border?: string | null;
     isModerator?: boolean;
     isBanned?: boolean;
     has_verified: boolean;

@@ -128,6 +128,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
         glow_enabled: true,
         glow_animation: true,
         enable_name_effect: true,
+        avatar_border: true,
       }
     });
 
@@ -137,6 +138,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
     const glow_enabled = user?.glow_enabled || false;
     const glow_animation = user?.glow_animation || null;
     const enable_name_effect = user?.enable_name_effect || false;
+    const avatar_border = user?.avatar_border || null;
 
 
     res.status(200).json({
@@ -155,6 +157,7 @@ router.post('/', authMiddleware, authLimiter, async (req: Request, res: Response
       glow_enabled,
       glow_animation,
       enable_name_effect,
+      avatar_border,
       has_verified,
       left_comments_before_verification,
       verification_limit_expires_on,

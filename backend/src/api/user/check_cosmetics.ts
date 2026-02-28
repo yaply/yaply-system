@@ -26,6 +26,7 @@ router.get('/', authMiddleware, authLimiter, async (req: Request, res: Response)
                 glow_enabled: true,
                 glow_animation: true,
                 enable_name_effect: true,
+                avatar_border: true,
             }
         });
 
@@ -41,6 +42,7 @@ router.get('/', authMiddleware, authLimiter, async (req: Request, res: Response)
             glow_enabled: !!user.glow_enabled,
             glow_animation: user.glow_animation || null,
             enable_name_effect: !!user.enable_name_effect,
+            avatar_border: user.avatar_border || null,
         });
     } catch (error) {
         res.status(500).json({ error: 'An error occurred while processing your request.' });

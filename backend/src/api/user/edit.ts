@@ -20,7 +20,7 @@ const authLimiter = rateLimit({
 });
 
 router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async (req: Request, res: Response) => {
-    const { password, currentPassword, displayName, bio, enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation } = req.body;
+    const { password, currentPassword, displayName, bio, enableNameEffect, nameColor, glowEnabled, glowColor, glowAnimation, avatarBorder } = req.body;
     const attachment = req.file;
 
     const enableNameEffectNormalized = enableNameEffect === 'true' || enableNameEffect === true;
@@ -95,6 +95,13 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
     // glowAnimation must be valid string if provided
     if (glowAnimation !== undefined && !validGlowAnimations.includes(glowAnimation)) {
         res.status(400).json({ message: 'glowAnimation must be one of "none", "pulse", or "bounce".', status: 'error' });
+        return;
+    }
+
+    // Validate avatarBorder if provided
+    const validAvatarBorders = ["none", "flame", "ice", "rainbow", "gold", "neon-green", "purple-haze"];
+    if (avatarBorder !== undefined && avatarBorder !== null && !validAvatarBorders.includes(avatarBorder)) {
+        res.status(400).json({ message: 'Invalid avatar border selection.', status: 'error' });
         return;
     }
 
@@ -226,6 +233,10 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
 
         if (glowAnimation !== undefined && glowAnimation !== null) {
             updateData.glow_animation = glowAnimation;
+        }
+
+        if (avatarBorder !== undefined && avatarBorder !== null) {
+            updateData.avatar_border = avatarBorder === 'none' ? null : avatarBorder;
         }
 
         // Update the user in the database

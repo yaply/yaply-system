@@ -126,6 +126,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
         glow_enabled: true,
         glow_animation: true,
         enable_name_effect: true,
+        avatar_border: true,
         ...(!isModerator && {
             bans: {
                 where: {
@@ -334,7 +335,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
             const extra = userVoteMap.get(comment.id);
             if (extra) {
                 // Merge without duplicates
-                const mergeUnique = (arr1: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[], arr2: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; }[]) => {
+                const mergeUnique = (arr1: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; avatar_border?: string | null; }[], arr2: { user_id: string; user_name: string; user_pfp: string | null; user_display_name: string | null; avatar_border?: string | null; }[]) => {
                     const seen = new Set();
                     return [...arr1, ...arr2].filter(u => {
                         if (seen.has(u.user_id)) return false;
@@ -415,6 +416,7 @@ router.get('/', rateLimiter, async (req: Request, res: Response) => {
                         glow_enabled: true,
                         glow_animation: true,
                         enable_name_effect: true,
+                        avatar_border: true,
                     },
                 },
             },

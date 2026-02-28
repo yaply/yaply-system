@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { UserData } from '../types';
+import AvatarWithBorder from '@/components/avatar-with-border';
 
 interface ProfilePopoutProps {
   userData: UserData | null | undefined;
@@ -111,19 +112,13 @@ export const ProfilePopout: React.FC<ProfilePopoutProps> = ({
             <div 
               onClick={handleProfileClick}
               onMouseDown={(e) => e.stopPropagation()}
-              className="w-12 h-12 rounded-full bg-popover-hover flex items-center justify-center flex-shrink-0 mr-3 overflow-hidden cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all"
+              className="flex-shrink-0 mr-3 cursor-pointer hover:ring-2 hover:ring-primary/30 transition-all rounded-full"
             >
-              {userData.userPfp ? (
-                <Image 
-                  src={userData.userPfp} 
-                  alt="User profile picture" 
-                  width={48}
-                  height={48}
-                  className="w-full h-full object-cover" 
-                />
-              ) : (
-                <span className="text-primary font-semibold text-lg">??</span>
-              )}
+              <AvatarWithBorder
+                src={userData.userPfp}
+                borderId={userData.avatar_border}
+                size={48}
+              />
             </div>
             <div className="flex-1 min-w-0">
               <span

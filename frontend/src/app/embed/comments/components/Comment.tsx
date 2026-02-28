@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import { Comment as CommentType, UserData, GifResult } from "../types";
+import AvatarWithBorder from "@/components/avatar-with-border";
 import { CommentActions } from "./CommentActions";
 import { Reply } from "./Reply";
 import { ReplyForm } from "./ReplyForm";
@@ -1392,24 +1393,11 @@ const CommentComponent = ({
                         }}
                       >
                         {/* 1. Avatar */}
-                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-foreground-hover flex items-center justify-center">
-                          {/* --- CHANGE BACK to user_pfp --- */}
-                          {comment.commenter?.user_pfp ? (
-                            <Image
-                              // --- CHANGE BACK to user_pfp ---
-                              src={comment.commenter.user_pfp}
-                              alt="User Profile"
-                              width={40}
-                              height={40}
-                              loading="lazy"
-                              className="w-full h-full rounded-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-primary/80 font-semibold text-sm sm:text-base">
-                              ??
-                            </span>
-                          )}
-                        </div>
+                        <AvatarWithBorder
+                          src={comment.commenter?.user_pfp}
+                          borderId={comment.commenter?.avatar_border}
+                          size={40}
+                        />
                         {/* --- PROFILE POPOUT (Conditional Rendering) --- */}
                         {isPopoutVisible &&
                           comment.commenter &&
