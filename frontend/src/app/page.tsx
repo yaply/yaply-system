@@ -21,7 +21,7 @@ export default function Home() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-black">
       <div className="flex flex-col items-center">
-        <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
+        <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 1 }}>
           <iframe
             data-aa="2418167"
             src="//acceptable.a-ads.com/2418167/?size=Adaptive"

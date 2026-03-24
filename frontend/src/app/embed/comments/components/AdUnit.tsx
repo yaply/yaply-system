@@ -8,7 +8,7 @@ declare global {
 
 export default function AdUnit() {
   return (
-      <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
+      <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 1 }}>
         <iframe
           data-aa="2418167"
           src="//acceptable.a-ads.com/2418167/?size=Adaptive"
