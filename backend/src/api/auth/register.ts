@@ -135,7 +135,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
       return user;
     });
 
-    sendEmail(email, "Please verify your Yaply account.", "email_verification.html", "https://yaply.chat/verify-email?uuid=" + userId + "&token=" + token);
+    sendEmail(email, "Please verify your Yaply account.", "email_verification.html", "https://yaply.net/verify-email?uuid=" + userId + "&token=" + token);
 
     const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
     const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);

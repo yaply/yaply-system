@@ -10,7 +10,7 @@ export default function Home() {
     })
       .then((res) => {
         if (res.ok) {
-          console.log("✅ Test cookie set successfully via api.yaply.chat");
+          console.log("✅ Test cookie set successfully via api.yaply.net");
         } else {
           console.error("❌ Failed to set cookie:", res.status);
         }
@@ -38,7 +38,7 @@ export default function Home() {
         </div>
 
         <h1 className="text-4xl font-bold text-blue-500">
-          Your connection to <code>embed.yaply.chat</code> is fine.
+          Your connection to <code>embed.yaply.net</code> is fine.
         </h1>
         <h2 className="text-xl font-bold text-blue-500 mt-4">
           If you&apos;re here because of troubleshooting, then proceed to the next step.

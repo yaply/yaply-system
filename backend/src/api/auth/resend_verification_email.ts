@@ -64,7 +64,7 @@ router.post("/", authMiddleware, resendLimiter, async (req: Request, res: Respon
       });
     }
 
-    const verificationUrl = `https://yaply.chat/verify-email?uuid=${userId}&token=${token}`;
+    const verificationUrl = `https://yaply.net/verify-email?uuid=${userId}&token=${token}`;
 
     await sendEmail(
       user.user_email,

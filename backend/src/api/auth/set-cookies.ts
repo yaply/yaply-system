@@ -19,7 +19,7 @@ router.post('/', async (req, res) => {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? 'none' as const : 'lax' as const,
-      domain: isProduction ? '.yaply.chat' : undefined
+      domain: isProduction ? '.yaply.net' : undefined
     };
 
     res.cookie('refresh_token', refresh_token, {

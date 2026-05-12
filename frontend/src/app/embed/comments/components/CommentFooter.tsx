@@ -10,7 +10,7 @@ export const CommentFooter = () => {
             <div className="flex items-center justify-between text-sm text-text-secondary">
                 <div className="flex items-center gap-2">
                     <Link 
-                        href="https://yaply.chat/" 
+                        href="https://yaply.net/" 
                         target="_blank"
                         rel="noopener noreferrer"
                     >
@@ -44,7 +44,7 @@ export const CommentFooter = () => {
                 </div>
                 <div className="flex items-center gap-4">
                     <Link 
-                        href="https://yaply.chat/" 
+                        href="https://yaply.net/" 
                         className="hover:text-text-primary transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -52,7 +52,7 @@ export const CommentFooter = () => {
                         Home
                     </Link>
                     <Link 
-                        href="https://yaply.chat/terms" 
+                        href="https://yaply.net/terms" 
                         className="hover:text-text-primary transition-colors"
                         target="_blank"
                         rel="noopener noreferrer"

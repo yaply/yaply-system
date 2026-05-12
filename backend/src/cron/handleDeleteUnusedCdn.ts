@@ -4,24 +4,24 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 function handleDeleteUnusedCdn() {
-    cron.schedule("0 */24 * * *", async () => {
-        console.log("[CLEANUP] checking for expired attachments...");
+  cron.schedule("0 */24 * * *", async () => {
+    console.log("[CLEANUP] checking for expired attachments...");
 
-        const now = new Date();
-        const expired = await prisma.attachmentsToBeDeleted.findMany({
-            where: { delete_after: { lte: now } }
-        });
-
-        for (const file of expired) {
-            try {
-            await deleteFromR2(file.file_url);
-            await prisma.attachmentsToBeDeleted.delete({ where: { id: file.id } });
-            console.log("[CLEANUP] deleted:", file.file_url);
-            } catch (err) {
-            console.error("[CLEANUP ERROR]:", err);
-            }
-        }
+    const now = new Date();
+    const expired = await prisma.attachmentsToBeDeleted.findMany({
+      where: { delete_after: { lte: now } }
     });
+
+    for (const file of expired) {
+      try {
+        await deleteFromR2(file.file_url);
+        await prisma.attachmentsToBeDeleted.delete({ where: { id: file.id } });
+        console.log("[CLEANUP] deleted:", file.file_url);
+      } catch (err) {
+        console.error("[CLEANUP ERROR]:", err);
+      }
+    }
+  });
 }
 
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -38,7 +38,7 @@ const r2 = new S3Client({
 });
 
 export async function deleteFromR2(url: string) {
-  const key = url.replace("https://cdn.yaply.chat/", ""); // strip URL to filename
+  const key = url.replace("https://cdn.yaply.net/", ""); // strip URL to filename
 
   await r2.send(new DeleteObjectCommand({
     Bucket: process.env.R2_BUCKET!,

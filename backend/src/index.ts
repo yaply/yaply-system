@@ -66,7 +66,7 @@ app.get("/api/set_test_cookie", (req: Request, res: Response) => {
         httpOnly: false,
         secure: true,
         sameSite: "none",
-        domain: ".yaply.chat",
+        domain: ".yaply.net",
         path: "/",
         maxAge: 24 * 60 * 60 * 1000,
     });

@@ -15,8 +15,8 @@ export const LinkWarningModal: React.FC<LinkWarningModalProps> = ({ isOpen, onCl
     const parsedUrl = new URL(url);
     const domain = parsedUrl.hostname;
     if (
-      domain === "yaply.chat" ||
-      domain.endsWith(".yaply.chat")
+      domain === "yaply.net" ||
+      domain.endsWith(".yaply.net")
     ) {
       return null;
     }
