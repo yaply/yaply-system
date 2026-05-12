@@ -274,7 +274,7 @@ function CommentList({
                   </motion.div>
 
                   {/* insert ad every 4–5 comments, or after all if few */}
-=                </div>
+                </div>
               ))
             ) : (
               <>
@@ -286,7 +286,7 @@ function CommentList({
                 >
                   No comments yet, start the conversation now!
                 </motion.p>
-=              </>
+              </>
             )}
           </div>
         </AnimatePresence>
