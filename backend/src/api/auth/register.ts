@@ -107,7 +107,8 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     const expiresAt = Math.floor(Date.now() / 1000) + (48 * (60 * 60)); // 2 days from now
     const token = crypto_token.randomBytes(32).toString('hex'); // 64-char token
 
-    const newUser = await prisma.$transaction(async (tx) => {
+    // THIS IS TO BE BROUGHT BACK AFTER EMAIL IS FIXED
+    /*const newUser = await prisma.$transaction(async (tx) => {
       const user = await tx.users.create({
         data: {
           user_id: userId,
@@ -135,7 +136,24 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
       return user;
     });
 
-    sendEmail(email, "Please verify your Yaply account.", "email_verification.html", "https://yaply.net/verify-email?uuid=" + userId + "&token=" + token);
+    sendEmail(email, "Please verify your Yaply account.", "email_verification.html", "https://yaply.net/verify-email?uuid=" + userId + "&token=" + token);*/
+
+    const newUser = await prisma.users.create({
+      data: {
+        user_id: userId,
+        user_email: email,
+        user_name: username,
+        user_display_name: displayName || username,
+        user_password: hashedPassword,
+        user_bio: "I am a very cool person.",
+        user_comments: 0,
+        user_pfp: null,
+
+        // Temporarily auto-verify new users
+        has_verified: true,
+        left_comments_before_verification: 100000,
+      }
+    });
 
     const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
     const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);
