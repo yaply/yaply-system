@@ -70,6 +70,7 @@ function CommentsEmbedContent() {
   const [hasWebsiteRules, setHasWebsiteRules] = useState<boolean>(false);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
+  const TURNSTILE_ENABLED = false;
   const [offset, setOffset] = useState<number>(200); // Use state instead of letting variable
 
   const[pinnedCommentId, setPinnedCommentId] = useState<number | null>(null);
@@ -85,6 +86,7 @@ function CommentsEmbedContent() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!TURNSTILE_ENABLED) return;
     turnstileRef.current?.execute();
   }, [pathname]);
 
@@ -1016,36 +1018,50 @@ function CommentsEmbedContent() {
     const submitComment = async () => {
       console.debug("[TEST COMMENT NOT POSTING] submitComment started — newComment id:", newComment.id, "tokenTimestamp:", tokenTimestamp, "turnstileToken:", turnstileToken, "backendUrl:", backendUrl);
       try {
-        // --- 🔐 ensure Turnstile token is fresh ---
-        let token = turnstileToken;
-        const expired =
-          !tokenTimestamp || Date.now() - tokenTimestamp > 100 * 1000; // ~100s threshold
+        let token: string | null = null;
 
-        if (!token || expired) {
-          console.debug("[TEST COMMENT NOT POSTING] No token or token expired. Resetting/executing Turnstile...");
-          // reset and execute challenge
-          turnstileRef.current?.reset();
-          turnstileRef.current?.execute();
+        if (TURNSTILE_ENABLED) {
+          token = turnstileToken;
 
-          // wait until onSuccess fires and updates state
-          const newToken = await new Promise<string>((resolve) => {
-            const check = () => {
-              console.debug("[TEST COMMENT NOT POSTING] Polling for turnstileToken... current value:", turnstileToken);
-              if (turnstileToken) {
-                console.debug("[TEST COMMENT NOT POSTING] turnstileToken was set, resolving promise.");
-                resolve(turnstileToken);
-              }
-              else setTimeout(check, 50);
-            };
-            check();
-          });
+          const expired =
+            !tokenTimestamp || Date.now() - tokenTimestamp > 100 * 1000;
 
-          token = newToken;
-        }
+          if (!token || expired) {
+            console.debug("[TEST COMMENT NOT POSTING] No token or token expired. Resetting/executing Turnstile...");
 
-        if (!token) {
-          console.error("[TEST COMMENT NOT POSTING] ❌ Failed to get Turnstile token — aborting fetch");
-          return;
+            turnstileRef.current?.reset();
+            turnstileRef.current?.execute();
+
+            const newToken = await new Promise<string | null>((resolve) => {
+              const timeout = setTimeout(() => {
+                console.error("[TEST COMMENT NOT POSTING] Turnstile token timeout.");
+                resolve(null);
+              }, 8000);
+
+              const check = () => {
+                const currentToken = turnstileRef.current?.getResponse?.();
+
+                if (currentToken) {
+                  clearTimeout(timeout);
+                  resolve(currentToken);
+                  return;
+                }
+
+                setTimeout(check, 50);
+              };
+
+              check();
+            });
+
+            token = newToken;
+          }
+
+          if (!token) {
+            console.error("[TEST COMMENT NOT POSTING] ❌ Failed to get Turnstile token — aborting fetch");
+            return;
+          }
+        } else {
+          console.warn("[comments] Turnstile frontend is temporarily disabled.");
         }
 
         console.debug("[TEST COMMENT NOT POSTING] parentAuthor before filling =", parentAuthor);
@@ -1078,7 +1094,9 @@ function CommentsEmbedContent() {
           formData.append("attachment", selectedImage);
         }
 
-        formData.append("turnstile_token", token);
+        if (TURNSTILE_ENABLED && token) {
+          formData.append("turnstile_token", token);
+        }
 
         const accessToken = localStorage.getItem("access_token");
         console.debug("[TEST COMMENT NOT POSTING] accessToken present?", !!accessToken);
@@ -1301,14 +1319,16 @@ function CommentsEmbedContent() {
           return updatedComments;
         });
 
-        // ✅ comment posted successfully → burn the token
-        console.debug('[TEST COMMENT NOT POSTING] Comment posted successfully, clearing token and re-requesting Turnstile');
-        setTurnstileToken(null);
-        setTokenTimestamp(null);
+        if (TURNSTILE_ENABLED) {
+          // ✅ comment posted successfully → burn the token
+          console.debug("[TEST COMMENT NOT POSTING] Comment posted successfully, clearing token and re-requesting Turnstile");
+          setTurnstileToken(null);
+          setTokenTimestamp(null);
 
-        // immediately request a new one so the user can comment again without clicking
-        turnstileRef.current?.reset();
-        turnstileRef.current?.execute();
+          // immediately request a new one so the user can comment again without clicking
+          turnstileRef.current?.reset();
+          turnstileRef.current?.execute();
+        }
       } catch (error) {
         console.error("Error submitting comment:", error);
       }
@@ -1538,17 +1558,19 @@ function CommentsEmbedContent() {
     <ThemeProvider defaultTheme={defaultTheme}>
       <StorageAccessPrompt />
 
-      <Turnstile
-        key={pathname}   // ← this forces a remount on every page load
-        ref={turnstileRef}
-        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-        onSuccess={(token) => {
-          console.debug("[TEST COMMENT NOT POSTING] Turnstile onSuccess called, token length:", token?.length);
-          setTurnstileToken(token);
-          setTokenTimestamp(Date.now());
-        }}
-        options={{ size: "invisible" }}
-      />
+      {TURNSTILE_ENABLED && (
+        <Turnstile
+          key={pathname}
+          ref={turnstileRef}
+          siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+          onSuccess={(token) => {
+            console.debug("[TEST COMMENT NOT POSTING] Turnstile onSuccess called, token length:", token?.length);
+            setTurnstileToken(token);
+            setTokenTimestamp(Date.now());
+          }}
+          options={{ size: "invisible" }}
+        />
+      )}
 
       <div className="max-w-[90%] mx-auto p-3 sm:p-6 bg-background min-h-screen">
         {userData && !userData.has_verified && (
