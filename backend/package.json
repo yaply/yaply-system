@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node dist/index.js",
     "dev": "nodemon --exec ts-node src/index.ts",
-    "build": "npx tsc && cp -r src/api/comments/lists/bad_words_en.txt dist/api/comments/lists/ && mkdir -p dist/templates && cp -r src/templates/* dist/templates",
+    "build": "npx tsc && mkdir -p dist/api/comments/lists dist/templates && cp src/api/comments/lists/bad_words_en.txt dist/api/comments/lists/ && cp -r src/templates/* dist/templates",
     "test": "node --test tests/*.test.cjs",
     "test:coverage": "node --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test tests/*.test.cjs",
     "test:integration": "node --test tests/integration/*.test.cjs"
