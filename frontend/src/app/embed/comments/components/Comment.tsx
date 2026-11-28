@@ -1,3 +1,4 @@
+import { embedSession } from "../hooks/sessionStorage";
 import { motion, AnimatePresence } from "framer-motion";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
@@ -22,7 +23,7 @@ interface CommentProps {
   comment: CommentType;
   replyingTo: number | null;
   setReplyingTo: (id: number | null) => void;
-  onReplySubmit: (text: string, parentId: number | null) => void;
+  onReplySubmit: (text: string, parentId: number | null, token: string) => void;
   insertFormat: (format: string, parentId?: number | null) => void;
   timestamp: string;
   onVote: (commentId: number, voteType: "up" | "down" | null) => void;
@@ -439,7 +440,7 @@ const CommentComponent = ({
   });
 
   const react = (voteType: "up" | "down", commentId: string | number) => {
-    const accessToken = localStorage.getItem("access_token");
+    const accessToken = embedSession.getItem("access_token");
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -1073,9 +1074,9 @@ const CommentComponent = ({
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
                 rawThreadReplies={tempThreadComments || undefined}
-                onReplySubmit={(text) => {
+                onReplySubmit={(text, _parentId, token) => {
                   // Change from boolean to reply ID
-                  onReplySubmit(text, reply.id);
+                  onReplySubmit(text, reply.id, token);
 
                   // If in focused thread, we need to update the focused thread state
                   if (focusedThread) {
@@ -1252,8 +1253,8 @@ const CommentComponent = ({
               {replyingTo === focusedThread.parentId ? (
                 <ReplyForm
                   commentId={focusedThread.parentId}
-                  onSubmit={(text) => {
-                    onReplySubmit(text, focusedThread.parentId);
+                  onSubmit={(text, token) => {
+                    onReplySubmit(text, focusedThread.parentId, token);
                     setTimeout(() => {
                       fetchMoreReplies(focusedThread.parentId);
                     }, 100);
@@ -1769,7 +1770,7 @@ const CommentComponent = ({
                     {replyingTo === comment.id && (
                       <ReplyForm
                         commentId={comment.id}
-                        onSubmit={(text) => onReplySubmit(text, comment.id)}
+                        onSubmit={(text, token) => onReplySubmit(text, comment.id, token)}
                         onCancel={() => setReplyingTo(null)}
                         // Wrap insertFormat to ensure parentId is always passed correctly
                         insertFormat={(format) =>

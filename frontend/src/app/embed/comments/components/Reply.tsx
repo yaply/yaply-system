@@ -1,3 +1,4 @@
+import { embedSession } from "../hooks/sessionStorage";
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { Comment, UserData, GifResult } from "../types";
@@ -62,7 +63,7 @@ interface ReplyProps {
   replyingTo: number | null;
   setReplyingTo: (id: number | null) => void;
   rawThreadReplies: Comment[] | undefined;
-  onReplySubmit: (text: string, parentId: number | null) => void;
+  onReplySubmit: (text: string, parentId: number | null, token: string) => void;
   insertFormat: (format: string, parentId?: number | null) => void;
   renderReplies?: (replies: Comment[], parentLevel: number) => React.ReactNode;
   isCollapsed: boolean;
@@ -145,7 +146,7 @@ const ReplyComponent = ({
     commentId: string | number,
     userId: string
   ) => {
-    const accessToken = localStorage.getItem("access_token");
+    const accessToken = embedSession.getItem("access_token");
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -1147,7 +1148,7 @@ const ReplyComponent = ({
                   <div className={`mt-4`}>
                     <ReplyForm
                       commentId={reply.id}
-                      onSubmit={(text) => onReplySubmit(text, reply.id)}
+                      onSubmit={(text, token) => onReplySubmit(text, reply.id, token)}
                       onCancel={() => setReplyingTo(null)}
                       insertFormat={insertFormat}
                       userData={userData}

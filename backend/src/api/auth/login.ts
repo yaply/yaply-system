@@ -1,3 +1,4 @@
+import { completeEmbed, pendingEmbed, isEmbedOrigin } from './embed';
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
@@ -17,12 +18,20 @@ const rateLimiter = rateLimit({
 router.post('/', rateLimiter, async (req: Request, res: Response) => {
   const { email, password, turnstileToken } = req.body;
 
-  if (!email || !password) {
+  const embedId = req.body.embedTransaction;
+  if (req.headers['x-auth-source'] === 'embed' || embedId !== undefined) {
+    if (!isEmbedOrigin(req) || !(await pendingEmbed(embedId).catch(() => null))) {
+      res.status(400).json({ message: 'Invalid or expired authentication transaction.' }); return;
+    }
+  }
+  res.set('Cache-Control', 'no-store');
+
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
     res.status(400).json({ message: 'Email and password are required.' });
     return;
   }
 
-  if (!turnstileToken) {
+  if (typeof turnstileToken !== "string" || !turnstileToken) {
     res.status(400).json({ message: "Missing anti-bot verification token. Try refreshing your browser." });
     return;
   }
@@ -37,7 +46,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
       new URLSearchParams({
         secret,
         response: turnstileToken,
-      })
+      }), { timeout: 10000 }
     );
 
     if (!data.success) {
@@ -67,21 +76,10 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     const accessToken = generateAccessToken(user.user_id, user.user_name, user.user_display_name, user.user_pfp);
     const refreshToken = generateRefreshToken(user.user_id, user.user_name, user.user_display_name, user.user_pfp)
 
-    const authSource = req.headers['x-auth-source'];
 
-    if (authSource === 'embed') {
-      res.status(200).json({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-        user: {
-          user_id: user.user_id,
-          user_name: user.user_name,
-          user_display_name: user.user_display_name,
-          user_pfp: user.user_pfp,
-          user_email: user.user_email,
-        }
-      });
-      return;
+    if (embedId !== undefined) {
+      if (!await completeEmbed(embedId, user.user_id)) { res.status(409).json({ message: 'Authentication transaction expired.' }); return; }
+      res.status(200).json({ completed: true }); return;
     }
 
     res.cookie('refresh_token', refreshToken, {

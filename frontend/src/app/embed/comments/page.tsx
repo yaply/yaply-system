@@ -1,11 +1,11 @@
 "use client";
+import { embedSession } from "./hooks/sessionStorage";
 import {
   useState,
   useEffect,
   useCallback,
   useMemo,
   Suspense,
-  useRef,
 } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -20,13 +20,10 @@ import { Bounce, ToastContainer } from "react-toastify";
 import LockSection from "./components/LockSection";
 import { RiPushpinLine, RiLockLine, RiShareLine } from "react-icons/ri";
 import { ThemeProvider } from "./context/ThemeContext";
-import StorageAccessPrompt from "./components/StorageAccessComponent";
+import { useEmbedAuth } from "./hooks/useEmbedAuth";
 import { AlertTriangle, X } from "lucide-react";
-import { Turnstile, TurnstileInstance } from "@marsidev/react-turnstile";
-import { usePathname } from "next/navigation";
 
 function CommentsEmbedContent() {
-  const pathname = usePathname();
 
   const [isLoading, setIsLoading] = useState(true);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
@@ -70,7 +67,6 @@ function CommentsEmbedContent() {
   const [hasWebsiteRules, setHasWebsiteRules] = useState<boolean>(false);
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL;
-  const TURNSTILE_ENABLED = false;
   const [offset, setOffset] = useState<number>(200); // Use state instead of letting variable
 
   const[pinnedCommentId, setPinnedCommentId] = useState<number | null>(null);
@@ -80,34 +76,6 @@ function CommentsEmbedContent() {
   const decoded_comment_section_id = comment_section_id
     ? decodeURIComponent(comment_section_id)
     : "";
-
-  // TURNSTILE STUFF
-  const turnstileRef = useRef<TurnstileInstance>(null);
-  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!TURNSTILE_ENABLED) return;
-    turnstileRef.current?.execute();
-  }, [pathname]);
-
-  const [tokenTimestamp, setTokenTimestamp] = useState<number | null>(null);
-
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      const { access_token, refresh_token } = event.data || {};
-
-      if (access_token && refresh_token) {
-
-        // Store tokens
-        localStorage.setItem("access_token", access_token);
-        localStorage.setItem("refresh_token", refresh_token);
-
-        window.location.reload();
-      }
-    };
-
-    window.addEventListener("message", handleMessage);
-  }, []);
 
   // fetch user settings and store them
   const [allowAttachments, setAllowAttachments] = useState<boolean>(true);
@@ -143,7 +111,7 @@ function CommentsEmbedContent() {
 
     const fetchSettingsAndSetThem = async () => {
       try {
-        const accessToken = localStorage.getItem("access_token");
+        const accessToken = embedSession.getItem("access_token");
         if (!accessToken) return;
 
         let trigger_refresh = false;
@@ -311,7 +279,7 @@ function CommentsEmbedContent() {
 
   const refreshAccessToken = useCallback(async () => {
     try {
-      const refreshToken = localStorage.getItem("refresh_token");
+      const refreshToken = embedSession.getItem("refresh_token");
       if (!refreshToken) {
         return false;
       }
@@ -329,7 +297,7 @@ function CommentsEmbedContent() {
 
       const data = await response.json();
       if (data.access_token) {
-        localStorage.setItem("access_token", data.access_token);
+        embedSession.setItem("access_token", data.access_token);
         return true;
       }
 
@@ -361,9 +329,9 @@ function CommentsEmbedContent() {
     return () => observer.disconnect();
   }, []);
 
-  const loadUserData = useCallback(async () => {
+  const loadUserData = useCallback(async (allowRefresh = true) => {
     try {
-      const accessToken = localStorage.getItem("access_token");
+      const accessToken = embedSession.getItem("access_token");
       if (!accessToken) {
         setUserData(null);
         return;
@@ -383,9 +351,9 @@ function CommentsEmbedContent() {
 
       if (!response.ok) {
         console.log("Token expired, attempting to refresh...");
-        const tokenRefreshed = await refreshAccessToken();
+        const tokenRefreshed = allowRefresh && [400, 401].includes(response.status) && await refreshAccessToken();
         if (tokenRefreshed) {
-          return loadUserData();
+          return loadUserData(false);
         } else {
           console.log("Failed to refresh token");
           setUserData(null);
@@ -403,6 +371,21 @@ function CommentsEmbedContent() {
 
   useEffect(() => {
     loadUserData();
+  }, [loadUserData]);
+
+  const [authRevision, setAuthRevision] = useState(0);
+  const auth = useEmbedAuth(() => { void loadUserData(); setAuthRevision(value => value + 1); });
+  useEffect(() => {
+    const logout = () => { setUserData(null); setMemberSince(null); setAuthRevision(value => value + 1); };
+    const storage = (event: StorageEvent) => {
+      if (event.key === 'access_token' || event.key === null) {
+        if (!embedSession.getItem('access_token')) logout();
+        else { void loadUserData(); setAuthRevision(value => value + 1); }
+      }
+    };
+    window.addEventListener('yaply:logout', logout);
+    window.addEventListener('storage', storage);
+    return () => { window.removeEventListener('yaply:logout', logout); window.removeEventListener('storage', storage); };
   }, [loadUserData]);
 
   const sort = searchParams.get("sort") || undefined;
@@ -580,7 +563,7 @@ function CommentsEmbedContent() {
             // If failed, leave userIp as empty string
           }
 
-          const accessToken = localStorage.getItem("access_token");
+          const accessToken = embedSession.getItem("access_token");
           const headers: Record<string, string> = {
             "Content-Type": "application/json",
             "X-Forwarded-For": userIp,
@@ -642,6 +625,7 @@ function CommentsEmbedContent() {
     highlightedComment,
     sort,
     buildCommentTree,
+    authRevision,
   ]); // Added buildCommentTree back
 
   useEffect(() => {
@@ -706,7 +690,7 @@ function CommentsEmbedContent() {
       // Construct the full URL with query parameters
       const url = `${backendUrl}/api/comments/get_comments?${params}`;
 
-      const accessToken = localStorage.getItem("access_token");
+      const accessToken = embedSession.getItem("access_token");
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
@@ -760,6 +744,7 @@ function CommentsEmbedContent() {
     offset,
     sort,
     buildCommentTree,
+    authRevision,
   ]); // Added buildCommentTree back
 
   // Function to handle sorting action
@@ -820,7 +805,7 @@ function CommentsEmbedContent() {
   // THIS IS FOR COMMUNICATION BETWEEN THE EMBED SCRIPT AND THE FRONTEND
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
-      if (event.data.type === "SET_THEME") {
+      if (event.source === window.parent && event.data?.type === "SET_THEME" && ["dark", "light", "white"].includes(event.data.theme)) {
         setDefaultTheme(event.data.theme);
       }
     }
@@ -832,7 +817,8 @@ function CommentsEmbedContent() {
     };
   }, []);
 
-  const handleSubmit = (text: string, parentId: number | null = null) => {
+  const handleSubmit = (text: string, parentId: number | null, token: string) => {
+    if (!token || !userData) return;
     let selectedImage: File | string | null = null;
     let imageIsSpoiler: boolean = false;
     let hasGifAttached: boolean = false;
@@ -1016,54 +1002,7 @@ function CommentsEmbedContent() {
 
     // Submit the comment to the backend
     const submitComment = async () => {
-      console.debug("[TEST COMMENT NOT POSTING] submitComment started — newComment id:", newComment.id, "tokenTimestamp:", tokenTimestamp, "turnstileToken:", turnstileToken, "backendUrl:", backendUrl);
       try {
-        let token: string | null = null;
-
-        if (TURNSTILE_ENABLED) {
-          token = turnstileToken;
-
-          const expired =
-            !tokenTimestamp || Date.now() - tokenTimestamp > 100 * 1000;
-
-          if (!token || expired) {
-            console.debug("[TEST COMMENT NOT POSTING] No token or token expired. Resetting/executing Turnstile...");
-
-            turnstileRef.current?.reset();
-            turnstileRef.current?.execute();
-
-            const newToken = await new Promise<string | null>((resolve) => {
-              const timeout = setTimeout(() => {
-                console.error("[TEST COMMENT NOT POSTING] Turnstile token timeout.");
-                resolve(null);
-              }, 8000);
-
-              const check = () => {
-                const currentToken = turnstileRef.current?.getResponse?.();
-
-                if (currentToken) {
-                  clearTimeout(timeout);
-                  resolve(currentToken);
-                  return;
-                }
-
-                setTimeout(check, 50);
-              };
-
-              check();
-            });
-
-            token = newToken;
-          }
-
-          if (!token) {
-            console.error("[TEST COMMENT NOT POSTING] ❌ Failed to get Turnstile token — aborting fetch");
-            return;
-          }
-        } else {
-          console.warn("[comments] Turnstile frontend is temporarily disabled.");
-        }
-
         console.debug("[TEST COMMENT NOT POSTING] parentAuthor before filling =", parentAuthor);
         if (!parentAuthor || parentAuthor === "") {
           // This logic might need review if parentAuthor is only a UUID
@@ -1094,11 +1033,9 @@ function CommentsEmbedContent() {
           formData.append("attachment", selectedImage);
         }
 
-        if (TURNSTILE_ENABLED && token) {
-          formData.append("turnstile_token", token);
-        }
+        formData.append("turnstile_token", token);
 
-        const accessToken = localStorage.getItem("access_token");
+        const accessToken = embedSession.getItem("access_token");
         console.debug("[TEST COMMENT NOT POSTING] accessToken present?", !!accessToken);
         const headers: Record<string, string> = {};
 
@@ -1108,7 +1045,7 @@ function CommentsEmbedContent() {
 
         // Log request details
         const url = `${backendUrl}/api/comments/add_comment`;
-        console.debug('[TEST COMMENT NOT POSTING] ABOUT TO SEND POST:', { url, headers, formDataKeys: Array.from((formData as any).keys ? (formData as any).keys() : []) });
+        console.debug('[TEST COMMENT NOT POSTING] ABOUT TO SEND POST:', { url, formDataKeys: Array.from((formData as any).keys ? (formData as any).keys() : []) });
 
         const response = await fetch(url, {
           method: "POST",
@@ -1319,17 +1256,12 @@ function CommentsEmbedContent() {
           return updatedComments;
         });
 
-        if (TURNSTILE_ENABLED) {
-          // ✅ comment posted successfully → burn the token
-          console.debug("[TEST COMMENT NOT POSTING] Comment posted successfully, clearing token and re-requesting Turnstile");
-          setTurnstileToken(null);
-          setTokenTimestamp(null);
-
-          // immediately request a new one so the user can comment again without clicking
-          turnstileRef.current?.reset();
-          turnstileRef.current?.execute();
-        }
       } catch (error) {
+        if (!newComment.error) {
+          newComment.error = "Your comment could not be submitted. Please verify again and retry.";
+          setErrorWhenSubmitting(newComment.error);
+          setWhichCommentError(newComment.id);
+        }
         console.error("Error submitting comment:", error);
       }
     };
@@ -1340,7 +1272,7 @@ function CommentsEmbedContent() {
   // handle unpinning
   const handleUnpin = async () => {
     setPinnedComment(null);
-    const accessToken = localStorage.getItem("access_token");
+    const accessToken = embedSession.getItem("access_token");
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -1556,21 +1488,12 @@ function CommentsEmbedContent() {
 
   return (
     <ThemeProvider defaultTheme={defaultTheme}>
-      <StorageAccessPrompt />
-
-      {TURNSTILE_ENABLED && (
-        <Turnstile
-          key={pathname}
-          ref={turnstileRef}
-          siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-          onSuccess={(token) => {
-            console.debug("[TEST COMMENT NOT POSTING] Turnstile onSuccess called, token length:", token?.length);
-            setTurnstileToken(token);
-            setTokenTimestamp(Date.now());
-          }}
-          options={{ size: "invisible" }}
-        />
-      )}
+      {auth.pending && <div role="status" className="mx-auto max-w-[90%] p-4 my-2 border border-border rounded-lg bg-foreground text-text-primary space-y-2">
+        <p className="font-semibold">Complete sign-in in the Yaply tab</p><p>Match this code: <strong>{auth.pending.code}</strong></p>
+        <p className="text-sm">Only enter your password on Yaply’s own domain.</p>
+        <a className="underline mr-4" href={auth.pending.url} target="_blank" rel="noopener noreferrer">Open sign-in tab again</a><button className="underline" onClick={auth.cancel}>Cancel</button>
+      </div>}
+      {auth.error && <p role="alert" className="p-3 text-red-500">{auth.error}</p>}
 
       <div className="max-w-[90%] mx-auto p-3 sm:p-6 bg-background min-h-screen">
         {userData && !userData.has_verified && (

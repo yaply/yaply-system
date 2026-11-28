@@ -4,347 +4,43 @@ import { FcGoogle } from "react-icons/fc";
 import { FaDiscord, FaFacebook } from "react-icons/fa";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
 import { useSearchParams } from "next/navigation";
-import { Turnstile } from "@marsidev/react-turnstile";
-
-import CryptoJS from "crypto-js";
-
-// Utility to generate a strong random key
-function generateRandomKey(length = 32) {
-  const array = new Uint8Array(length);
-  crypto.getRandomValues(array);
-  return Array.from(array, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// Utility to generate a long random room ID
-function generateRoomId(length = 32) {
-  const chars =
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-  let result = "";
-  const array = new Uint8Array(length);
-  crypto.getRandomValues(array);
-  for (let i = 0; i < length; i++) {
-    result += chars[array[i] % chars.length];
-  }
-  return result;
-}
-
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import TransactionGate from "../TransactionGate";
+import { backend } from "../useAuthTransaction";
 function RegisterPopupContent() {
   const searchParams = useSearchParams();
-  const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+  const transaction = searchParams.get("transaction") || "";
   const [showPassword, setShowPassword] = useState(false);
-  const noPopup = searchParams.get("nopopup") === "true";
-
-  const [roomId] = useState(generateRoomId());
-  const [sharedKey] = useState(generateRandomKey());
-
-  const [accessToken, setAccessToken] = useState<string>("");
-  const [refreshToken, setRefreshToken] = useState<string>("");
-  const [wss, setWss] = useState<WebSocket | null>(null);
-
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
-
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const turnstileRef = useRef<any>(null);
-
-  useEffect(() => {
-    const openerTheme =
-      window.opener?.document.documentElement.classList.contains("dark")
-        ? "dark"
-        : "light";
-    const savedTheme = localStorage.getItem("theme") || openerTheme;
-    document.documentElement.className = savedTheme;
-
-    window.document.title = "Register | Yaply";
-  }, []);
-
-  const closeWindow = () => {
-    if (window.parent !== window) {
-      window.parent.postMessage(
-        {
-          type: "CANCEL_LOGIN",
-        },
-        "*"
-      );
-      return;
-    }
-
-    window.close();
-  };
-
-  // Function to test localStorage availability
-  const checkLocalStoragePermission = (): boolean => {
-    try {
-      const testKey = "__storage_test__";
-      localStorage.setItem(testKey, "test");
-      localStorage.removeItem(testKey);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  };
-
-  // Handle the permission request
-  const handleGrantPermission = async () => {
-    if ("requestStorageAccess" in document) {
-      try {
-        await document.requestStorageAccess();
-        localStorage.setItem("access_token", accessToken);
-        localStorage.setItem("refresh_token", refreshToken);
-
-        if (window.parent) {
-          if (accessToken && refreshToken) {
-            try {
-              window.parent?.postMessage(
-                { type: "LOGIN_SUCCESS" },
-                "*"
-              );
-              if (wss) wss.close();
-              window.close();
-              return;
-            } catch (error) {
-              // failed
-            }
-          } else {
-            console.error(
-              "No access or refresh token found in URL parameters."
-            );
-            if (wss) wss.close();
-            window.close();
-            return;
-          }
-        }
-      } catch (err) {
-        // denied storage access
-      }
-    } else {
-      // browser doesnt support storage access popup
-    }
-
-    setIsPopupOpen(false);
-  };
-
+  const turnstileRef = useRef<TurnstileInstance | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  useEffect(() => { try { document.documentElement.className = localStorage.getItem('theme') || 'light'; } catch {} }, []);
+  const closeWindow = () => window.close();
   const handleOAuthLogin = (provider: string) => {
-    const state = encodeURIComponent(
-      JSON.stringify({ from: "embed", roomid: roomId, key: sharedKey })
-    );
-    const url = `${BACKEND_URL}/api/auth/oauth/${provider}?state=${state}`;
-
-    if (noPopup) {
-      window.open(url, "_blank");
-
-      const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
-
-      const protocol =
-        process.env.NEXT_PUBLIC_NODE_ENV === "production" ? "wss" : "ws";
-
-      // Remove the http(s):// from the URL to get host + port if any
-      const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
-
-      const ws = new WebSocket(`${protocol}://${ws_url}`);
-      setWss(ws);
-
-      ws.onopen = () => {
-        ws.send(JSON.stringify({ type: "join", roomId }));
-      };
-
-      ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === "relay") {
-          const bytes = CryptoJS.AES.decrypt(data.ciphertext, sharedKey);
-          const decrypted = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
-
-          const access_token = decrypted.access_token;
-          const refresh_token = decrypted.refresh_token;
-
-          const canWriteToLocalStorage = checkLocalStoragePermission();
-
-          if (canWriteToLocalStorage) {
-            localStorage.setItem("access_token", access_token);
-            localStorage.setItem("refresh_token", refresh_token);
-
-            if (window.parent) {
-              if (access_token && refresh_token) {
-                try {
-                  window.parent?.postMessage(
-                    { type: "LOGIN_SUCCESS" },
-                    "*"
-                  );
-                  ws.close();
-                  window.close();
-                  return;
-                } catch (error) {
-                  console.error("Failed to postMessage to opener:", error);
-                }
-              } else {
-                console.error(
-                  "No access or refresh token found in URL parameters."
-                );
-                ws.close();
-                window.close();
-                return;
-              }
-            }
-          } else {
-            setAccessToken(access_token);
-            setRefreshToken(refresh_token);
-            setIsPopupOpen(true);
-          }
-        }
-      };
-    } else {
-      window.location.href = url;
-    }
+    const state = encodeURIComponent(JSON.stringify({ from: 'embed', transaction }));
+    window.location.assign(`${backend}/api/auth/oauth/${provider}?state=${state}`);
   };
-
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailInput = document.querySelector("#email") as HTMLInputElement;
-    const usernameInput = document.querySelector(
-      "#username"
-    ) as HTMLInputElement;
-    const passwordInput = document.querySelector(
-      "#password"
-    ) as HTMLInputElement;
-    const errorElement = document.querySelector(
-      "#error"
-    ) as HTMLParagraphElement;
-
-    const email = emailInput?.value;
-    const username = usernameInput?.value;
-    const password = passwordInput?.value;
-
-    if (errorElement) errorElement.innerText = "";
-
-    if (!email || !username || !password) {
-      if (errorElement) errorElement.innerText = "Please fill in all fields.";
-      return;
-    }
-
-    if (!turnstileToken) {
-      if (errorElement)
-        errorElement.innerText =
-          "Please wait for our anti-bot verification to complete.";
-      return;
-    }
-
-    const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
-    if (!usernameRegex.test(username)) {
-      if (errorElement)
-        errorElement.innerText =
-          "Username must be 3-20 characters (letters, numbers, underscores).";
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      if (errorElement)
-        errorElement.innerText = "Please enter a valid email address.";
-      return;
-    }
-
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*(),.?":{}|<>_\-]{8,100}$/;
-    if (!passwordRegex.test(password)) {
-      if (errorElement)
-        errorElement.innerText =
-          "Password must be 8-100 characters with letters and numbers.";
-      return;
-    }
-
-    fetch(`${BACKEND_URL}/api/auth/register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Auth-Source": "embed",
-      },
-      body: JSON.stringify({
-        email,
-        username,
-        password,
-        turnstileToken: turnstileToken,
-      }),
-    })
-      .then(async (response) => {
-        if (response.ok) {
-          const data = await response.json();
-          const canWriteToLocalStorage = checkLocalStoragePermission();
-
-          if (canWriteToLocalStorage) {
-            localStorage.setItem("access_token", data.access_token);
-            localStorage.setItem("refresh_token", data.refresh_token);
-
-            if (window.parent) {
-              if (data.access_token && data.refresh_token) {
-                try {
-                  window.parent?.postMessage(
-                    { type: "LOGIN_SUCCESS" },
-                    "*" 
-                  );
-                  if (wss) wss.close();
-                  window.close();
-                  return;
-                } catch (error) {
-                  console.error("Failed to postMessage to opener:", error);
-                }
-              } else {
-                console.error(
-                  "No access or refresh token found in URL parameters."
-                );
-                if (wss) wss.close();
-                window.close();
-                return;
-              }
-            }
-          } else {
-            setAccessToken(data.access_token);
-            setRefreshToken(data.refresh_token);
-            setIsPopupOpen(true);
-          }
-        } else {
-          turnstileRef.current?.reset();
-          setTurnstileToken(null);
-
-          const error = await response.json();
-          if (errorElement) {
-            errorElement.innerText =
-              error.message || "Registration failed. Please try again.";
-          }
-        }
-      })
-      .catch(() => {
-        if (errorElement) {
-          errorElement.innerText =
-            "A network error occurred. Please try again.";
-        }
-      });
+    if (submitting.current || !turnstileToken || window.top !== window.self) return;
+    const value = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value || '';
+    const error = document.getElementById('error');
+    const password = value('password');
+    if (error) error.textContent = '';
+    submitting.current = true; setBusy(true);
+    try {
+      const response = await fetch(`${backend}/api/auth/register`, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Auth-Source': 'embed' }, body: JSON.stringify({ embedTransaction: transaction, email: value('email'), username: value('username'), password, turnstileToken, ticket: searchParams.get('ticket') }) });
+      const data = await response.json();
+      if (!response.ok || !data.completed) throw new Error(data.message || 'Authentication failed.');
+      window.location.replace('/auth/success?message=login-success');
+    } catch (err) { if (error) error.textContent = err instanceof Error ? err.message : 'Authentication failed.'; }
+    finally { turnstileRef.current?.reset(); setTurnstileToken(null); submitting.current = false; setBusy(false); }
   };
-
   return (
+    <TransactionGate id={transaction}>
     <div className="min-h-screen flex items-center justify-center bg-background text-text-primary p-4">
-      {isPopupOpen && (
-        <div
-          className="fixed top-1/4 z-[9999] rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border border-gray-300 px-6 py-5 w-[90%] max-w-md animate-fadeIn"
-          style={{ left: "50%", transform: "translate(-50%, -50%)" }}
-        >
-          <p
-            className="text-gray-900 mb-2 text-center"
-            style={{ fontSize: "4rem" }}
-          >
-            ⚠️
-          </p>
-          <p className="text-base text-gray-800 mb-4 text-center">
-            We need special permission for Yaply to sign you in properly.
-          </p>
-          <div className="flex justify-center">
-            <button
-              onClick={handleGrantPermission}
-              className="bg-blue-600 text-white px-5 py-2 rounded-xl text-base hover:bg-blue-700 transition"
-            >
-              OK
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="relative bg-foreground p-6 pt-10 rounded-lg shadow-xl w-full max-w-sm border border-border">
         <button
           onClick={closeWindow}
@@ -368,6 +64,7 @@ function RegisterPopupContent() {
             </label>
             <input
               id="email"
+              autoComplete="email"
               type="email"
               placeholder="you@example.com"
               className="w-full border border-border rounded-md px-3 py-2 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
@@ -384,6 +81,7 @@ function RegisterPopupContent() {
             </label>
             <input
               id="username"
+              autoComplete="username"
               type="text"
               placeholder="Choose a username"
               className="w-full border border-border rounded-md px-3 py-2 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
@@ -403,6 +101,7 @@ function RegisterPopupContent() {
             </label>
             <input
               id="password"
+              autoComplete="new-password"
               type={showPassword ? "text" : "password"}
               placeholder="Create a password"
               className="w-full border border-border rounded-md px-3 py-2 pr-10 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
@@ -434,11 +133,14 @@ function RegisterPopupContent() {
               ref={turnstileRef}
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken(null)}
+              onError={() => setTurnstileToken(null)}
             />
           </div>
 
           <button
             type="submit"
+            disabled={busy || !turnstileToken}
             className="w-full bg-primary bg-gradient-to-br from-primary to-blue-600 dark:to-blue-500 text-white py-2 px-4 rounded-md font-medium transition-all duration-150 ease-in-out hover:opacity-90 hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-background"
           >
             Register
@@ -480,7 +182,7 @@ function RegisterPopupContent() {
         <div className="mt-6 text-center text-sm">
           <span className="text-text-secondary">Already have an account? </span>
           <a
-            href="/auth/login"
+            href={`/auth/login?transaction=${transaction}`}
             className="font-medium text-primary hover:underline focus:outline-none focus:ring-1 focus:ring-primary rounded focus:ring-offset-background"
           >
             Login
@@ -488,6 +190,7 @@ function RegisterPopupContent() {
         </div>
       </div>
     </div>
+    </TransactionGate>
   );
 }
 

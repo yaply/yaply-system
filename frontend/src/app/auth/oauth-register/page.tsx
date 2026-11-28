@@ -1,241 +1,46 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
+import { FcGoogle } from "react-icons/fc";
+import { FaDiscord, FaFacebook } from "react-icons/fa";
 import { RiCloseLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
-import CryptoJS from "crypto-js";
-import { Turnstile } from "@marsidev/react-turnstile";
-
-export default function OAuthRegisterPopup() {
-  const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL;
+import { useSearchParams } from "next/navigation";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import TransactionGate from "../TransactionGate";
+import { backend } from "../useAuthTransaction";
+function OAuthRegisterContent() {
+  const searchParams = useSearchParams();
+  const transaction = searchParams.get("transaction") || "";
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const turnstileRef = useRef<any>(null);
-
-  useEffect(() => {
-    const openerTheme =
-      window.opener?.document.documentElement.classList.contains("dark")
-        ? "dark"
-        : "light";
-    const savedTheme = localStorage.getItem("theme") || openerTheme;
-    document.documentElement.className = savedTheme;
-
-    window.document.title = "Complete Registration | Yaply";
-  }, []);
-
-  const closeWindow = () => {
-    if (window.parent !== window) {
-      window.parent.postMessage(
-        {
-          type: "CANCEL_LOGIN",
-        },
-        "*"
-      );
-      return;
-    }
-
-    window.close();
+  const turnstileRef = useRef<TurnstileInstance | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  useEffect(() => { try { document.documentElement.className = localStorage.getItem('theme') || 'light'; } catch {} }, []);
+  const closeWindow = () => window.close();
+  const handleOAuthLogin = (provider: string) => {
+    const state = encodeURIComponent(JSON.stringify({ from: 'embed', transaction }));
+    window.location.assign(`${backend}/api/auth/oauth/${provider}?state=${state}`);
   };
-
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
-    const passwordInput = document.querySelector(
-      "#password"
-    ) as HTMLInputElement;
-    const confirmPasswordInput = document.querySelector(
-      "#confirm-password"
-    ) as HTMLInputElement;
-    const errorElement = document.querySelector(
-      "#error"
-    ) as HTMLParagraphElement;
-
-    const password = passwordInput?.value;
-    const confirm_password = confirmPasswordInput?.value;
-
-    if (errorElement) errorElement.innerText = "";
-
-    if (!password || !confirm_password) {
-      if (errorElement) errorElement.innerText = "Please fill in all fields.";
-      return;
-    }
-
-    if (!turnstileToken) {
-      if (errorElement)
-        errorElement.innerText =
-          "Please wait for our anti-bot verification to complete.";
-      return;
-    }
-
-    if (password !== confirm_password) {
-      if (errorElement) errorElement.innerText = "Passwords do not match.";
-      return;
-    }
-
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*(),.?":{}|<>_\-]{8,100}$/;
-    if (!passwordRegex.test(password)) {
-      if (errorElement)
-        errorElement.innerText =
-          "Password must be at least 8 characters long and contain at least one letter and one number.";
-      return;
-    }
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get("token");
-    const roomid = urlParams.get("roomid");
-    const key = urlParams.get("key");
-
-    if (!token) {
-      if (errorElement)
-        errorElement.innerText =
-          "Invalid registration link. Please try logging in again.";
-      return;
-    }
-
-    fetch(`${BACKEND_URL}/api/auth/oauth/finish`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Auth-Source": "embed",
-      },
-      body: JSON.stringify({ token, password, turnstileToken: turnstileToken }),
-    })
-      .then(async (response) => {
-        if (response.ok) {
-          const data = await response.json();
-          if (data.access_token && data.refresh_token) {
-            localStorage.setItem("access_token", data.access_token);
-            localStorage.setItem("refresh_token", data.refresh_token);
-          }
-
-          if (window.parent) {
-            if (data.access_token && data.refresh_token) {
-              const access_token = data.access_token;
-              const refresh_token = data.refresh_token;
-
-              const sendTokens = (): Promise<void> =>
-                new Promise<void>((resolve, reject) => {
-                  if (!access_token || !refresh_token || !roomid || !key) {
-                    resolve();
-                    return;
-                  }
-
-                  try {
-                    const landingPageUrl = process.env.NEXT_PUBLIC_BACKEND_URL!;
-                    const protocol =
-                      process.env.NEXT_PUBLIC_NODE_ENV === "production"
-                        ? "wss"
-                        : "ws";
-                    const ws_url = landingPageUrl.replace(/^https?:\/\//, "");
-                    const ws = new WebSocket(`${protocol}://${ws_url}`);
-
-                    let settled = false;
-                    const connectTimeout = window.setTimeout(() => {
-                      if (!settled) {
-                        settled = true;
-                        reject(new Error("WebSocket connect timeout"));
-                      }
-                    }, 5000); // fail after 5s
-
-                    ws.onopen = () => {
-                      try {
-                        ws.send(
-                          JSON.stringify({ type: "join", roomid: roomid })
-                        );
-
-                        const ciphertext = CryptoJS.AES.encrypt(
-                          JSON.stringify({
-                            access_token: access_token,
-                            refresh_token: refresh_token,
-                          }),
-                          key || ""
-                        ).toString();
-
-                        ws.send(JSON.stringify({ type: "relay", ciphertext }));
-
-                        setTimeout(() => {
-                          if (!settled) {
-                            settled = true;
-                            clearTimeout(connectTimeout);
-                            resolve();
-                            window.close();
-                          }
-                        }, 1000); 
-                      } catch (err) {
-                        if (!settled) {
-                          settled = true;
-                          clearTimeout(connectTimeout);
-                          reject(err);
-                        }
-                      }
-                    };
-
-                    ws.onerror = (_) => {
-                      if (!settled) {
-                        settled = true;
-                        clearTimeout(connectTimeout);
-                        reject(new Error("WebSocket error"));
-                      }
-                      console.log(_);
-                    };
-                  } catch (err) {
-                    reject(err as Error);
-                  }
-                });
-
-              try {
-                await sendTokens();
-              } catch (err) {
-                // failed
-              }
-
-              await new Promise((r) => setTimeout(r, 800));
-
-              try {
-                window.parent?.postMessage(
-                  {
-                    type: "LOGIN_SUCCESS",
-                    tokens: {
-                      accessToken: access_token,
-                      refreshToken: refresh_token,
-                    },
-                  },
-                  "*"
-                );
-                window.close();
-                return;
-              } catch (error) {
-                console.error("Failed to postMessage to opener:", error);
-              }
-            } else {
-              console.error(
-                "No access or refresh token found in URL parameters."
-              );
-              window.close();
-              return;
-            }
-          } else {
-            window.close();
-          }
-        } else {
-          turnstileRef.current?.reset();
-          setTurnstileToken(null);
-
-          const error = await response.json();
-          if (errorElement) {
-            errorElement.innerText =
-              error.message || "An error occurred. Please try again later.";
-          }
-        }
-      })
-      .catch(() => {
-        if (errorElement) {
-          errorElement.innerText =
-            "An network error occurred. Please try again later.";
-        }
-      });
+    if (submitting.current || !turnstileToken || window.top !== window.self) return;
+    const value = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value || '';
+    const error = document.getElementById('error');
+    const password = value('password');
+    if (error) error.textContent = '';
+    if (password !== value('confirm-password')) { if (error) error.textContent = 'Passwords do not match.'; return; }
+    submitting.current = true; setBusy(true);
+    try {
+      const response = await fetch(`${backend}/api/auth/oauth/finish`, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json', 'X-Auth-Source': 'embed' }, body: JSON.stringify({ embedTransaction: transaction, email: value('email'), username: value('username'), password, turnstileToken, ticket: searchParams.get('ticket') }) });
+      const data = await response.json();
+      if (!response.ok || !data.completed) throw new Error(data.message || 'Authentication failed.');
+      window.location.replace('/auth/success?message=login-success');
+    } catch (err) { if (error) error.textContent = err instanceof Error ? err.message : 'Authentication failed.'; }
+    finally { turnstileRef.current?.reset(); setTurnstileToken(null); submitting.current = false; setBusy(false); }
   };
-
   return (
+    <TransactionGate id={transaction}>
     <div className="min-h-screen flex items-center justify-center bg-background text-text-primary p-4">
       <div className="relative bg-foreground p-6 pt-10 rounded-lg shadow-xl w-full max-w-sm border border-border">
         <button
@@ -263,6 +68,7 @@ export default function OAuthRegisterPopup() {
             </label>
             <input
               id="password"
+              autoComplete="new-password"
               type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               className="w-full border border-border rounded-md px-3 py-2 pr-10 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
@@ -291,6 +97,7 @@ export default function OAuthRegisterPopup() {
             </label>
             <input
               id="confirm-password"
+              autoComplete="new-password"
               type={showConfirmPassword ? "text" : "password"}
               placeholder="••••••••"
               className="w-full border border-border rounded-md px-3 py-2 pr-10 bg-background text-text-primary placeholder-placeholder focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors duration-150"
@@ -324,11 +131,14 @@ export default function OAuthRegisterPopup() {
               ref={turnstileRef}
               siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
               onSuccess={(token) => setTurnstileToken(token)}
+              onExpire={() => setTurnstileToken(null)}
+              onError={() => setTurnstileToken(null)}
             />
           </div>
 
           <button
             type="submit"
+            disabled={busy || !turnstileToken}
             className="w-full bg-primary bg-gradient-to-br from-primary to-blue-600 dark:to-blue-500 text-white py-2 px-4 rounded-md font-medium transition-all duration-150 ease-in-out hover:opacity-90 hover:scale-[1.03] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-background"
           >
             Finish Registration
@@ -336,5 +146,8 @@ export default function OAuthRegisterPopup() {
         </form>
       </div>
     </div>
+    </TransactionGate>
   );
 }
+
+export default function OAuthRegisterPopup() { return <Suspense fallback={<div>Loading…</div>}><OAuthRegisterContent /></Suspense>; }

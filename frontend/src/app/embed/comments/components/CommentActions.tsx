@@ -1,3 +1,4 @@
+import { embedSession } from "../hooks/sessionStorage";
 import { motion } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -85,7 +86,7 @@ export const CommentActions = ({
     }
 
     setPinnedComment(commentObj);
-    const accessToken = localStorage.getItem("access_token");
+    const accessToken = embedSession.getItem("access_token");
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -129,7 +130,7 @@ export const CommentActions = ({
     };
 
     try {
-      const accessToken = localStorage.getItem("access_token");
+      const accessToken = embedSession.getItem("access_token");
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
@@ -277,7 +278,7 @@ export const CommentActions = ({
     };
 
     try {
-      const accessToken = localStorage.getItem("access_token");
+      const accessToken = embedSession.getItem("access_token");
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
@@ -389,7 +390,7 @@ export const CommentActions = ({
     };
 
     try {
-      const accessToken = localStorage.getItem("access_token");
+      const accessToken = embedSession.getItem("access_token");
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };
@@ -529,7 +530,7 @@ export const CommentActions = ({
     };
 
     try {
-      const accessToken = localStorage.getItem("access_token");
+      const accessToken = embedSession.getItem("access_token");
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
       };

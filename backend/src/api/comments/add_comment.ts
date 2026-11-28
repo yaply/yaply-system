@@ -52,37 +52,32 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         attachment_tenor?: string;
     };
 
-    const TURNSTILE_ENABLED = false; // Set to true to re-enable Cloudflare Turnstile verification on comment posting. It is currently disabled because it is causing some issues with certain users being unable to post comments, even though they are not bots. This needs to be investigated further.
-
-    if (TURNSTILE_ENABLED) {
-        const token = req.body.turnstile_token;
-
-        if (!token) {
-            res.status(400).json({
-                message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again.",
-                status: "error",
-            });
-            return;
-        }
-
+    const token = req.body.turnstile_token;
+    if (typeof token !== "string" || !token.trim() || token.length > 2048) {
+        res.status(400).json({ message: "Complete the anti-bot verification before posting.", status: "error" });
+        return;
+    }
+    const secret = process.env.TURNSTILE_SECRET_KEY;
+    if (!secret) {
+        console.error("Comment Turnstile secret is not configured.");
+        res.status(503).json({ message: "Anti-bot verification is temporarily unavailable.", status: "error" });
+        return;
+    }
+    try {
         const { data } = await axios.post(
             "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-            new URLSearchParams({
-                secret: process.env.TURNSTILE_SECRET_KEY!,
-                response: token,
-            })
+            new URLSearchParams({ secret, response: token }),
+            { timeout: 10000 }
         );
-
-        if (!data.success) {
-            console.log("Turnstile failed:", data["error-codes"]);
-            res.status(400).json({
-                message: "Something went wrong while our anti-bot verification was running a scan on you. Please disable all extensions and try again.",
-                status: "error",
-            });
+        if (data?.success !== true) {
+            console.warn("Comment Turnstile failed:", data?.["error-codes"]);
+            res.status(400).json({ message: "Anti-bot verification expired or failed. Please verify again and retry.", status: "error" });
             return;
         }
-    } else {
-        console.warn("[comments] Turnstile verification is temporarily disabled.");
+    } catch {
+        console.error("Comment Turnstile siteverify request failed.");
+        res.status(503).json({ message: "Anti-bot verification is temporarily unavailable. Please try again.", status: "error" });
+        return;
     }
     // check if user has reached their maximum amount of comments before having to verify their email address
     const userEmailVerification = await prisma.users.findUnique({

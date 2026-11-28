@@ -1,3 +1,6 @@
+import { embedSession } from "../hooks/sessionStorage";
+import { requestEmbedLogin } from "../hooks/useEmbedAuth";
+import { useCommentVerification } from "./CommentVerification";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
 import {
@@ -14,12 +17,7 @@ import { UserData, GifResult } from "../types";
 import GifPicker from "./GifPicker";
 
 interface CommentInputProps {
-  onSubmit: (
-    text: string,
-    parentId?: number | null,
-    attachment?: File | null, // Add attachment file
-    attachmentIsSpoiler?: boolean // Add spoiler status
-  ) => void;
+  onSubmit: (text: string, parentId: number | null, token: string) => void;
   insertFormat: (
     format: string,
     parentId?: number | null,
@@ -69,6 +67,7 @@ export const CommentInput = ({
 }: CommentInputProps) => {
   const [isSpoilerActive, setIsSpoilerActive] = useState(false);
   const [isTextareaFocused, setIsTextareaFocused] = useState(false);
+  const verification = useCommentVerification(!!userData && isTextareaFocused);
   const [newComment, setNewComment] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const NEXT_PUBLIC_LANDING_PAGE_URL = process.env.NEXT_PUBLIC_LANDING_PAGE_URL;
@@ -81,7 +80,6 @@ export const CommentInput = ({
 
   const initialWarnings = userData?.warnings || [];
 
-  const [, setShouldOpenBroadcastChannel] = useState(false);
 
   const [warnings, setWarnings] = useState(initialWarnings);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -99,7 +97,7 @@ export const CommentInput = ({
   const handleAcknowledge = async (
     warningToRemove: (typeof initialWarnings)[0]
   ) => {
-    const accessToken = localStorage.getItem("access_token");
+    const accessToken = embedSession.getItem("access_token");
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -359,54 +357,14 @@ export const CommentInput = ({
     setHasAttachmentMainComment(false);
   };
 
-  const popupRef = useRef<Window | null>(null);
-  const [popupClosed, setPopupClosed] = useState(false);
-  const intervalRef = useRef<number | null>(null);
-
-  const openLoginPopup = () => {
-    // ${window.location.origin}/auth/login
-
-    if (window.parent !== window) {
-      // We're inside an iframe
-      window.parent.postMessage(
-        {
-          type: "OPEN_LOGIN",
-          url: `${window.location.origin}/auth/login?nopopup=true`,
-        },
-        "*"
-      );
-      return;
-    }
-
-    const width = 400;
-    const height = 500;
-    const left = window.screenX + (window.innerWidth - width) / 2;
-    const top = window.screenY + (window.innerHeight - height) / 2;
-
-    const popup = window.open(
-      `${window.location.origin}/auth/login`,
-      "LoginPopup",
-      `width=${width},height=${height},left=${left},top=${top},noopener=no`
-    );
-
-    setShouldOpenBroadcastChannel(true);
-
-    popupRef.current = popup;
-
-    // Independently track if popup was closed
-    intervalRef.current = window.setInterval(() => {
-      if (!popup || popup.closed) {
-        setPopupClosed(true);
-      }
-    }, 1000);
-  };
+  const openLoginPopup = requestEmbedLogin;
 
   const handleLogout = () => {
     const logout = async () => {
       try {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
-        window.location.reload();
+        embedSession.removeItem("access_token");
+        embedSession.removeItem("refresh_token");
+        window.dispatchEvent(new Event("yaply:logout"));
       } catch (error) {
         console.error("Error during logout:", error);
         alert("An error occurred while logging out. Please try again.");
@@ -415,12 +373,6 @@ export const CommentInput = ({
 
     logout();
   };
-
-  useEffect(() => {
-    if (popupClosed) {
-      window.location.reload(); // Refresh page when popup is closed
-    }
-  }, [popupClosed]);
 
   const toggleDropdown = () => {
     setIsDropdownOpen((prev) => !prev);
@@ -464,13 +416,9 @@ export const CommentInput = ({
     // Check if there's content (text or image)
     if (!newComment.trim() && !selectedImage && !selectedGif) return; // Check selectedImage directly
 
-    // Pass attachment data to onSubmit
-    onSubmit(
-      newComment,
-      null, // parentId is null for top-level comments
-      selectedImage,
-      isSpoilerActive
-    );
+    const token = verification.consume();
+    if (!token) return;
+    onSubmit(newComment, null, token);
 
     // Reset state after successful submission attempt
     setNewComment("");
@@ -492,6 +440,7 @@ export const CommentInput = ({
     // Cancel on Escape
     else if (e.key === "Escape") {
       e.preventDefault();
+      verification.reset();
       setIsTextareaFocused(false);
       setNewComment("");
     }
@@ -956,6 +905,7 @@ export const CommentInput = ({
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
+              {verification.verification}
               <div className="flex flex-col sm:flex-row sm:justify-between pt-2 pb-1 gap-2">
                 <div className="hidden sm:flex text-xs text-text-secondary items-center">
                   <span>Press </span>
@@ -975,6 +925,7 @@ export const CommentInput = ({
                   <button
                     type="button"
                     onClick={() => {
+                      verification.reset();
                       setIsTextareaFocused(false);
                       setNewComment("");
                     }}
@@ -987,7 +938,7 @@ export const CommentInput = ({
                     className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:brightness-95 hover:scale-103 transition-all font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     disabled={
                       (!newComment.trim() && !hasAttachmentMainComment) ||
-                      !userData
+                      !userData || !verification.ready
                     }
                   >
                     Post Comment

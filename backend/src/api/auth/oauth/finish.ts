@@ -1,3 +1,4 @@
+import { completeEmbed, registrationToken, isEmbedOrigin } from '../embed';
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -25,10 +26,17 @@ const rateLimiter = rateLimit({
 });
 
 router.post('/', rateLimiter, async (req, res) => {
-  const { token, turnstileToken } = req.body;
+  const { turnstileToken, embedTransaction, ticket } = req.body;
+  let { token } = req.body;
+  res.set('Cache-Control', 'no-store');
+  if (req.headers['x-auth-source'] === 'embed' || embedTransaction !== undefined) {
+    if (!isEmbedOrigin(req) || !(token = await registrationToken(embedTransaction, ticket).catch(() => null))) {
+      res.status(400).json({ message: 'Invalid or expired registration.' }); return;
+    }
+  }
   let { display_name, password } = req.body;
 
-  if (!turnstileToken) {
+  if (typeof turnstileToken !== "string" || !turnstileToken) {
     res.status(400).json({ message: "Missing anti-bot verification token. Try refreshing your browser." });
     return;
   }
@@ -43,7 +51,7 @@ router.post('/', rateLimiter, async (req, res) => {
       new URLSearchParams({
         secret,
         response: turnstileToken,
-      })
+      }), { timeout: 10000 }
     );
 
     if (!data.success) {
@@ -57,7 +65,7 @@ router.post('/', rateLimiter, async (req, res) => {
   }
 
   try {
-    const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET as string) as any;
+    const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET as string, { audience: 'yaply-oauth-registration' }) as any;
 
     let { provider, external_id, email, name, picture } = decoded;
 
@@ -83,7 +91,7 @@ router.post('/', rateLimiter, async (req, res) => {
 
     // Verify password
     const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d!@#$%^&*(),.?":{}|<>_\-]{8,100}$/; // At least 8 characters, at least one letter and one number, max 100
-    if (!passwordRegex.test(password)) {
+    if (typeof password !== "string" || !passwordRegex.test(password)) {
       res.status(400).json({ message: 'Error during 0Auth validation: Password must be at least 8 characters long, less than 100, and contain at least one letter and one number.' });
       return;
     }
@@ -107,8 +115,9 @@ router.post('/', rateLimiter, async (req, res) => {
       }
     }
 
-    // Create user
-    const newUser = await prisma.users.create({
+    // Create the user and provider mapping together.
+    const newUser = await prisma.$transaction(async tx => {
+    const user = await tx.users.create({
       data: {
         user_id: crypto.randomUUID(),
         user_email: email,
@@ -123,34 +132,24 @@ router.post('/', rateLimiter, async (req, res) => {
     });
 
     // Create OAuth record
-    await prisma.oAuth.create({
+    await tx.oAuth.create({
       data: {
         provider,
-        user_id: newUser.user_id,
+        user_id: user.user_id,
         external_id,
         email,
       },
     });
 
+    return user;
+    });
+
     const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
     const accessToken = generateAccessToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
 
-    const authSource = req.headers['x-auth-source'];
-
-    if (authSource === 'embed') {
-      res.status(201).json({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-        user: {
-          id: newUser.user_id,
-          username: newUser.user_name,
-          displayName: newUser.user_display_name,
-          email: newUser.user_email,
-          pfp: newUser.user_pfp,
-        },
-        message: 'User registered successfully.'
-      });
-      return;
+    if (embedTransaction !== undefined) {
+      if (!await completeEmbed(embedTransaction, newUser.user_id)) { res.status(409).json({ message: 'Authentication transaction expired.' }); return; }
+      res.status(201).json({ completed: true }); return;
     }
 
     res.cookie('refresh_token', refreshToken, {

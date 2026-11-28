@@ -1,6 +1,6 @@
 import { Request, Response, Router } from 'express';
 import { PrismaClient } from '@prisma/client';
-import jwt from 'jsonwebtoken';
+import { verifyAccessToken } from '../auth/token';
 import geoip from 'geoip-lite';
 
 async function getUserFromToken(req: Request) {
@@ -18,7 +18,7 @@ async function getUserFromToken(req: Request) {
     }
 
     try {
-        const decoded = jwt.verify(token, secret) as {
+        const decoded = verifyAccessToken(token) as {
             userId: string;
             userName?: string | null;
             userDisplayName?: string | null;
