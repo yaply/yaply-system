@@ -513,3 +513,27 @@ model AttachmentsToBeDeleted {
   marked_at     DateTime @default(now())
   delete_after  DateTime 
 }
+model EmbedAuthTransaction {
+  id                String   @id
+  challenge         String
+  site              String
+  status            String   @default("pending")
+  userId            String?
+  oauthApprovalHash String?
+  oauthApprovalUserId String?
+  registrationHash  String?
+  registrationToken String?
+  expiresAt         DateTime
+  @@index([expiresAt])
+}
+
+model OAuthAttempt {
+  id        String   @id
+  proofHash String
+  provider  String
+  source    String
+  embedId   String?
+  linkEmail String?
+  expiresAt DateTime
+  @@index([expiresAt])
+}

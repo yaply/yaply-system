@@ -1,3 +1,5 @@
+import { beginOAuth, consumeOAuth } from './state';
+import { stageOAuth, saveRegistration } from '../embed';
 import express from 'express';
 import axios from 'axios';
 import qs from 'querystring';
@@ -26,18 +28,11 @@ const rateLimiter = rateLimit({
 });
 
 // OAuth Provider -> Discord
-router.get('/', rateLimiter, (req, res) => {
-  let state = 'discord'; // fallback/default
-
-  if (req.query.state) {
-    const rawState = Array.isArray(req.query.state)
-      ? req.query.state[0]
-      : req.query.state;
-
-    if (typeof rawState === 'string') {
-      state = rawState; // already encoded JSON string
-    }
-  }
+router.get('/', rateLimiter, async (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  let state: string;
+  try { state = await beginOAuth(req, res, 'discord'); }
+  catch { res.status(400).send('Invalid or expired OAuth request. Please restart login.'); return; }
 
   const discordUrl = 'https://discord.com/api/oauth2/authorize?' + qs.stringify({
     client_id: DISCORD_CLIENT_ID,
@@ -53,18 +48,11 @@ router.get('/', rateLimiter, (req, res) => {
 
 // OAuth Provider -> Discord Callback
 router.get('/callback', async (req, res) => {
+  res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
   const { code } = req.query;
 
-  const stateParam = req.query.state;
-  let stateData: { from?: string, link_account?: string, roomid?: string, key?: string } = {};
-
-  if (stateParam && typeof stateParam === 'string') {
-    try {
-      stateData = JSON.parse(decodeURIComponent(stateParam));
-    } catch (err) {
-      console.error('Failed to parse state param:', err);
-    }
-  }
+  const stateData = await consumeOAuth(req, res, 'discord').catch(() => null);
+  if (!stateData) { res.status(400).send('Invalid or expired OAuth state. Please restart login.'); return; }
 
   const redirectUrl: string =
     stateData.from === 'landing'
@@ -122,7 +110,7 @@ router.get('/callback', async (req, res) => {
       include: { user: true }
     });
 
-    if (existingOAuth && stateData.link_account) {
+    if (!existingOAuth && stateData.link_account) {
       // Link account to existing user
       const user = await prisma.users.findUnique({
         where: { user_email: stateData.link_account }
@@ -152,14 +140,17 @@ router.get('/callback', async (req, res) => {
       return;
     }
 
+    if (existingOAuth && stateData.link_account) { res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`); return; }
+    if (existingOAuth && existingOAuth.provider !== "discord") { res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`); return; }
     if (existingOAuth) {
       // User already registered, just issue JWT
       const refreshToken = generateRefreshToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
       const accessToken = generateAccessToken(existingOAuth.user_id, (existingOAuth as any).user.user_name, (existingOAuth as any).user.user_display_name, (existingOAuth as any).user.user_pfp);
 
       if (stateData.from === 'embed') {
-        res.redirect(`${redirectUrl}/auth/success?message=login-success&access_token=${accessToken}&refresh_token=${refreshToken}&roomid=${stateData.roomid}&key=${stateData.key}`);
-        return;
+        if (!stateData.transaction) throw new Error('Missing transaction');
+        const ticket = await stageOAuth(stateData.transaction, existingOAuth.user_id);
+        res.redirect(`${redirectUrl}/auth/approve?transaction=${stateData.transaction}&ticket=${ticket}`); return;
       }
 
       res.cookie('refresh_token', refreshToken, {
@@ -201,10 +192,15 @@ router.get('/callback', async (req, res) => {
           : null,
       },
       ACCESS_TOKEN_SECRET as string,
-      { expiresIn: '15m' }
+      { expiresIn: '15m', audience: 'yaply-oauth-registration' }
     );
 
-    return res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=discord&roomid=${stateData.roomid}&key=${stateData.key}`);
+    if (stateData.from === 'embed') {
+      if (!stateData.transaction) throw new Error('Missing transaction');
+      const ticket = await saveRegistration(stateData.transaction, tempToken);
+      res.redirect(`${redirectUrl}/auth/oauth-register?transaction=${stateData.transaction}&ticket=${ticket}`); return;
+    }
+    res.redirect(`${redirectUrl}/auth/oauth-register?token=${tempToken}&provider=discord`);
   } catch (err) {
     console.error('[DISCORD OAUTH ERROR]', err);
     return res.redirect(`${redirectUrl}/auth/error?message=oauth-failed`);

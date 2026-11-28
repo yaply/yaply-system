@@ -1,3 +1,4 @@
+import { embedSession } from "../hooks/sessionStorage";
 import React, { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { RiDeleteBinLine, RiEyeLine, RiEyeOffLine } from "react-icons/ri";
@@ -427,7 +428,7 @@ const Edit: React.FC<EditProps> = ({
           formData.append("attachment", selectedImage);
         }
 
-        const accessToken = localStorage.getItem("access_token");
+        const accessToken = embedSession.getItem("access_token");
         const headers: Record<string, string> = {};
 
         if (accessToken) {

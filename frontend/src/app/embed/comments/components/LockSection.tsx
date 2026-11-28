@@ -1,3 +1,4 @@
+import { embedSession } from "../hooks/sessionStorage";
 import React from "react";
 import { UserData } from "../types";
 import { Bounce, toast } from 'react-toastify';
@@ -23,7 +24,7 @@ const LockSection: React.FC<LockSectionProps> = ({
         };
         const fetchUrl = `${backendUrl}/api/comment_section/lock`;
 
-        const accessToken = localStorage.getItem('access_token');
+        const accessToken = embedSession.getItem('access_token');
         const headers: Record<string, string> = {
             "Content-Type": "application/json"
         };

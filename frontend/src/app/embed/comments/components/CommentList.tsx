@@ -10,7 +10,7 @@ interface CommentListProps {
   comments: CommentType[];
   replyingTo: number | null;
   setReplyingTo: (value: number | null) => void;
-  handleSubmit: (comment: string, parentId?: number | null) => void;
+  handleSubmit: (comment: string, parentId: number | null, token: string) => void;
   insertFormat: (text: string) => void;
   isSortTransitioning?: boolean; // Add this prop for sort transition state
   sortKey?: string; // Add this prop to identify the current sort method

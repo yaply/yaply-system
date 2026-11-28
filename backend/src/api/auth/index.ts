@@ -1,4 +1,5 @@
 import express from 'express';
+import embedRouter from './embed';
 import registerRouter from './register';
 import loginRouter from './login';
 import logoutRouter from './logout';
@@ -11,6 +12,7 @@ dotenv.config();
 
 const router = express.Router();
 
+router.use('/embed', embedRouter);
 router.use('/register', registerRouter);
 router.use('/login', loginRouter);
 router.use('/logout', logoutRouter);

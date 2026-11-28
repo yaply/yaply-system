@@ -6,21 +6,9 @@ function ErrorContent() {
   const searchParams = useSearchParams();
   const message = searchParams.get("message");
 
-  const closeWindow = () => {
-    if (window.parent !== window) {
-      window.parent.postMessage(
-          {
-          type: "CANCEL_LOGIN",
-          },
-          "*"
-      );
-      return;
-    }
+  const closeWindow = () => window.close();
 
-    window.close();
-  };
-
-  let errorMessage = "";
+  let errorMessage = "Authentication could not be completed. Close this tab and retry from the Yaply discussion.";
   if (message === "email-taken") {
     errorMessage =
       "Sorry, your email related to the account you just tried to log in with is already taken by another Yaply account.";

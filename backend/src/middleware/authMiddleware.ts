@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import { verifyAccessToken } from '../api/auth/token';
+import { canUseEmbedSession } from './embedScope';
 
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
@@ -22,12 +23,17 @@ const authMiddleware = async (req: Request, res: Response, next: NextFunction): 
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET as string) as {
+    const decoded = verifyAccessToken(token) as {
       userId: string;
+      scope?: "embed";
       userName?: string | null;
       userDisplayName?: string | null;
       userPfp?: string | null;
     };
+
+    if (decoded.scope === 'embed' && (authSource !== 'bearer' || !canUseEmbedSession(req.originalUrl))) {
+      res.status(403).json({ message: 'This action requires signing in to the Yaply website.' }); return;
+    }
 
     (req as Request & { user?: typeof decoded }).user = decoded;
 

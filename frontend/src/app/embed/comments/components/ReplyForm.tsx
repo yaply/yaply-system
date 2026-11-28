@@ -1,3 +1,5 @@
+import { requestEmbedLogin } from "../hooks/useEmbedAuth";
+import { useCommentVerification } from "./CommentVerification";
 import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { FormattingToolbar } from "./FormattingToolbar";
@@ -12,7 +14,7 @@ import GifPicker from "./GifPicker";
 
 interface ReplyFormProps {
   commentId: number;
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string, token: string) => void;
   onCancel: () => void;
   // This is the function provided by Comment.tsx, which is correctly wired
   // to call page.tsx's insertFormat with the right context (commentId and refs).
@@ -48,6 +50,7 @@ export const ReplyForm = ({
 }: ReplyFormProps) => {
   // eslint-disable-line @typescript-eslint/no-unused-vars
   const [isSpoilerActive, setIsSpoilerActive] = useState(false);
+  const verification = useCommentVerification(!!userData);
   const [replyText, setReplyText] = useState("");
   const [isReplyTextareaFocused, setIsReplyTextareaFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -272,54 +275,7 @@ export const ReplyForm = ({
     // Function kept for potential future use - GifPicker handles its own data fetching
   };
 
-  const popupRef = useRef<Window | null>(null);
-  const [popupClosed, setPopupClosed] = useState(false);
-  const [, setShouldOpenBroadcastChannel] = useState(false);
-  const intervalRef = useRef<number | null>(null);
-
-  const openLoginPopup = () => {
-    // ${window.location.origin}/auth/login
-
-    if (window.parent !== window) {
-      // We're inside an iframe
-      window.parent.postMessage(
-        {
-          type: "OPEN_LOGIN",
-          url: `${window.location.origin}/auth/login?nopopup=true`,
-        },
-        "*"
-      );
-      return;
-    }
-
-    const width = 400;
-    const height = 500;
-    const left = window.screenX + (window.innerWidth - width) / 2;
-    const top = window.screenY + (window.innerHeight - height) / 2;
-
-    const popup = window.open(
-      `${window.location.origin}/auth/login`,
-      "LoginPopup",
-      `width=${width},height=${height},left=${left},top=${top},noopener=no`
-    );
-
-    setShouldOpenBroadcastChannel(true);
-
-    popupRef.current = popup;
-
-    // Independently track if popup was closed
-    intervalRef.current = window.setInterval(() => {
-      if (!popup || popup.closed) {
-        setPopupClosed(true);
-      }
-    }, 1000);
-  };
-
-  useEffect(() => {
-    if (popupClosed) {
-      window.location.reload(); // Refresh page when popup is closed
-    }
-  }, [popupClosed]);
+  const openLoginPopup = requestEmbedLogin;
 
   // Add a custom format handler that updates the React state
   const handleFormat = (
@@ -502,7 +458,9 @@ export const ReplyForm = ({
 
   const handleSubmit = () => {
     if (!replyText.trim() && !hasAttachmentReply) return;
-    onSubmit(replyText);
+    const token = verification.consume();
+    if (!token) return;
+    onSubmit(replyText, token);
     setReplyText("");
 
     setSelectedImage(null);
@@ -524,6 +482,7 @@ export const ReplyForm = ({
     // Cancel on Escape
     else if (e.key === "Escape") {
       e.preventDefault();
+      verification.reset();
       onCancel();
     }
   };
@@ -759,6 +718,7 @@ export const ReplyForm = ({
             </div>
           ) : null}
 
+          {verification.verification}
           <div
             className="flex flex-col sm:flex-row sm:justify-between pt-2 gap-2"
             style={{ flexWrap: "wrap" }}
@@ -782,7 +742,7 @@ export const ReplyForm = ({
             <div className="flex flex-wrap gap-2 justify-end pr-1">
               <button
                 type="button"
-                onClick={onCancel}
+                onClick={() => { verification.reset(); onCancel(); }}
                 className="px-2 sm:px-3 py-1 sm:py-2 text-text-secondary hover:text-text-primary hover:bg-foreground-hover rounded-md font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1 focus:ring-offset-background transition-colors"
               >
                 Cancel
@@ -791,7 +751,7 @@ export const ReplyForm = ({
                 onClick={handleSubmit}
                 className="px-2 sm:px-3 py-1 sm:py-2 bg-primary text-white rounded-lg hover:brightness-95 hover:scale-105 transition-all font-medium text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={
-                  (!replyText.trim() && !hasAttachmentReply) || !userData
+                  (!replyText.trim() && !hasAttachmentReply) || !userData || !verification.ready
                 }
               >
                 Reply

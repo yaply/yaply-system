@@ -6,7 +6,6 @@ import { } from '../types/express/types';
 import dotenv from 'dotenv';
 import handleUnbans from "./cron/handleUnbans";
 import http from 'http';
-import { WebSocketServer, WebSocket } from 'ws';
 dotenv.config();
 
 import commentsRouter from './api/comments';
@@ -200,102 +199,6 @@ handleExpiredVerification();
 // --- HTTP Server for Express + WebSocket ---
 const server = http.createServer(app);
 
-// --- WebSocket Server ---
-const wss = new WebSocketServer({ server });
-const rooms = new Map<string, Set<WebSocket>>();
-
-wss.on("connection", (ws, req) => {
-    console.log("🔗 [WS] New client connected from", req.socket.remoteAddress);
-
-    let roomId: string | null = null;
-
-    ws.on("message", (msg) => {
-        try {
-            const rawMessage = msg.toString();
-            console.log("📩 [WS] Raw message received:", rawMessage);
-
-            const data = JSON.parse(rawMessage);
-            console.log("🧩 [WS] Parsed message:", data);
-
-            if (data.type === "join") {
-                roomId = data.roomid;
-                if (!roomId) {
-                    console.warn("⚠️ [WS] Join message missing roomid");
-                    return;
-                }
-
-                if (!rooms.has(roomId)) {
-                    rooms.set(roomId, new Set());
-                    console.log(`🆕 [ROOM] Created new room '${roomId}'`);
-                }
-
-                rooms.get(roomId)!.add(ws);
-                console.log(`✅ [ROOM] Client joined room '${roomId}'. Total clients: ${rooms.get(roomId)!.size}`);
-            }
-
-            if (data.type === "relay") {
-                console.log(`📤 [RELAY] Message to relay in room '${roomId}'`);
-                if (!roomId) {
-                    console.warn("⚠️ [RELAY] No roomId set for this client; cannot relay");
-                    return;
-                }
-
-                const roomClients = rooms.get(roomId);
-                if (!roomClients || roomClients.size === 0) {
-                    console.warn(`⚠️ [RELAY] Room '${roomId}' has no connected clients`);
-                    return;
-                }
-
-                console.log(`📡 [RELAY] Broadcasting to ${roomClients.size - 1} other clients in '${roomId}'`);
-
-                let sentCount = 0;
-
-                roomClients.forEach((client) => {
-                    if (client !== ws && client.readyState === WebSocket.OPEN) {
-                        client.send(
-                            JSON.stringify({ type: "relay", ciphertext: data.ciphertext })
-                        );
-                        sentCount++;
-                        console.log("➡️ [RELAY] Sent message to a client in room", roomId);
-                    }
-                });
-
-                if (sentCount === 0) {
-                    console.log(`ℹ️ [RELAY] No other open clients in room '${roomId}' to receive message`);
-                } else {
-                    console.log(`✅ [RELAY] Relayed message to ${sentCount} clients in '${roomId}'`);
-                }
-            }
-        } catch (err) {
-            console.error("❌ [WS] Invalid message or error during handling:", err);
-        }
-    });
-
-    ws.on("close", () => {
-        console.log("❎ [WS] Client disconnected");
-
-        if (roomId && rooms.has(roomId)) {
-            rooms.get(roomId)!.delete(ws);
-            console.log(`👋 [ROOM] Client left room '${roomId}'. Remaining: ${rooms.get(roomId)!.size}`);
-
-            if (rooms.get(roomId)!.size === 0) {
-                rooms.delete(roomId);
-                console.log(`🗑️ [ROOM] Room '${roomId}' deleted (empty)`);
-            }
-        }
-    });
-
-    ws.on("error", (err) => {
-        console.error("🚨 [WS] Error:", err);
-    });
-});
-
-
 server.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
-    if (process.env.NODE_ENV === "production") {
-        console.log(`Use wss:// protocol for WebSocket connections behind your proxy`);
-    } else {
-        console.log(`Use ws:// protocol for WebSocket connections locally`);
-    }
 });

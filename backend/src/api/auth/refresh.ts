@@ -13,6 +13,7 @@ const rateLimiter = rateLimit({
 });
 
 router.post('/', rateLimiter, async (req: Request, res: Response) => {
+  res.set('Cache-Control', 'no-store');
   let token = null;
   let authSource = 'cookie';
 
@@ -30,7 +31,7 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
   }
 
   try {
-    const payload = verifyRefreshToken(token) as { userId: string, userName: string, userDisplayName: string, userPfp: string };
+    const payload = verifyRefreshToken(token) as { userId: string, userName: string, userDisplayName: string, userPfp: string; scope?: "embed" };
 
     const user = await prisma.users.findUnique({
       where: { user_id: payload.userId },
@@ -45,7 +46,8 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     payload.userDisplayName = user.user_display_name || "";
     payload.userPfp = user.user_pfp || "";
 
-    const newAccessToken = generateAccessToken(payload.userId, payload.userName, payload.userDisplayName, payload.userPfp);
+    if (payload.scope === "embed" && authSource !== "bearer") { res.sendStatus(401); return; }
+    const newAccessToken = generateAccessToken(payload.userId, payload.userName, payload.userDisplayName, payload.userPfp, payload.scope === "embed" ? "embed" : undefined);
 
     if (authSource === 'bearer') {
       res.status(200).json({
