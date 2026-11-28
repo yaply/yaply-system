@@ -33,12 +33,6 @@ export default function VotersPopup({
   const inFlightPagesRef = useRef<Set<string>>(new Set());
 
   // --- Utils ---
-  const dedupeByUserId = (arr: Voter[]) => {
-    const map = new Map<string, Voter>();
-    for (const v of arr) if (!map.has(v.user_id)) map.set(v.user_id, v);
-    return Array.from(map.values());
-  };
-
   // --- Fetch voters ---
   const fetchVoters = useCallback(
     async (pageToFetch: number, tabType: "upvote" | "downvote") => {
@@ -69,7 +63,7 @@ export default function VotersPopup({
 
         if (result?.status === "success") {
           const newVoters = (result.data as Voter[]) ?? [];
-          setVoters((prev) => dedupeByUserId([...prev, ...newVoters]));
+          setVoters((prev) => [...prev, ...newVoters]);
           setHasMore(newVoters.length === 20);
         } else {
           setHasMore(false);
