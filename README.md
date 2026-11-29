@@ -28,7 +28,7 @@
 
 Yaply is an embeddable commenting system designed to make discussions fast, easy to integrate and enjoyable to use. It gives publishers a dedicated discussion space without having to build their own comment infrastructure.
 
-This repository contains the embedded comment interface and the shared backend for the entire Yaply platform. The public website and publisher dashboard are maintained in the companion `yaply-website` repository.
+This repository contains the embedded comment interface and the shared backend for the entire Yaply platform. The public website and publisher dashboard are maintained in the companion [`yaply-website`](https://github.com/yaply/yaply-website) repository.
 
 > **In active development.** Integration and browser-level validation are still required before release.
 
