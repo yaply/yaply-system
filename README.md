@@ -32,14 +32,14 @@ This repository contains the embedded comment interface and the shared backend f
 
 > **In active development.** We're actively working on Yaply to make it even better for you. ❤️
 
-## Features
+## features :::
 
 | **For readers** | **For publishers** |
 | :--- | :--- |
-| Threaded conversations & nested replies | Website and discussion management |
-| Votes, comment sharing & rich attachments | Reports, bans & moderation history |
-| Spoiler handling & theme-aware UI | Automated word filters & spam rules |
-| Standalone login & social sign-in | Analytics & configurable rules |
+| threaded conversations & nested replies | website and discussion management |
+| votes, comment sharing & rich attachments | reports, bans & moderation history |
+| spoiler handling & theme-aware UI | automated word filters & spam rules |
+| standalone login & social sign-in | analytics & configurable rules |
 
 <!-- Add product screenshots here when ready.
 ![Embedded discussion](docs/screenshots/comments.png)
