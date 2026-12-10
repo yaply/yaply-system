@@ -48,7 +48,7 @@ export function useCommentVerification(active: boolean) {
     <div className="mt-3 max-w-full" aria-label="Comment anti-bot verification">
       <Turnstile
         key={generation}
-        siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+        siteKey={process.env.NEXT_PUBLIC_ADD_COMMENT_TURNSTILE_SITE_KEY!}
         options={{ size: "compact", appearance: "always", execution: "render", theme }}
         onSuccess={value => {
           tokenRef.current = { value, createdAt: Date.now() };

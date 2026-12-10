@@ -57,7 +57,7 @@ router.post('/', authMiddleware, authLimiter, upload.single('attachment'), async
         res.status(400).json({ message: "Complete the anti-bot verification before posting.", status: "error" });
         return;
     }
-    const secret = process.env.TURNSTILE_SECRET_KEY;
+    const secret = process.env.ADD_COMMENTS_TURNSTILE_SECRET_KEY;
     if (!secret) {
         console.error("Comment Turnstile secret is not configured.");
         res.status(503).json({ message: "Anti-bot verification is temporarily unavailable.", status: "error" });

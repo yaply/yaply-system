@@ -1,4 +1,4 @@
-import { completeEmbed, pendingEmbed, isEmbedOrigin } from './embed';
+import { completeEmbed, EmbedRegistrationConflict, pendingEmbed, isEmbedOrigin } from './embed';
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 import { Request, Response, Router } from 'express';
@@ -147,31 +147,38 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
 
     sendEmail(email, "Please verify your Yaply account.", "email_verification.html", "https://yaply.net/verify-email?uuid=" + userId + "&token=" + token);*/
 
-    const newUser = await prisma.users.create({
-      data: {
-        user_id: userId,
-        user_email: email,
-        user_name: username,
-        user_display_name: displayName || username,
-        user_password: hashedPassword,
-        user_bio: "I am a very cool person.",
-        user_comments: 0,
-        user_pfp: null,
+    const newUser = await prisma.$transaction(async tx => {
+      const user = await tx.users.create({
+        data: {
+          user_id: userId,
+          user_email: email,
+          user_name: username,
+          user_display_name: displayName || username,
+          user_password: hashedPassword,
+          user_bio: "I am a very cool person.",
+          user_comments: 0,
+          user_pfp: null,
 
-        // Temporarily auto-verify new users
-        has_verified: true,
-        left_comments_before_verification: 100000,
+          // Temporarily auto-verify new users
+          has_verified: true,
+          left_comments_before_verification: 100000,
+        }
+      });
+
+      if (embedId !== undefined && !await completeEmbed(embedId, user.user_id, tx)) {
+        throw new EmbedRegistrationConflict();
       }
+
+      return user;
     });
+
+    if (embedId !== undefined) {
+      res.status(200).json({ completed: true });
+      return;
+    }
 
     const accessToken = generateAccessToken(userId, username, newUser.user_display_name, newUser.user_pfp);
     const refreshToken = generateRefreshToken(userId, username, newUser.user_display_name, newUser.user_pfp);
-
-
-    if (embedId !== undefined) {
-      if (!await completeEmbed(embedId, newUser.user_id)) { res.status(409).json({ message: 'Authentication transaction expired.' }); return; }
-      res.status(200).json({ completed: true }); return;
-    }
 
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
@@ -190,6 +197,10 @@ router.post('/', rateLimiter, async (req: Request, res: Response) => {
     res.status(201).json({ message: 'User registered successfully.' });
     return;
   } catch (err) {
+    if (err instanceof EmbedRegistrationConflict) {
+      res.status(409).json({ message: err.message });
+      return;
+    }
     console.error('[REGISTER_ERROR]', err);
     res.status(500).json({ message: 'An error occurred while processing your request.' });
     return;
