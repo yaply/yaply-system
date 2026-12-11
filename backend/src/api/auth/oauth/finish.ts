@@ -1,4 +1,4 @@
-import { completeEmbed, registrationToken, isEmbedOrigin } from '../embed';
+import { completeEmbed, EmbedRegistrationConflict, registrationToken, isEmbedOrigin } from '../embed';
 import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
@@ -117,40 +117,44 @@ router.post('/', rateLimiter, async (req, res) => {
 
     // Create the user and provider mapping together.
     const newUser = await prisma.$transaction(async tx => {
-    const user = await tx.users.create({
-      data: {
-        user_id: crypto.randomUUID(),
-        user_email: email,
-        user_name: "yaply_" + email.split('@')[0] + "_" + Buffer.from(Date.now().toString()).toString('base64').replace(/=+$/, ""), // default username with timestamp in base64
-        user_display_name: display_name || name,
-        user_pfp: picture,
-        user_password: hashedPassword,
-        oauth_provider: provider,
-        user_bio: "I am a very cool person.",
-        user_comments: 0,
-      },
+      const user = await tx.users.create({
+        data: {
+          user_id: crypto.randomUUID(),
+          user_email: email,
+          user_name: "yaply_" + email.split('@')[0] + "_" + Buffer.from(Date.now().toString()).toString('base64').replace(/=+$/, ""), // default username with timestamp in base64
+          user_display_name: display_name || name,
+          user_pfp: picture,
+          user_password: hashedPassword,
+          oauth_provider: provider,
+          user_bio: "I am a very cool person.",
+          user_comments: 0,
+        },
+      });
+
+      // Create OAuth record
+      await tx.oAuth.create({
+        data: {
+          provider,
+          user_id: user.user_id,
+          external_id,
+          email,
+        },
+      });
+
+      if (embedTransaction !== undefined && !await completeEmbed(embedTransaction, user.user_id, tx, ticket)) {
+        throw new EmbedRegistrationConflict();
+      }
+
+      return user;
     });
 
-    // Create OAuth record
-    await tx.oAuth.create({
-      data: {
-        provider,
-        user_id: user.user_id,
-        external_id,
-        email,
-      },
-    });
-
-    return user;
-    });
+    if (embedTransaction !== undefined) {
+      res.status(201).json({ completed: true });
+      return;
+    }
 
     const refreshToken = generateRefreshToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
     const accessToken = generateAccessToken(newUser.user_id, newUser.user_name, newUser.user_display_name, newUser.user_pfp);
-
-    if (embedTransaction !== undefined) {
-      if (!await completeEmbed(embedTransaction, newUser.user_id)) { res.status(409).json({ message: 'Authentication transaction expired.' }); return; }
-      res.status(201).json({ completed: true }); return;
-    }
 
     res.cookie('refresh_token', refreshToken, {
       httpOnly: true,
@@ -178,6 +182,10 @@ router.post('/', rateLimiter, async (req, res) => {
     });
     return;
   } catch (err) {
+    if (err instanceof EmbedRegistrationConflict) {
+      res.status(409).json({ message: err.message });
+      return;
+    }
     console.error('[OAUTH FINISH ERROR]', err);
     res.status(400).json({ message: 'Invalid or expired token.' });
     return;

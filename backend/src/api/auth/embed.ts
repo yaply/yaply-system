@@ -1,5 +1,5 @@
 import { Router, Request } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { createHash, randomBytes } from 'crypto';
 import rateLimit from 'express-rate-limit';
 import { generateAccessToken, generateRefreshToken } from './token';
@@ -17,8 +17,14 @@ export async function pendingEmbed(id: unknown) {
   if (!isHex(id)) return null;
   return prisma.embedAuthTransaction.findFirst({ where: { id, ...active() } });
 }
-export async function completeEmbed(id: string, userId: string) {
-  return (await prisma.embedAuthTransaction.updateMany({ where: { id, ...active() }, data: { status: 'authenticated', userId, registrationHash: null, registrationToken: null, oauthApprovalHash: null, oauthApprovalUserId: null, expiresAt: new Date(Date.now() + 120000) } })).count === 1;
+export class EmbedRegistrationConflict extends Error {
+  constructor() {
+    super('Authentication transaction expired.');
+  }
+}
+export async function completeEmbed(id: string, userId: string, db: Prisma.TransactionClient = prisma, ticket?: string) {
+  const where = { id, ...active(), ...(ticket === undefined ? {} : { registrationHash: hash(ticket) }) };
+  return (await db.embedAuthTransaction.updateMany({ where, data: { status: 'authenticated', userId, registrationHash: null, registrationToken: null, oauthApprovalHash: null, oauthApprovalUserId: null, expiresAt: new Date(Date.now() + 120000) } })).count === 1;
 }
 // OAuth callback stages an identity, but the trusted Yaply tab must explicitly approve it.
 export async function stageOAuth(id: string, userId: string) {
